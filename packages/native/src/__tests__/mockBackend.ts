@@ -103,6 +103,23 @@ export const mockStateOf = (lib: FfiLibrary): MockState => {
 };
 
 const STATUS_SEQUENCE = [1, 2, 3]; // Connecting, Connected, Ready
+const handle = (): FfiOpaque => ({ __mock: `handle` });
+
+const decodeString = (value: unknown): string =>
+  isMockString(value) ? value.__str : ``;
+
+const encodeString = (value: string): DiscordStringValue => {
+  const tagged: MockString = { __str: value };
+  return tagged as unknown as DiscordStringValue;
+};
+
+const encodeStringPtr = (value: string): unknown => ({ __str: value });
+
+const encodeInt32Ptr = (value: number): unknown => ({ __int32: value });
+
+const writeString = (out: unknown, value: string): void => {
+  (out as MockString).__str = value;
+};
 
 export const mockBackend: FfiBackend = (_libraryPath: string): FfiLibrary => {
   type Handler = (...args: any[]) => void;
@@ -111,21 +128,6 @@ export const mockBackend: FfiBackend = (_libraryPath: string): FfiLibrary => {
   let statusCb: Handler | undefined;
   let logCb: Handler | undefined;
   let statusStep = 0;
-
-  const handle = (): FfiOpaque => ({ __mock: `handle` });
-
-  const decodeString = (value: unknown): string =>
-    isMockString(value) ? value.__str : ``;
-  const encodeString = (value: string): DiscordStringValue => {
-    const tagged: MockString = { __str: value };
-    return tagged as unknown as DiscordStringValue;
-  };
-  const encodeStringPtr = (value: string): unknown => ({ __str: value });
-  const encodeInt32Ptr = (value: number): unknown => ({ __int32: value });
-
-  const writeString = (out: unknown, value: string): void => {
-    (out as MockString).__str = value;
-  };
 
   /** Fire the result-bearing callback referenced in `args` (the first symbol),
    * passing a null result (success) + any post-result values. */

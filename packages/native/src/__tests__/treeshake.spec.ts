@@ -32,6 +32,22 @@ const importsOf = (file: string): string[] => {
   ];
   return [...binding, ...sideEffect].map((m) => m.groups?.specifier ?? ``);
 };
+/** Every built `.mjs` under a domain folder (the files a consumer's bundler
+ * would pull when importing that domain). */
+const domainFiles = (domain: string): string[] =>
+  readdirSync(join(DIST, domain))
+    .filter((f) => f.endsWith(`.mjs`))
+    .map((f) => join(domain, f));
+/** Assert no file in `domain` statically imports any path mentioning a
+ * forbidden domain segment (robust to file moves within a domain). */
+const expectNoCrossImport = (domain: string, forbidden: string[]): void => {
+  for (const file of domainFiles(domain)) {
+    for (const seg of forbidden) {
+      const hits = importsOf(file).filter((i) => i.includes(`${seg}/`));
+      expect(hits, `${file} must not import ${seg}/*`).toEqual([]);
+    }
+  }
+};
 
 describe(`tree-shaking (built dist)`, () => {
   beforeAll(() => {
@@ -40,24 +56,6 @@ describe(`tree-shaking (built dist)`, () => {
       execFileSync(`vp`, [`pack`], { cwd: PKG, stdio: `ignore`, shell: true });
     }
   });
-
-  /** Every built `.mjs` under a domain folder (the files a consumer's bundler
-   * would pull when importing that domain). */
-  const domainFiles = (domain: string): string[] =>
-    readdirSync(join(DIST, domain))
-      .filter((f) => f.endsWith(`.mjs`))
-      .map((f) => join(domain, f));
-
-  /** Assert no file in `domain` statically imports any path mentioning a
-   * forbidden domain segment (robust to file moves within a domain). */
-  const expectNoCrossImport = (domain: string, forbidden: string[]): void => {
-    for (const file of domainFiles(domain)) {
-      for (const seg of forbidden) {
-        const hits = importsOf(file).filter((i) => i.includes(`${seg}/`));
-        expect(hits, `${file} must not import ${seg}/*`).toEqual([]);
-      }
-    }
-  };
 
   it(`presence imports no other feature domain`, () => {
     // Why: an ambient-presence app (our most footprint-sensitive audience) must

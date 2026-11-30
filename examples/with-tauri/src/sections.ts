@@ -44,6 +44,8 @@ export interface SectioningOptions {
 /** Best display name for a relationship's user (per the identity-priority spec). */
 export const nameOf = (r: Relationship): string =>
   r.user?.globalName ?? r.user?.displayName ?? r.user?.username ?? r.userId;
+const byName = (a: Relationship, b: Relationship): number =>
+  nameOf(a).localeCompare(nameOf(b));
 
 /**
  * Section a relationships list. Only `friend` relationships are shown (pending /
@@ -68,8 +70,6 @@ export const sectionFriends = (
     else elsewhere.push(r);
   }
 
-  const byName = (a: Relationship, b: Relationship): number =>
-    nameOf(a).localeCompare(nameOf(b));
   inGame.sort(byName);
   elsewhere.sort(byName);
   offline.sort(byName);

@@ -823,6 +823,7 @@ function parseFieldsTable(table: Table): DocField[] {
   }
   return fields;
 }
+const headingKey = (depth: number, text: string): string => `${depth}::${text}`;
 
 // ─── public entry point ────────────────────────────────────────────────────
 
@@ -905,8 +906,6 @@ export function parseResource(markdown: string): DocResource {
   const endpointSeeds: EndpointSeed[] = [];
   /** Map from heading text + depth to seed (so we can attach later-found content). */
   const endpointByKey = new Map<string, EndpointSeed>();
-  const headingKey = (depth: number, text: string): string =>
-    `${depth}::${text}`;
 
   for (const entry of indexed) {
     const route = findRouteMdx(entry.node);

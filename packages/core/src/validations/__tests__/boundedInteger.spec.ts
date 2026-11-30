@@ -1,6 +1,10 @@
 import { describe, it, expect } from "vite-plus/test";
 import * as v from "valibot";
 import { boundedInteger } from "../boundedInteger.js";
+// The message is user-facing (it surfaces in Discord bot replies), so it
+// must state the real value received, not the length of its string form.
+const msg = (schema: v.GenericSchema<number>, input: unknown): string =>
+  v.safeParse(schema, input).issues![0].message;
 
 describe(`boundedInteger`, () => {
   it(`correctly parses strings`, () => {
@@ -17,11 +21,6 @@ describe(`boundedInteger`, () => {
   });
 
   it(`describes the bounds it actually enforces`, () => {
-    // The message is user-facing (it surfaces in Discord bot replies), so it
-    // must state the real value received, not the length of its string form.
-    const msg = (schema: v.GenericSchema<number>, input: unknown): string =>
-      v.safeParse(schema, input).issues![0].message;
-
     expect(msg(boundedInteger({ min: 1, max: 10 }), 99)).toBe(
       `Expected an integer with a value >= 1 && <= 10, received: 99`
     );

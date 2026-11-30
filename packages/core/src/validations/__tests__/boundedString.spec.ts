@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vite-plus/test";
 import * as v from "valibot";
 import { boundedString } from "../boundedString.js";
+const msg = (schema: v.GenericSchema<string>, input: unknown): string =>
+  v.safeParse(schema, input).issues![0].message;
 
 describe(`boundedString`, () => {
   it(`correctly parses strings`, () => {
@@ -27,9 +29,6 @@ describe(`boundedString`, () => {
   });
 
   it(`reports the received length, not a constant`, () => {
-    const msg = (schema: v.GenericSchema<string>, input: unknown): string =>
-      v.safeParse(schema, input).issues![0].message;
-
     expect(msg(boundedString({ max: 2 }), `hello`)).toBe(
       `Expected a string with a length >= 1 && <= 2, received: 5`
     );

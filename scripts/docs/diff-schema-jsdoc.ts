@@ -1156,6 +1156,13 @@ function quickDiff(path: string, oldText: string, newText: string): string {
     `@@ schema block(s) replaced @@`
   ].join(`\n`);
 }
+// The rendered page URL is fixed per page — for multi-page folders
+// (application/), the first matched object wins its origin page so
+// we use a per-object url() helper below.
+const pageUrlFor = (page: string): string => {
+  const rel = page.replace(/\.md$/, ``);
+  return `${DOCS_BASE_URL}/${rel}`;
+};
 
 function main(): void {
   const { objects, enums, endpoints } = loadDocResources(docPages);
@@ -1193,14 +1200,6 @@ function main(): void {
       });
     }
   }
-
-  // The rendered page URL is fixed per page — for multi-page folders
-  // (application/), the first matched object wins its origin page so
-  // we use a per-object url() helper below.
-  const pageUrlFor = (page: string): string => {
-    const rel = page.replace(/\.md$/, ``);
-    return `${DOCS_BASE_URL}/${rel}`;
-  };
 
   let changed = 0;
   let skipped = 0;

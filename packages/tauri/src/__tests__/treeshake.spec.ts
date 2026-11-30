@@ -47,6 +47,22 @@ const DOMAINS: [file: string, nativeSubpath: string][] = [
   [`messaging`, `messaging`],
   [`voice`, `voice`]
 ];
+const expectDomainIsolated = (file: string, nativeSubpath: string): void => {
+  const nativeImports = importsOf(join(`sidecar`, `${file}.mjs`)).filter((i) =>
+    i.startsWith(`@discordkit/native`)
+  );
+  expect(
+    nativeImports,
+    `sidecar/${file} should import @discordkit/native/${nativeSubpath}`
+  ).toContain(`@discordkit/native/${nativeSubpath}`);
+  for (const other of NATIVE_DOMAINS) {
+    if (other === nativeSubpath) continue;
+    const leaked = nativeImports.filter((i) => i.endsWith(`/${other}`));
+    expect(leaked, `sidecar/${file} must not import native/${other}`).toEqual(
+      []
+    );
+  }
+};
 
 describe(`tree-shaking (built dist)`, () => {
   beforeAll(() => {
@@ -54,23 +70,6 @@ describe(`tree-shaking (built dist)`, () => {
       execFileSync(`vp`, [`pack`], { cwd: PKG, stdio: `ignore`, shell: true });
     }
   });
-
-  const expectDomainIsolated = (file: string, nativeSubpath: string): void => {
-    const nativeImports = importsOf(join(`sidecar`, `${file}.mjs`)).filter(
-      (i) => i.startsWith(`@discordkit/native`)
-    );
-    expect(
-      nativeImports,
-      `sidecar/${file} should import @discordkit/native/${nativeSubpath}`
-    ).toContain(`@discordkit/native/${nativeSubpath}`);
-    for (const other of NATIVE_DOMAINS) {
-      if (other === nativeSubpath) continue;
-      const leaked = nativeImports.filter((i) => i.endsWith(`/${other}`));
-      expect(leaked, `sidecar/${file} must not import native/${other}`).toEqual(
-        []
-      );
-    }
-  };
 
   it.each(DOMAINS)(
     `sidecar/%s imports only its own native subpath`,

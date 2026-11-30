@@ -91,6 +91,7 @@ describe(`toProcedure`, () => {
 
   it(`builds a query procedure with no input and an output schema`, async () => {
     const tRPC = initTRPC.create();
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- its type comes from this test's local schema, which the rule does not see.
     const listUsers: Fetcher<
       null,
       InferOutput<typeof userSchema>[]
@@ -144,6 +145,7 @@ describe(`toProcedure`, () => {
   it(`builds a mutation procedure with input and no output schema`, async () => {
     const tRPC = initTRPC.create();
     const inputSchema = object({ id: snowflake });
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- its type comes from this test's local schema, which the rule does not see.
     const deleteUser: Fetcher<typeof inputSchema> = async () => undefined;
     const deleteUserProcedure = toProcedure(
       `mutation`,

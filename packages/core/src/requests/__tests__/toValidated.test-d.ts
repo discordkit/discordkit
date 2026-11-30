@@ -20,6 +20,7 @@ describe(`fetcher / toValidated type surface`, () => {
   type Schema = typeof schema;
 
   it(`preserves capabilities through toValidated for { anonymous: true }`, () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- its type comes from this test's local schema, which the rule does not see.
     const fn: Fetcher<Schema, void, { anonymous: true }> = async () =>
       undefined;
     const wrapped = toValidated(fn, schema);
@@ -39,6 +40,7 @@ describe(`fetcher / toValidated type surface`, () => {
   });
 
   it(`preserves capabilities through toValidated for { auditLogReason: true }`, () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- its type comes from this test's local schema, which the rule does not see.
     const fn: Fetcher<Schema, void, { auditLogReason: true }> = async () =>
       undefined;
     const wrapped = toValidated(fn, schema);
@@ -52,6 +54,7 @@ describe(`fetcher / toValidated type surface`, () => {
   });
 
   it(`accepts both capabilities together`, () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- its type comes from this test's local schema, which the rule does not see.
     const fn: Fetcher<
       Schema,
       void,
@@ -72,6 +75,7 @@ describe(`fetcher / toValidated type surface`, () => {
   });
 
   it(`rejects both flags on a capability-free Fetcher`, () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- its type comes from this test's local schema, which the rule does not see.
     const fn: Fetcher<Schema> = async () => undefined;
     const wrapped = toValidated(fn, schema);
 
@@ -87,6 +91,7 @@ describe(`fetcher / toValidated type surface`, () => {
   });
 
   it(`preserves the schema-less branch (no config arg)`, () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- its type comes from this test's local schema, which the rule does not see.
     const fn: Fetcher<null, string, { anonymous: true }> = async () => `result`;
     const wrapped = toValidated(fn);
 

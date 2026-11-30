@@ -17,6 +17,39 @@ import {
 import { sleep } from "../../utils/sleep.js";
 
 const server = setupServer();
+const api = (path: string): URL =>
+  new URL(`https://discord.com/api/v10${path}`);
+
+const rateLimited = (retryAfter: number, scope: `user` | `global`) =>
+  HttpResponse.json(
+    {
+      message: `You are being rate limited.`,
+      retry_after: retryAfter,
+      global: scope === `global`
+    },
+    {
+      status: 429,
+      headers: {
+        "Retry-After": String(retryAfter),
+        "X-RateLimit-Scope": scope,
+        ...(scope === `global` ? { "X-RateLimit-Global": `true` } : {})
+      }
+    }
+  );
+
+/** A promise the test resolves by hand, to mark or hold a moment. */
+const signal = (): { promise: Promise<void>; resolve: () => void } => {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  return { promise, resolve };
+};
+
+const bucketHeaders = (bucket: string, remaining: number) => ({
+  "X-RateLimit-Bucket": bucket,
+  "X-RateLimit-Limit": `1`,
+  "X-RateLimit-Remaining": String(remaining),
+  "X-RateLimit-Reset": String(Date.now() / 1000 + 0.5),
+  "X-RateLimit-Reset-After": `0.5`
+});
 
 describe(`discordSession`, () => {
   beforeAll(() => server.listen({ onUnhandledFrame: `error` }));
@@ -441,6 +474,7 @@ describe(`discordSession`, () => {
     });
 
     it(`provides queue size monitoring`, async () => {
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- placeholder until the mocked request arrives and replaces it with its resolver.
       let resolveRequest: () => void = () => {};
 
       server.use(
@@ -578,35 +612,6 @@ describe(`discordSession`, () => {
   // channel, guild and webhook separately. Interaction endpoints sit outside
   // the global limit. https://discord.com/developers/docs/topics/rate-limits
   describe(`rate limit buckets`, () => {
-    const api = (path: string): URL =>
-      new URL(`https://discord.com/api/v10${path}`);
-
-    const rateLimited = (retryAfter: number, scope: `user` | `global`) =>
-      HttpResponse.json(
-        {
-          message: `You are being rate limited.`,
-          retry_after: retryAfter,
-          global: scope === `global`
-        },
-        {
-          status: 429,
-          headers: {
-            "Retry-After": String(retryAfter),
-            "X-RateLimit-Scope": scope,
-            ...(scope === `global` ? { "X-RateLimit-Global": `true` } : {})
-          }
-        }
-      );
-
-    /** A promise the test resolves by hand, to mark or hold a moment. */
-    const signal = (): { promise: Promise<void>; resolve: () => void } => {
-      let settle: () => void = () => {};
-      const promise = new Promise<void>((resolve) => {
-        settle = resolve;
-      });
-      return { promise, resolve: settle };
-    };
-
     it(`answers an interaction while another route waits out a 429`, async () => {
       // WHY: Discord voids an interaction that is not answered within 3
       // seconds, and the user sees "This interaction failed". A 429 on some
@@ -828,14 +833,6 @@ describe(`discordSession`, () => {
     });
 
     describe(`known limits`, () => {
-      const bucketHeaders = (bucket: string, remaining: number) => ({
-        "X-RateLimit-Bucket": bucket,
-        "X-RateLimit-Limit": `1`,
-        "X-RateLimit-Remaining": String(remaining),
-        "X-RateLimit-Reset": String(Date.now() / 1000 + 0.5),
-        "X-RateLimit-Reset-After": `0.5`
-      });
-
       it(`waits for an empty bucket to reset rather than send into a 429`, async () => {
         // WHY: every 429 counts toward Discord's limit of 10,000 invalid
         // requests in 10 minutes, after which Cloudflare bans the bot's IP.
@@ -933,10 +930,8 @@ describe(`discordSession`, () => {
       // Gate that keeps an "intruder" request's `request()` scope OPEN — i.e.
       // holds `#activeToken` set to the intruder's token — across the window in
       // which the first request's retry fires.
-      let releaseIntruder: () => void = () => {};
-      const intruderGate = new Promise<void>((resolve) => {
-        releaseIntruder = resolve;
-      });
+      const { promise: intruderGate, resolve: releaseIntruder } =
+        Promise.withResolvers<void>();
 
       server.use(
         http.get(`https://discord.com/api/v10/users/@me`, ({ request }) => {

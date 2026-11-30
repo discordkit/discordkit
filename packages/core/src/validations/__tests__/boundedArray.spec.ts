@@ -1,6 +1,10 @@
 import { describe, it, expect } from "vite-plus/test";
 import * as v from "valibot";
 import { boundedArray } from "../boundedArray.js";
+// valibot already sets `received` to the length for length-based actions,
+// so taking `.length` of it would report 1 for every possible input.
+const msg = (schema: v.GenericSchema<string[]>, input: unknown): string =>
+  v.safeParse(schema, input).issues![0].message;
 
 describe(`boundedArray`, () => {
   it(`correctly parses strings`, () => {
@@ -36,11 +40,6 @@ describe(`boundedArray`, () => {
   });
 
   it(`reports the received length, not a constant`, () => {
-    // valibot already sets `received` to the length for length-based actions,
-    // so taking `.length` of it would report 1 for every possible input.
-    const msg = (schema: v.GenericSchema<string[]>, input: unknown): string =>
-      v.safeParse(schema, input).issues![0].message;
-
     expect(msg(boundedArray(v.string(), { max: 1 }), [`a`, `b`, `c`])).toBe(
       `Expected an array with a length >= 1 && <= 1, received: 3`
     );
