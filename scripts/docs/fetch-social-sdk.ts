@@ -585,6 +585,7 @@ async function main(): Promise<void> {
       `guides`,
       `${g.url.replace(`${DOCS_BASE}${GUIDE_PREFIX}/`, ``)}.md`
     );
+    // oxlint-disable-next-line no-await-in-loop -- one request at a time, so the scrape does not hammer the docs host.
     await fetchInto({
       url: g.url,
       path,
@@ -602,6 +603,7 @@ async function main(): Promise<void> {
   for (const url of apiPages) {
     const name = pageName(url);
     const path = join(`api`, version, `${name}.md`);
+    // oxlint-disable-next-line no-await-in-loop -- one request at a time, so the scrape does not hammer the docs host.
     await fetchInto({
       url,
       path,

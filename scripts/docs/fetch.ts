@@ -166,11 +166,13 @@ async function main(): Promise<void> {
     }
 
     try {
+      /* oxlint-disable no-await-in-loop -- one request at a time, so the scrape does not hammer the docs host. */
       const markdown = await fetchMarkdown(entry.url);
       const path = urlToCachePath(entry.url);
       const filePath = join(CACHE_DIR, path);
       await mkdir(dirname(filePath), { recursive: true });
       await writeFile(filePath, markdown, `utf8`);
+      /* oxlint-enable no-await-in-loop */
       newEntries.push({
         url: entry.url,
         path,

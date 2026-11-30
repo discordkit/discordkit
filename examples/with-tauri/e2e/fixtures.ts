@@ -28,9 +28,11 @@ const attach = async (): Promise<Browser> => {
   let lastError: unknown;
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
+      // oxlint-disable-next-line no-await-in-loop -- retry loop: each attempt must finish before the next.
       return await chromium.connectOverCDP(CDP_ENDPOINT);
     } catch (error) {
       lastError = error;
+      // oxlint-disable-next-line no-await-in-loop -- retry loop: back off before the next attempt.
       await sleep(500);
     }
   }

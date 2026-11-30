@@ -327,12 +327,14 @@ export class DiscordSession {
 
       // The request stays in the queue, and counts in getQueueSize(), until it
       // may be sent.
+      // oxlint-disable-next-line no-await-in-loop -- the per-bucket queue sends one request at a time, in order, to respect Discord's rate limits.
       await this.#awaitTurn(request.route);
       // clearSession() emptied the queue while this request waited.
       if (queue[0] !== request) continue;
 
       queue.shift();
       try {
+        // oxlint-disable-next-line no-await-in-loop -- the per-bucket queue sends one request at a time, in order, to respect Discord's rate limits.
         const response = await this.#executeRequest(request);
         request.resolve(response);
       } catch (error) {
@@ -368,6 +370,7 @@ export class DiscordSession {
       wait > 0;
       wait = this.#delayFor(route)
     ) {
+      // oxlint-disable-next-line no-await-in-loop -- waits until the rate-limit window opens; each wait depends on the last.
       await sleep(wait);
     }
 
