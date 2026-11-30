@@ -1,6 +1,7 @@
 import * as v from "valibot";
 
 export const datauriRegex =
+  // oxlint-disable-next-line prefer-named-capture-group -- exported regex: renaming or dropping the outer group would change the public match shape (`match[n]`, `.groups`).
   /^data:((?<mediaType>(?<mimeType>[a-z]+\/[a-z0-9-+.]+)(?<params>;[a-z0-9-.!#$%*+.{}|~`]+=[a-z0-9-.!#$%*+.{}()_|~`]+)*))?(?<encoding>;base64)?,(?<data>[a-z0-9!$&',()*+;=\-._~:@/?%\s<>]*?)$/i;
 
 /**

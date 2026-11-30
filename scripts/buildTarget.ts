@@ -12,7 +12,7 @@ import rootPkg from "../package.json" with { type: "json" };
  */
 export const buildTarget = ((): string => {
   const engines: string = rootPkg.engines.node;
-  const major = /(\d+)/.exec(engines)?.[1];
+  const major = /(?<major>\d+)/.exec(engines)?.groups?.major;
   if (major === undefined) {
     throw new Error(
       `Couldn't read a Node major version from the root package.json "engines.node" field (got: "${engines}"). The build target is derived from it, so it needs a numeric major like ">=22". To fix: set engines.node to a value that starts with the supported Node major.`

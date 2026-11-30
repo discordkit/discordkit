@@ -158,7 +158,9 @@ export const mockBackend: FfiBackend = (_libraryPath: string): FfiLibrary => {
 
   const lib: FfiLibrary = {
     func: (declaration: string): FfiFunction => {
-      const name = /\b(Discord_\w+)\s*\(/.exec(declaration)?.[1] ?? declaration;
+      const name =
+        /\b(?<name>Discord_\w+)\s*\(/.exec(declaration)?.groups?.name ??
+        declaration;
       return (...args: any[]): unknown => {
         calls.push(name);
         // Universal lifecycle / status / result functions.

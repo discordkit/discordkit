@@ -25,10 +25,12 @@ const read = (file: string): string => readFileSync(join(DIST, file), `utf8`);
 const importsOf = (file: string): string[] => {
   const src = read(file);
   const binding = [
-    ...src.matchAll(/^\s*import\s[^;]*?from\s+["']([^"']+)["']/gm)
+    ...src.matchAll(/^\s*import\s[^;]*?from\s+["'](?<specifier>[^"']+)["']/gm)
   ];
-  const sideEffect = [...src.matchAll(/^\s*import\s+["']([^"']+)["']/gm)];
-  return [...binding, ...sideEffect].map((m) => m[1] ?? ``);
+  const sideEffect = [
+    ...src.matchAll(/^\s*import\s+["'](?<specifier>[^"']+)["']/gm)
+  ];
+  return [...binding, ...sideEffect].map((m) => m.groups?.specifier ?? ``);
 };
 
 describe(`tree-shaking (built dist)`, () => {

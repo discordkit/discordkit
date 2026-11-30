@@ -7,8 +7,8 @@ import { isObject } from "../utils/isObject.js";
  */
 export const redactToken = (resource: URL): string =>
   `${resource.origin}${resource.pathname.replace(
-    /^((?:\/api(?:\/v\d+)?)?\/(?:webhooks|interactions)\/[^/]+\/)[^/]+/,
-    `$1<token>`
+    /^(?<prefix>(?:\/api(?:\/v\d+)?)?\/(?:webhooks|interactions)\/[^/]+\/)[^/]+/,
+    `$<prefix><token>`
   )}${resource.search}`;
 
 /**

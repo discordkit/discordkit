@@ -30,7 +30,7 @@ const ext = process.platform === `win32` ? `.exe` : ``;
 
 // 1. Rename the SEA exe to the Rust host target triple.
 const rustInfo = execSync(`rustc -vV`, { encoding: `utf8` });
-const triple = /host:\s*(\S+)/.exec(rustInfo)?.[1];
+const triple = /host:\s*(?<triple>\S+)/.exec(rustInfo)?.groups?.triple;
 if (!triple) {
   throw new Error(
     `Couldn't read the host target triple from \`rustc -vV\`. Is the Rust ` +
