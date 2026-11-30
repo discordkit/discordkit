@@ -58,6 +58,7 @@ describe(`statusSignal`, () => {
     const status = statusSignal(bridge);
 
     const seen: string[] = [];
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _off = subscribe(status, (s) => seen.push(s));
 
     t.emit(CORE_CHANNELS.status, `ready`);

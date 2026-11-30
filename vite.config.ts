@@ -1,6 +1,6 @@
 import { defineConfig } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
-import { lint, fmt, mergeLint, TEST_FILES } from "@saeris/configs";
+import { lint, fmt, mergeLint } from "@saeris/configs";
 
 export default defineConfig({
   run: {
@@ -162,24 +162,6 @@ export default defineConfig({
         files: [`**/*.test-d.{ts,tsx}`],
         rules: {
           "vitest/expect-expect": `off`
-        }
-      },
-      {
-        // Specs hold subscriptions with `using _sub = onEvent(...)` so they are
-        // disposed when the test ends. The binding is never read by design: the
-        // `using` declaration is what runs the cleanup. Same options as the
-        // shared `typescript` fragment, plus `ignoreUsingDeclarations`.
-        files: TEST_FILES,
-        rules: {
-          "no-unused-vars": [
-            `error`,
-            {
-              vars: `local`,
-              args: `none`,
-              ignoreRestSiblings: true,
-              ignoreUsingDeclarations: true
-            }
-          ]
         }
       },
       {

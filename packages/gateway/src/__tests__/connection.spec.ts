@@ -302,6 +302,7 @@ describe(`gateway connection`, () => {
     });
 
     const received: { type: string; data: unknown }[] = [];
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _sub = connection.onDispatch((event) => {
       received.push(event);
     });
@@ -344,6 +345,7 @@ describe(`gateway connection`, () => {
     });
 
     const received: unknown[] = [];
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _sub = connection.onDispatch((event) => {
       received.push(event.data);
     });

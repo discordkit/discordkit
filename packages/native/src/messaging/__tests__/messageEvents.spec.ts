@@ -20,7 +20,9 @@ describe(`message events (mock backend)`, () => {
     const state = mockStateOf(client.lib);
     const created: string[] = [];
     const updated: string[] = [];
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _c = onMessageCreated((id) => created.push(id), { client });
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _u = onMessageUpdated((id) => updated.push(id), { client });
 
     fireMessageEvent(state, `MessageCreated`, 7000n);
@@ -36,6 +38,7 @@ describe(`message events (mock backend)`, () => {
     using client = createClient(config);
     const state = mockStateOf(client.lib);
     const seen: [string, string][] = [];
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _s = onMessageDeleted(
       (messageId, channelId) => seen.push([messageId, channelId]),
       { client }
@@ -54,6 +57,7 @@ describe(`message events (mock backend)`, () => {
     const a: string[] = [];
     const b: string[] = [];
     const offA = onMessageCreated((id) => a.push(id), { client });
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _b = onMessageCreated((id) => b.push(id), { client });
 
     fireMessageEvent(state, `MessageCreated`, 1n);
