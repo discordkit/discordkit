@@ -52,9 +52,13 @@ function admonitionKind(kind: AdmonitionBlock[`kind`]): string {
     case `Tip`: {
       return `TIP`;
     }
+    /* oxlint-disable unicorn/no-useless-switch-case -- listed so switch-exhaustiveness-check sees every kind; default still catches anything unexpected. */
+    case `Note`:
+    case `Info`:
     default: {
       return `NOTE`;
     }
+    /* oxlint-enable unicorn/no-useless-switch-case */
   }
 }
 
