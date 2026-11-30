@@ -105,7 +105,7 @@ export const clientEventFanout = <const E extends Record<string, FanoutEvent>>(
       (...args: unknown[]) => {
         // Snowflakes are strings (Discord's wire convention); the FFI delivers
         // them as bigint/number, so stringify each id at this read boundary.
-        const ids = args.slice(0, arity).map((a) => String(a));
+        const ids = args.slice(0, arity).map(String);
         for (const handler of subscribers) handler(...ids);
       }
     );

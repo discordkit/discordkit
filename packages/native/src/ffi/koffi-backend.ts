@@ -215,9 +215,9 @@ export const koffiBackend: FfiBackend = (libraryPath: string): FfiLibrary => {
       const entries = Object.entries(value);
       const toStringArray = (strings: string[]): unknown => {
         const buf = koffi.alloc(`Discord_String`, Math.max(entries.length, 1));
-        strings.forEach((s, i) =>
-          koffi.encode(buf, i * STRING_SIZE, `Discord_String`, encodeString(s))
-        );
+        strings.forEach((s, i) => {
+          koffi.encode(buf, i * STRING_SIZE, `Discord_String`, encodeString(s));
+        });
         return buf;
       };
       const ptr = koffi.alloc(`Discord_Properties`, 1);

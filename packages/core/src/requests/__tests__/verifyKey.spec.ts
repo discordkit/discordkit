@@ -495,7 +495,7 @@ describe(`verifyKey`, () => {
         )
       );
 
-      expect(results.every((r) => r)).toBe(true);
+      expect(results.every(Boolean)).toBe(true);
     });
 
     it(`handles mixed valid and invalid signatures concurrently`, async () => {

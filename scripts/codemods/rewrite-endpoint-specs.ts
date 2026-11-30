@@ -78,8 +78,11 @@ function getDescribeBody(call: ts.CallExpression): ts.Block | undefined {
   // describe(label, options?, body) — body is the last argument and an arrow function.
   const lastArg = call.arguments.at(-1);
   if (!lastArg) return undefined;
-  if (ts.isArrowFunction(lastArg) || ts.isFunctionExpression(lastArg)) {
-    if (lastArg.body && ts.isBlock(lastArg.body)) return lastArg.body;
+  if (
+    (ts.isArrowFunction(lastArg) || ts.isFunctionExpression(lastArg)) &&
+    ts.isBlock(lastArg.body)
+  ) {
+    return lastArg.body;
   }
   return undefined;
 }

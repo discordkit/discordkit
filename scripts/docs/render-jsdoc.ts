@@ -52,8 +52,6 @@ function admonitionKind(kind: AdmonitionBlock[`kind`]): string {
     case `Tip`: {
       return `TIP`;
     }
-    case `Note`:
-    case `Info`:
     default: {
       return `NOTE`;
     }
