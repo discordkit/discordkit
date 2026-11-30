@@ -92,7 +92,7 @@ describe(`dispatchEvent`, () => {
 
     // A handler that keeps firing after unsubscribe leaks work and, worse,
     // can act on events the caller believes it stopped listening for.
-    expect(handler).toHaveBeenCalledTimes(1);
+    expect(handler).toHaveBeenCalledOnce();
   });
 
   it(`is idempotent on repeated unsubscribe`, () => {

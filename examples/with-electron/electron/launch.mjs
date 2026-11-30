@@ -3,12 +3,11 @@
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { dirname } from "node:path";
-import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
 // `require("electron")` resolves to the Electron executable path.
 const electronPath = /** @type {string} */ (require(`electron`));
-const appDir = dirname(dirname(fileURLToPath(import.meta.url)));
+const appDir = dirname(import.meta.dirname);
 
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;

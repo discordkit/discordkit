@@ -227,7 +227,7 @@ describe(`gateway connection`, () => {
     const capture = await harness.connected();
     const identify = await capture.waitFor(GatewayOpcode.IDENTIFY);
     // 4608 | MESSAGE_CONTENT (1<<15 = 32768) | GUILD_MEMBERS (1<<1 = 2) = 37378
-    expect((identify.d as { intents: number }).intents).toBe(37378);
+    expect((identify.d as { intents: number }).intents).toBe(37_378);
     off();
   });
 
@@ -556,8 +556,8 @@ describe(`backoffDelay`, () => {
     // Exact values, because the growth curve is the contract: too shallow and
     // a reconnect storm hammers Discord during an outage, too steep and a bot
     // sits idle for minutes after a blip.
-    expect(backoffDelay(0)).toBe(1_000);
-    expect(backoffDelay(1)).toBe(2_000);
+    expect(backoffDelay(0)).toBe(1000);
+    expect(backoffDelay(1)).toBe(2000);
     expect(backoffDelay(4)).toBe(16_000);
     // Capped, so a long outage settles into steady retries rather than
     // backing off toward hours.

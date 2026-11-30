@@ -63,8 +63,9 @@ export const asyncSignal = <T>(read: () => Promise<T>): AsyncSignal<T> => {
     state.set({ ...previous, loading: true, error: undefined });
     try {
       const data = await read();
-      if (run === latestRun)
+      if (run === latestRun) {
         state.set({ loading: false, data, error: undefined });
+      }
     } catch (error) {
       if (run === latestRun) {
         state.set({ loading: false, data: state.get().data, error });

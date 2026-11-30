@@ -16,12 +16,11 @@
  */
 
 import { readFileSync, readdirSync, existsSync, writeFileSync } from "node:fs";
-import { dirname, resolve, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve, join } from "node:path";
 import { parseResource, type DocEndpoint } from "./parse.ts";
 import { renderEndpointJsDoc, formatBlock } from "./render-jsdoc.ts";
 
-const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), `../..`);
+const PROJECT_ROOT = resolve(import.meta.dirname, `../..`);
 const DOCS_CACHE = join(PROJECT_ROOT, `.discord-docs`);
 const CLIENT_SRC = join(PROJECT_ROOT, `packages/client/src`);
 const DOCS_BASE_URL = `https://discord.com/developers/docs`;
@@ -362,7 +361,7 @@ function replaceOutsideProtected(
   const inProtected = (i: number): boolean =>
     ranges.some(([s, e]) => i >= s && i < e);
 
-  const literal = display.replace(/[.*+?^${}()|[\]\\]/g, `\\$&`);
+  const literal = display.replaceAll(/[.*+?^${}()|[\]\\]/g, `\\$&`);
   const matchRe = new RegExp(literal, `g`);
   let out = ``;
   let last = 0;
@@ -406,7 +405,7 @@ function preserveUrlPlaceholders(oldBlock: string, newBody: string): string {
   if (oldNames.length !== newNames.length) return newBody;
 
   let i = 0;
-  const rewrittenPath = newPath.replace(
+  const rewrittenPath = newPath.replaceAll(
     /:([a-zA-Z_][a-zA-Z0-9_]*)/g,
     () => `:${oldNames[i++]}`
   );

@@ -35,10 +35,9 @@
  */
 
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve, basename } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, resolve, basename } from "node:path";
 
-const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), `../..`);
+const PROJECT_ROOT = resolve(import.meta.dirname, `../..`);
 const CLIENT_SRC = join(PROJECT_ROOT, `packages/client/src`);
 
 const args = process.argv.slice(2);
@@ -136,7 +135,7 @@ const BLOCKLIST = new Set<string>([
 ]);
 
 function normalizePhrase(display: string): string {
-  let p = display.trim().toLowerCase().replace(/\s+/g, ` `);
+  let p = display.trim().toLowerCase().replaceAll(/\s+/g, ` `);
   // Strip trailing " object" / " objects" so "channel" and "channel
   // object" register as the same phrase.
   p = p.replace(/\s+objects?$/, ``).trim();

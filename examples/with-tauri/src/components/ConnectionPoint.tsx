@@ -22,12 +22,12 @@ export const ConnectionPoint = ({
       className="flex w-full items-center justify-center gap-2 rounded-md bg-brand px-4 py-2.5 text-sm font-semibold text-white outline-none transition-colors hover:bg-brand-hover pressed:bg-brand-active disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-brand"
     >
       <span>{busy ? `Connecting…` : `Connect to`}</span>
-      {!busy ? (
+      {busy ? null : (
         <span className="flex items-center gap-1">
           <DiscordBadge />
           <span>Discord</span>
         </span>
-      ) : null}
+      )}
     </Button>
   </div>
 );

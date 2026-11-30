@@ -19,11 +19,10 @@
  */
 
 import { readFileSync, writeFileSync, globSync } from "node:fs";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import ts from "typescript";
 
-const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), `../..`);
+const projectRoot = resolve(import.meta.dirname, `../..`);
 
 const allCandidates = globSync(`packages/client/src/**/*.ts`, {
   cwd: projectRoot
@@ -123,8 +122,8 @@ function computeEdits(filePath: string, source: string): Edit[] {
 
     const renderedNames = kept.map((el) => el.getText());
     const rendered = isMultiline
-      ? `{\n  ` + renderedNames.join(`,\n  `) + `\n}`
-      : `{ ` + renderedNames.join(`, `) + ` }`;
+      ? `{\n  ${renderedNames.join(`,\n  `)}\n}`
+      : `{ ${renderedNames.join(`, `)} }`;
 
     edits.push({ start: openBrace, end: closeBrace, replacement: rendered });
   }

@@ -26,14 +26,13 @@
  */
 
 import { readFileSync, existsSync } from "node:fs";
-import { resolve, dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve, join } from "node:path";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 import remarkMdx from "remark-mdx";
 import { toString as mdToString } from "mdast-util-to-string";
-import type { Root, RootContent, Table, PhrasingContent } from "mdast";
+import type { RootContent, Table, PhrasingContent } from "mdast";
 
 // MDX AST node interfaces.
 interface MdxJsxElement {
@@ -205,20 +204,20 @@ const ALERT_ELEMENTS = {
  */
 export function normalizeRender(markdown: string): string {
   return markdown
-    .replace(
+    .replaceAll(
       /^(GET|POST|PUT|PATCH|DELETE)\r?\n(\/\S.*)$/gm,
       // remark-mdx reads a bare `{channel.id}` as a JS expression, not text,
       // so the path params must be escaped the way the old render had them.
       (_match, method: string, path: string) =>
-        `<Route method="${method}">${path.replace(/(?<!\\)\{/g, `\\{`)}</Route>`
+        `<Route method="${method}">${path.replaceAll(/(?<!\\)\{/g, `\\{`)}</Route>`
     )
-    .replace(
+    .replaceAll(
       // `.md` is optional: a minority of links in the render omit it.
       /\]\(https:\/\/docs\.discord\.com(\/developers\/[^)#\s]*?)(?:\.md)?(#[^)\s]*)?\)/g,
       (_match, page: string, hash: string | undefined) =>
         `](${page}${hash ?? ``})`
     )
-    .replace(
+    .replaceAll(
       /^> \[!(NOTE|WARNING|CAUTION|TIP)\]\r?\n((?:>.*(?:\r?\n|$))*)/gm,
       (_match, alert: keyof typeof ALERT_ELEMENTS, quoted: string) => {
         const element = ALERT_ELEMENTS[alert];
@@ -638,8 +637,9 @@ export function parseResource(markdown: string): DocResource {
       if (
         seenAsObject.has(`${text} Object`) ||
         seenAsObject.has(`${text} Structure`)
-      )
+      ) {
         continue;
+      }
       unparsedSections.push(text);
     }
   }
@@ -681,8 +681,9 @@ function extractHeader(children: RootContent[]): {
 }
 
 function nodeAsAdmonition(node: RootContent): AdmonitionBlock | null {
-  if (node.type !== `mdxJsxFlowElement` && node.type !== `mdxJsxTextElement`)
+  if (node.type !== `mdxJsxFlowElement` && node.type !== `mdxJsxTextElement`) {
     return null;
+  }
   const el = node as unknown as MdxJsxElement;
   if (!el.name) return null;
   if (!ADMONITION_NAMES.has(el.name as AdmonitionBlock[`kind`])) return null;
@@ -693,7 +694,7 @@ function nodeAsAdmonition(node: RootContent): AdmonitionBlock | null {
   const content = el.children
     .map((c) => nodeToMarkdown(c))
     .join(` `)
-    .replace(/\s+/g, ` `)
+    .replaceAll(/\s+/g, ` `)
     .trim();
   return { kind: el.name as AdmonitionBlock[`kind`], content };
 }
@@ -1003,20 +1004,27 @@ function phrasingToMarkdown(node: PhrasingContent): string {
   // gracefully rather than crash.
   // oxlint-disable-next-line typescript/switch-exhaustiveness-check
   switch (node.type) {
-    case `text`:
+    case `text`: {
       return node.value;
-    case `inlineCode`:
+    }
+    case `inlineCode`: {
       return `\`${node.value}\``;
-    case `strong`:
+    }
+    case `strong`: {
       return `**${node.children.map(phrasingToMarkdown).join(``)}**`;
-    case `emphasis`:
+    }
+    case `emphasis`: {
       return `*${node.children.map(phrasingToMarkdown).join(``)}*`;
-    case `link`:
+    }
+    case `link`: {
       return `[${node.children.map(phrasingToMarkdown).join(``)}](${node.url})`;
-    case `html`:
+    }
+    case `html`: {
       return node.value;
-    case `break`:
+    }
+    case `break`: {
       return `\n`;
+    }
     default: {
       const maybeChildren = (node as { children?: PhrasingContent[] }).children;
       if (maybeChildren) return maybeChildren.map(phrasingToMarkdown).join(``);
@@ -1095,7 +1103,7 @@ function nodesToText(nodes: RootContent[]): string {
     )
     .map((n) => nodeToMarkdown(n))
     .join(`\n\n`)
-    .replace(/\n{3,}/g, `\n\n`);
+    .replaceAll(/\n{3,}/g, `\n\n`);
 }
 
 /**
@@ -1114,7 +1122,7 @@ function nodeToMarkdown(node: RootContent): string {
   // suppression on `phrasingToMarkdown` above for the same rationale.
   // oxlint-disable-next-line typescript/switch-exhaustiveness-check
   switch (node.type) {
-    case `paragraph`:
+    case `paragraph`: {
       // Collapse soft line breaks (hard-wrapped MDX source) to single spaces
       // so each paragraph renders as one logical line. Hard breaks (markdown
       // `\` + newline) are emitted as `\n` by `phrasingForJsDoc` for the
@@ -1122,7 +1130,8 @@ function nodeToMarkdown(node: RootContent): string {
       return node.children
         .map(phrasingForJsDoc)
         .join(``)
-        .replace(/[ \t]*\n[ \t]*/g, ` `);
+        .replaceAll(/[ \t]*\n[ \t]*/g, ` `);
+    }
     case `list`: {
       const marker = node.ordered ? `1.` : `-`;
       return node.children
@@ -1134,8 +1143,9 @@ function nodeToMarkdown(node: RootContent): string {
         })
         .join(`\n`);
     }
-    default:
+    default: {
       return mdToString(node);
+    }
   }
 }
 
@@ -1153,10 +1163,12 @@ function phrasingForJsDoc(node: PhrasingContent): string {
   }
   if (node.type === `text`) return node.value;
   if (node.type === `inlineCode`) return `\`${node.value}\``;
-  if (node.type === `strong`)
+  if (node.type === `strong`) {
     return `**${node.children.map(phrasingForJsDoc).join(``)}**`;
-  if (node.type === `emphasis`)
+  }
+  if (node.type === `emphasis`) {
     return `*${node.children.map(phrasingForJsDoc).join(``)}*`;
+  }
   if (node.type === `html`) return node.value;
   if (node.type === `break`) return `\n`;
   const maybeChildren = (node as { children?: PhrasingContent[] }).children;
@@ -1173,44 +1185,44 @@ function normalizePath(rawPath: string): string {
   // Standalone placeholders like `{instance_id}` (no dot prefix) get
   // converted to `:instanceId` (camelCase, matching repo convention).
   return rawPath
-    .replace(
+    .replaceAll(
       /\[\\?\{([^.}]+)\.([^}]+)\}\]\([^)]+\)/g,
       (_, prefix: string, suffix: string) => {
-        const cleanSuffix = suffix.replace(/\\_/g, `_`);
+        const cleanSuffix = suffix.replaceAll(`\\_`, `_`);
         return cleanSuffix === `id`
           ? `:${prefix}`
           : `:${snakeToCamel(cleanSuffix)}`;
       }
     )
-    .replace(
+    .replaceAll(
       /\[\\?\{([^}]+)\}\]\([^)]+\)/g,
-      (_, raw: string) => `:${snakeToCamel(raw.replace(/\\_/g, `_`))}`
+      (_, raw: string) => `:${snakeToCamel(raw.replaceAll(`\\_`, `_`))}`
     )
-    .replace(
+    .replaceAll(
       /\\?\{([^.}]+)\.([^}]+)\}/g,
       (_, prefix: string, suffix: string) => {
-        const cleanSuffix = suffix.replace(/\\_/g, `_`);
+        const cleanSuffix = suffix.replaceAll(`\\_`, `_`);
         return cleanSuffix === `id`
           ? `:${prefix}`
           : `:${snakeToCamel(cleanSuffix)}`;
       }
     )
-    .replace(
+    .replaceAll(
       /\\?\{([^}]+)\}/g,
-      (_, raw: string) => `:${snakeToCamel(raw.replace(/\\_/g, `_`))}`
+      (_, raw: string) => `:${snakeToCamel(raw.replaceAll(`\\_`, `_`))}`
     );
 }
 
 function slugify(heading: string): string {
   return heading
     .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, ``)
+    .replaceAll(/[^a-z0-9\s-]/g, ``)
     .trim()
-    .replace(/\s+/g, `-`);
+    .replaceAll(/\s+/g, `-`);
 }
 
 function snakeToCamel(name: string): string {
-  return name.replace(/_([a-zA-Z])/g, (_, ch) => ch.toUpperCase());
+  return name.replaceAll(/_([a-zA-Z])/g, (_, ch) => ch.toUpperCase());
 }
 
 function extractVariantLabel(headingText: string): string {
@@ -1228,7 +1240,7 @@ function stripObjectSuffix(text: string): string {
 // ─── CLI ───────────────────────────────────────────────────────────────────
 
 const invokedDirectly = process.argv[1]
-  ?.replace(/\\/g, `/`)
+  ?.replaceAll(`\\`, `/`)
   .endsWith(`scripts/docs/parse.ts`);
 
 if (invokedDirectly) {
@@ -1241,7 +1253,7 @@ if (invokedDirectly) {
     );
     process.exit(1);
   }
-  const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), `../..`);
+  const projectRoot = resolve(import.meta.dirname, `../..`);
   const filePath = join(projectRoot, `.discord-docs`, target);
   if (!existsSync(filePath)) {
     console.error(`not found: ${filePath}`);

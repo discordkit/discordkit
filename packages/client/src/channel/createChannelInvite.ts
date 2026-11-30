@@ -15,7 +15,7 @@ export const createChannelInviteSchema = v.object({
           v.number(),
           v.integer(),
           v.minValue(0),
-          v.maxValue(604800)
+          v.maxValue(604_800)
         ),
         /** max number of uses or 0 for unlimited. between 0 and 100 (default: 0) */
         maxUses: v.pipe(

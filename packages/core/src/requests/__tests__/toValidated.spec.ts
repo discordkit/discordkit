@@ -16,11 +16,7 @@ describe(`toValidated`, () => {
     const input = pipe(string(), minLength(1), maxLength(5));
     const output = pipe(number(), minValue(1), maxValue(5));
     const wrap = async (i: string, o: unknown) =>
-      toValidated(
-        async (_: InferOutput<typeof input>) => Promise.resolve(o),
-        input,
-        output
-      )(i);
+      toValidated(async (_: InferOutput<typeof input>) => o, input, output)(i);
 
     it(`resolves when both input and output satisfy their schemas`, async () => {
       await expect(wrap(`valid`, 5)).resolves.toBe(5);
@@ -38,7 +34,7 @@ describe(`toValidated`, () => {
   describe(`with only an input schema`, () => {
     const input = pipe(string(), minLength(3));
     const wrap = async (i: string) =>
-      toValidated(async (_: string) => Promise.resolve(undefined), input)(i);
+      toValidated(async (_: string) => undefined, input)(i);
 
     it(`resolves when input satisfies its schema`, async () => {
       await expect(wrap(`abc`)).resolves.toBeUndefined();
@@ -52,7 +48,7 @@ describe(`toValidated`, () => {
   describe(`with only an output schema`, () => {
     const output = pipe(number(), minValue(0));
     const wrap = async (o: unknown) =>
-      toValidated(async () => Promise.resolve(o), null, output)();
+      toValidated(async () => o, null, output)();
 
     it(`resolves when output satisfies its schema`, async () => {
       await expect(wrap(42)).resolves.toBe(42);

@@ -55,8 +55,8 @@ describe(`generatePKCE`, () => {
     const challenge = btoa(
       Array.from(new Uint8Array(digest), (b) => String.fromCharCode(b)).join(``)
     )
-      .replace(/\+/g, `-`)
-      .replace(/\//g, `_`)
+      .replaceAll(`+`, `-`)
+      .replaceAll(`/`, `_`)
       .replace(/=+$/, ``);
     expect(challenge).toBe(`E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM`);
   });

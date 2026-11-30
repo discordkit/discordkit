@@ -39,7 +39,7 @@ const _messageSchema = v.object({
   /** contents of the message */
   content: v.string(),
   /** when this message was sent */
-  timestamp: timestamp,
+  timestamp,
   /** when this message was edited (or null if never) */
   editedTimestamp: v.nullable(timestamp),
   /** whether this was a TTS message */

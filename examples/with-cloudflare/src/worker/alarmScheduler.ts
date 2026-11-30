@@ -60,8 +60,11 @@ export const alarmScheduler = (ctx: DurableObjectState): AlarmScheduler => {
       null
     );
     // `setAlarm` overwrites, so this both schedules and reschedules.
-    if (earliest !== null) void ctx.storage.setAlarm(earliest);
-    else void ctx.storage.deleteAlarm();
+    if (earliest === null) {
+      void ctx.storage.deleteAlarm();
+    } else {
+      void ctx.storage.setAlarm(earliest);
+    }
   };
 
   return {

@@ -29,7 +29,7 @@ const boot = () => {
   return { ipc, io: bridgeIo(ipc.ipcRenderer) };
 };
 
-const flush = async (): Promise<void> => Promise.resolve();
+const flush = async (): Promise<void> => {};
 
 describe(`registerDiscord (core)`, () => {
   afterEach(() => {

@@ -45,8 +45,9 @@ export const ControlsPanel = ({
           selectedKeys={[options.density]}
           onSelectionChange={(keys) => {
             const next = [...keys][0];
-            if (next === `comfortable` || next === `compact`)
+            if (next === `comfortable` || next === `compact`) {
               set(`density`, next);
+            }
           }}
           className="flex gap-1 rounded-md bg-fill p-1"
         >

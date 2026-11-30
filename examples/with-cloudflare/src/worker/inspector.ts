@@ -278,10 +278,11 @@ export class GatewayInspector extends DurableObject<Env> {
   /** Apply a decoded client message. Split out so tests can drive it. */
   #handle(message: ClientMessage): void {
     switch (message.type) {
-      case `connect`:
+      case `connect`: {
         this.#connect(message.token, message.intents);
         break;
-      case `reconnect`:
+      }
+      case `reconnect`: {
         // Intents are only accepted in IDENTIFY, so a change means a fresh
         // session. Tear down first so the old socket can't outlive it.
         this.#disconnect();
@@ -289,18 +290,22 @@ export class GatewayInspector extends DurableObject<Env> {
         // what makes this work when the browser never held one.
         this.#connect(``, message.intents);
         break;
-      case `disconnect`:
+      }
+      case `disconnect`: {
         this.#disconnect();
         break;
-      case `record`:
+      }
+      case `record`: {
         this.#recording = message.recording;
         this.#broadcast({ type: `status`, status: this.#status() });
         break;
-      case `recordFilter`:
+      }
+      case `recordFilter`: {
         this.#recordFilter = message.types;
         this.#broadcast({ type: `status`, status: this.#status() });
         break;
-      case `simulate`:
+      }
+      case `simulate`: {
         // Synthetic traffic for driving the UI without a live Gateway, on
         // the same path real events take.
         this.#recordDispatch(message.event, {
@@ -308,11 +313,13 @@ export class GatewayInspector extends DurableObject<Env> {
           at: Date.now()
         });
         break;
-      case `clear`:
+      }
+      case `clear`: {
         this.#events = [];
         this.#seenTypes.clear();
         this.#broadcast({ type: `status`, status: this.#status() });
         break;
+      }
     }
   }
 
@@ -323,8 +330,9 @@ export class GatewayInspector extends DurableObject<Env> {
     // page refresh — which closes and reopens this socket a second apart —
     // reclaims the existing session instead of paying for a new one.
     if (this.ctx.getWebSockets().length === 0) {
-      if (this.#idleTimer !== null)
+      if (this.#idleTimer !== null) {
         this.#scheduler.clearTimeout(this.#idleTimer);
+      }
       this.#idleTimer = this.#scheduler.setTimeout(() => {
         this.#idleTimer = null;
         // Re-check: a viewer may have arrived while the timer was pending.

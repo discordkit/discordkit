@@ -19,11 +19,10 @@
  */
 
 import { readFileSync, writeFileSync, globSync } from "node:fs";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import ts from "typescript";
 
-const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), `../..`);
+const projectRoot = resolve(import.meta.dirname, `../..`);
 
 const specs = globSync(`packages/client/src/**/__tests__/*.spec.ts`, {
   cwd: projectRoot
@@ -66,7 +65,7 @@ for (const file of specs) {
   }
   if (result.kind === `no-match`) {
     stats.notMatching.push(
-      file.replace(projectRoot + `\\`, ``).replace(/\\/g, `/`)
+      file.replace(`${projectRoot}\\`, ``).replaceAll(`\\`, `/`)
     );
     continue;
   }
@@ -80,8 +79,9 @@ console.log(
 if (stats.notMatching.length > 0) {
   console.log(`\nFiles that didn't match expected shape (need manual review):`);
   for (const f of stats.notMatching.slice(0, 25)) console.log(`  - ${f}`);
-  if (stats.notMatching.length > 25)
+  if (stats.notMatching.length > 25) {
     console.log(`  ... and ${stats.notMatching.length - 25} more`);
+  }
 }
 
 type RewriteResult =
@@ -103,13 +103,15 @@ function rewriteSpec(filePath: string, source: string): RewriteResult {
   if (!describeCall) return { kind: `no-match`, reason: `no describe()` };
 
   const describeBody = getDescribeBody(describeCall);
-  if (!describeBody)
+  if (!describeBody) {
     return { kind: `no-match`, reason: `describe body not a block` };
+  }
 
   // Find mockUtils.request.METHOD(url, ...) call to extract schemas.
   const mockCall = findMockRequestCall(describeBody);
-  if (!mockCall)
+  if (!mockCall) {
     return { kind: `no-match`, reason: `no mockUtils.request.METHOD() call` };
+  }
   const schemas = extractSchemas(mockCall);
 
   // Find the it() blocks.
@@ -145,8 +147,9 @@ function rewriteSpec(filePath: string, source: string): RewriteResult {
     source,
     sf
   );
-  if (!standaloneRewrite)
+  if (!standaloneRewrite) {
     return { kind: `no-match`, reason: `standalone rewrite failed` };
+  }
   edits.push(standaloneRewrite);
 
   // Edit 3: clean imports — drop dropped names, add toValidated.
@@ -177,7 +180,7 @@ function findDescribeCall(sf: ts.SourceFile): ts.CallExpression | undefined {
 
 function getDescribeBody(call: ts.CallExpression): ts.Block | undefined {
   // describe(label, options?, body) — body is the last argument and an arrow function.
-  const lastArg = call.arguments[call.arguments.length - 1];
+  const lastArg = call.arguments.at(-1);
   if (!lastArg) return undefined;
   if (ts.isArrowFunction(lastArg) || ts.isFunctionExpression(lastArg)) {
     if (lastArg.body && ts.isBlock(lastArg.body)) return lastArg.body;
@@ -260,10 +263,11 @@ function buildStandaloneReplacement(
   sf: ts.SourceFile
 ): Edit | undefined {
   const labelArg = itCall.arguments[0];
-  const bodyArg = itCall.arguments[itCall.arguments.length - 1];
+  const bodyArg = itCall.arguments.at(-1);
   if (!labelArg || !bodyArg) return undefined;
-  if (!ts.isArrowFunction(bodyArg) && !ts.isFunctionExpression(bodyArg))
+  if (!ts.isArrowFunction(bodyArg) && !ts.isFunctionExpression(bodyArg)) {
     return undefined;
+  }
   if (!bodyArg.body) return undefined;
   if (!ts.isBlock(bodyArg.body)) return undefined;
 
@@ -443,8 +447,8 @@ function computeImportEdits(sf: ts.SourceFile, source: string): Edit[] {
       el.pos === -1 ? el.name.text : el.getText()
     );
     const rendered = isMultiline
-      ? `{\n  ` + renderedNames.join(`,\n  `) + `\n}`
-      : `{ ` + renderedNames.join(`, `) + ` }`;
+      ? `{\n  ${renderedNames.join(`,\n  `)}\n}`
+      : `{ ${renderedNames.join(`, `)} }`;
     edits.push({ start: openBrace, end: closeBrace, replacement: rendered });
   }
 
@@ -470,14 +474,15 @@ function computeImportEdits(sf: ts.SourceFile, source: string): Edit[] {
             );
           })
           .map((el) => el.getText());
-        if (!namesAfterDrops.some((n) => n === `toValidated`))
+        if (!namesAfterDrops.some((n) => n === `toValidated`)) {
           namesAfterDrops.push(`toValidated`);
+        }
 
         const original = source.slice(openBrace, closeBrace);
         const isMultiline = original.includes(`\n`);
         const rendered = isMultiline
-          ? `{\n  ` + namesAfterDrops.join(`,\n  `) + `\n}`
-          : `{ ` + namesAfterDrops.join(`, `) + ` }`;
+          ? `{\n  ${namesAfterDrops.join(`,\n  `)}\n}`
+          : `{ ${namesAfterDrops.join(`, `)} }`;
 
         // Remove any previously-queued edit covering this range, then add ours.
         const filteredEdits = edits.filter(

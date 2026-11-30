@@ -1,8 +1,7 @@
 import { describe, it, expect, beforeAll } from "vite-plus/test";
 import { execFileSync } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
 /**
  * The reason this package is split per-domain: importing one domain's adapter must
@@ -13,7 +12,7 @@ import { fileURLToPath } from "node:url";
  * contains exactly the native code for the domains it wires (the tree-shaking
  * boundary on the sidecar surface, per the architecture doc §6).
  */
-const PKG = join(dirname(fileURLToPath(import.meta.url)), `..`, `..`);
+const PKG = join(import.meta.dirname, `..`, `..`);
 const DIST = join(PKG, `dist`);
 const read = (file: string): string => readFileSync(join(DIST, file), `utf8`);
 

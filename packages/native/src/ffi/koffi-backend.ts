@@ -202,8 +202,9 @@ export const koffiBackend: FfiBackend = (libraryPath: string): FfiLibrary => {
           }
         );
       const result: Record<string, string> = {};
-      for (let i = 0; i < count; i++)
+      for (let i = 0; i < count; i++) {
         result[readAt(keyBase, i)] = readAt(valBase, i);
+      }
       return result;
     },
     encodeProperties: (value) => {

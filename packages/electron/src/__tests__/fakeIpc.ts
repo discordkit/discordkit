@@ -40,8 +40,9 @@ export const createFakeIpc = (): FakeIpc => {
   const listeners = new Map<string, Set<Listener>>();
 
   const emit = (channel: string, ...args: unknown[]): void => {
-    for (const listener of listeners.get(channel) ?? [])
+    for (const listener of listeners.get(channel) ?? []) {
       listener(null, ...args);
+    }
   };
 
   return {

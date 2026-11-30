@@ -1,8 +1,7 @@
 import { describe, it, expect, beforeAll } from "vite-plus/test";
 import { execFileSync } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
 /**
  * The reason this package is split per-domain: importing one domain's adapter
@@ -11,7 +10,7 @@ import { fileURLToPath } from "node:url";
  * `@discordkit/native/<domain>` subpath, so an app's main bundle contains exactly
  * the native code for the domains it wires.
  */
-const PKG = join(dirname(fileURLToPath(import.meta.url)), `..`, `..`);
+const PKG = join(import.meta.dirname, `..`, `..`);
 const DIST = join(PKG, `dist`);
 const read = (file: string): string => readFileSync(join(DIST, file), `utf8`);
 

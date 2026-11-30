@@ -21,7 +21,7 @@ describe(`fetcher / toValidated type surface`, () => {
 
   it(`preserves capabilities through toValidated for { anonymous: true }`, () => {
     const fn: Fetcher<Schema, void, { anonymous: true }> = async () =>
-      Promise.resolve(undefined);
+      undefined;
     const wrapped = toValidated(fn, schema);
 
     // options arg is REQUIRED
@@ -40,7 +40,7 @@ describe(`fetcher / toValidated type surface`, () => {
 
   it(`preserves capabilities through toValidated for { auditLogReason: true }`, () => {
     const fn: Fetcher<Schema, void, { auditLogReason: true }> = async () =>
-      Promise.resolve(undefined);
+      undefined;
     const wrapped = toValidated(fn, schema);
 
     // options arg is OPTIONAL — reason is opt-in
@@ -56,7 +56,7 @@ describe(`fetcher / toValidated type surface`, () => {
       Schema,
       void,
       { anonymous: true; auditLogReason: true }
-    > = async () => Promise.resolve(undefined);
+    > = async () => undefined;
     const wrapped = toValidated(fn, schema);
 
     // anonymous required, reason optional
@@ -72,7 +72,7 @@ describe(`fetcher / toValidated type surface`, () => {
   });
 
   it(`rejects both flags on a capability-free Fetcher`, () => {
-    const fn: Fetcher<Schema> = async () => Promise.resolve(undefined);
+    const fn: Fetcher<Schema> = async () => undefined;
     const wrapped = toValidated(fn, schema);
 
     // bare call is OK
@@ -87,8 +87,7 @@ describe(`fetcher / toValidated type surface`, () => {
   });
 
   it(`preserves the schema-less branch (no config arg)`, () => {
-    const fn: Fetcher<null, string, { anonymous: true }> = async () =>
-      Promise.resolve(`result`);
+    const fn: Fetcher<null, string, { anonymous: true }> = async () => `result`;
     const wrapped = toValidated(fn);
 
     // Only options arg, and it's required

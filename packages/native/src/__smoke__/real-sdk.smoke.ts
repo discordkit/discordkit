@@ -59,7 +59,7 @@ describe.skipIf(!hasBinary)(`real Social SDK (genuine binary)`, () => {
 
   it(`resolves the Discord client voice settings symbols (SDK 1.10.19337+)`, async () => {
     // These are the newest symbols the package binds, so this is the check that fails first if the SDK under test predates them. With no Discord client the op cannot succeed; what matters is HOW it fails: a `ResultError` (the SDK answered, or nothing did in time) means every symbol in the set resolved, where a missing symbol would throw a koffi error instead.
-    const outcome = await getVoiceSettings({ timeoutMs: 1_000 }).catch(
+    const outcome = await getVoiceSettings({ timeoutMs: 1000 }).catch(
       (error: unknown) => error
     );
 

@@ -10,7 +10,7 @@ export const toBlob: TransformAction<string, Blob> = transform(
     const { mimeType, data } = extractDataURIMetadata(dataURI);
 
     if (typeof mimeType === `undefined` || typeof data === `undefined`) {
-      throw new Error(`Received badly formatted Data URI`);
+      throw new TypeError(`Received badly formatted Data URI`);
     }
 
     const base64 = toBase64(data);

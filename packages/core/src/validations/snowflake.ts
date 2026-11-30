@@ -3,7 +3,7 @@ import { isNonNullable } from "../utils/isNonNullable.js";
 import { isNumericString } from "../utils/isNumericString.js";
 
 /** UNIX timestamp representing the first second of 2015 */
-export const DISCORD_EPOCH = 1420070400000n;
+export const DISCORD_EPOCH = 1_420_070_400_000n;
 
 /**
  * Converts a `snowflake` string to a Date relative to the given epoch

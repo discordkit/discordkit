@@ -91,11 +91,11 @@ export const readMessage = (lib: FfiLibrary, handle: FfiOpaque): Message => {
     editedTimestamp: Number(b.editedTimestamp(handle)),
     metadata: readPropertiesOf(lib, handle, b.metadata),
     moderationMetadata: readPropertiesOf(lib, handle, b.moderationMetadata),
-    ...(additionalName !== undefined ? { additionalName } : {}),
+    ...(additionalName === undefined ? {} : { additionalName }),
     ...(author ? { author } : {}),
     ...(channel ? { channel } : {}),
-    ...(lobbyId !== undefined ? { lobbyId } : {}),
+    ...(lobbyId === undefined ? {} : { lobbyId }),
     ...(additionalContent ? { additionalContent } : {}),
-    ...(disclosureType !== undefined ? { disclosureType } : {})
+    ...(disclosureType === undefined ? {} : { disclosureType })
   };
 };

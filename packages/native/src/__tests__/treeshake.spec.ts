@@ -1,8 +1,7 @@
 import { describe, it, expect, beforeAll } from "vite-plus/test";
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
 /**
  * Assert the tree-shaking boundary against the ACTUAL published output
@@ -15,7 +14,7 @@ import { fileURLToPath } from "node:url";
  *  2. `signal-polyfill` ships external (a bare import), never inlined, so it's
  *     trivially droppable when language-native signals land.
  */
-const PKG = join(dirname(fileURLToPath(import.meta.url)), `..`, `..`);
+const PKG = join(import.meta.dirname, `..`, `..`);
 const DIST = join(PKG, `dist`);
 const read = (file: string): string => readFileSync(join(DIST, file), `utf8`);
 /**

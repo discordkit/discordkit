@@ -21,7 +21,7 @@ export const startThreadInForumOrMediaChannelSchema = v.object({
     autoArchiveDuration: v.exactOptional(autoArchiveDurationSchema),
     /** amount of seconds a user has to wait before sending another message (0-21600) */
     rateLimitPerUser: v.exactOptional(
-      v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(21600))
+      v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(21_600))
     ),
     /** contents of the first message in the forum thread */
     message: v.partial(

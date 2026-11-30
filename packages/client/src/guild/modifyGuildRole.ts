@@ -22,8 +22,8 @@ export const modifyGuildRoleSchema = v.object({
       color: v.pipe(
         v.number(),
         v.integer(),
-        v.minValue(0x000000),
-        v.maxValue(0xffffff)
+        v.minValue(0x00_00_00),
+        v.maxValue(0xff_ff_ff)
       ),
       /** the role's colors */
       colors: roleColorsSchema,

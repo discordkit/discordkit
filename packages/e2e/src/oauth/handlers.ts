@@ -60,7 +60,7 @@ const mockAuthInfo = v.parse(authorizationInfoSchema, {
     description: ``
   },
   scopes: [...MOCK_SCOPES],
-  expires: new Date(Date.now() + 604800_000).toISOString(),
+  expires: new Date(Date.now() + 604_800_000).toISOString(),
   user: mockUser
 });
 

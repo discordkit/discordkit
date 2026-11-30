@@ -128,7 +128,7 @@ export class MockUtils {
 
   #session: DiscordSessionLike;
   #msw: SetupServer = setupServer();
-  static uid = new Snowflake({ custom_epoch: 1420070400000 });
+  static uid = new Snowflake({ custom_epoch: 1_420_070_400_000 });
 
   // oxlint-disable-next-line @typescript-eslint/class-methods-use-this
   get uid(): Snowflake {

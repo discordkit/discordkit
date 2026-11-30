@@ -68,7 +68,7 @@ describe(`@discordkit/gateway on workerd`, () => {
   it(`exposes the Web-standard WebSocket the package relies on`, () => {
     // The package calls `new WebSocket(url)` with no injected transport, so
     // this global is the entire transport story on workerd.
-    expect(typeof WebSocket).toBe(`function`);
+    expect(WebSocket).toBeTypeOf(`function`);
   });
 
   it(`carries the codegen'd protocol constants into the Workers bundle`, () => {

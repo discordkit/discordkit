@@ -187,7 +187,7 @@ describe(`createAuthHandler.callback`, () => {
         HttpResponse.json({
           access_token: `t`,
           token_type: `Bearer`,
-          expires_in: 604800,
+          expires_in: 604_800,
           scope: `identify`
         })
       )
@@ -217,7 +217,7 @@ describe(`createAuthHandler.callback`, () => {
         HttpResponse.json({
           access_token: `t`,
           token_type: `Bearer`,
-          expires_in: 604800,
+          expires_in: 604_800,
           scope: `identify`
         })
       )

@@ -15,14 +15,13 @@
  */
 
 import { readFileSync, writeFileSync, globSync } from "node:fs";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import ts from "typescript";
 
 const HELPER_NAMES = new Set([`toValidated`, `toProcedure`, `toQuery`]);
 const CORE_MODULE = `@discordkit/core`;
 
-const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), `../..`);
+const projectRoot = resolve(import.meta.dirname, `../..`);
 
 const allCandidates = globSync(`packages/client/src/**/*.ts`, {
   cwd: projectRoot
@@ -120,9 +119,9 @@ function collectImportEdit(
   const renderedNames = kept.map((el) => el.getText());
   let rendered: string;
   if (isMultiline) {
-    rendered = `{\n  ` + renderedNames.join(`,\n  `) + `\n}`;
+    rendered = `{\n  ${renderedNames.join(`,\n  `)}\n}`;
   } else {
-    rendered = `{ ` + renderedNames.join(`, `) + ` }`;
+    rendered = `{ ${renderedNames.join(`, `)} }`;
   }
 
   edits.push({ start: openBrace, end: closeBrace, replacement: rendered });

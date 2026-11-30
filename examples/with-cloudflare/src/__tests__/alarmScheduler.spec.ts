@@ -33,7 +33,7 @@ describe(`alarmScheduler`, () => {
     await withState(`arm-earliest`, async (ctx) => {
       const scheduler = alarmScheduler(ctx);
       scheduler.setTimeout(() => {}, 60_000);
-      scheduler.setTimeout(() => {}, 1_000);
+      scheduler.setTimeout(() => {}, 1000);
 
       // A single slot means the alarm must track the SOONEST deadline; arming
       // for the later one would delay the heartbeat past Discord's tolerance.
@@ -73,7 +73,7 @@ describe(`alarmScheduler`, () => {
       // every timer after the first is silently lost.
       const alarm = await ctx.storage.getAlarm();
       expect(alarm).not.toBeNull();
-      expect(alarm! - Date.now()).toBeGreaterThan(1_000);
+      expect(alarm! - Date.now()).toBeGreaterThan(1000);
     });
   });
 
@@ -93,7 +93,7 @@ describe(`alarmScheduler`, () => {
       expect(beat).toHaveBeenCalledOnce();
       const alarm = await ctx.storage.getAlarm();
       expect(alarm).not.toBeNull();
-      expect(alarm! - Date.now()).toBeGreaterThan(1_000);
+      expect(alarm! - Date.now()).toBeGreaterThan(1000);
     });
   });
 

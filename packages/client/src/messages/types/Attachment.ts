@@ -21,7 +21,7 @@ const _attachmentSchema = v.object({
   /** size of file in bytes */
   size: boundedInteger(),
   /** source url of file */
-  url: url,
+  url,
   /** a proxied url of file */
   proxyUrl: url,
   /** height of file (if image or video) */

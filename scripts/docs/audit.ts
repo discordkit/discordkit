@@ -24,11 +24,10 @@ import {
   existsSync,
   statSync
 } from "node:fs";
-import { dirname, resolve, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve, join } from "node:path";
 import { parseResource, type DocResource, type DocEndpoint } from "./parse.ts";
 
-const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), `../..`);
+const PROJECT_ROOT = resolve(import.meta.dirname, `../..`);
 const DOCS_CACHE = join(PROJECT_ROOT, `.discord-docs`);
 const CLIENT_SRC = join(PROJECT_ROOT, `packages/client/src`);
 const REPORT_DIR = join(PROJECT_ROOT, `audit`);
@@ -140,7 +139,7 @@ for (const folder of folders) {
 }
 
 console.log(
-  `\nWrote ${reportCount} report(s) to ${REPORT_DIR.replace(PROJECT_ROOT + `\\`, ``)}`
+  `\nWrote ${reportCount} report(s) to ${REPORT_DIR.replace(`${PROJECT_ROOT}\\`, ``)}`
 );
 
 // ─── per-folder reporting ──────────────────────────────────────────────────
@@ -223,8 +222,9 @@ function writeFolderReport(folder: string, docPages: string[]): void {
       lines.push(`- **Suggested filename:** \`${toCamelCase(ep.name)}.ts\``);
       const paramSummary = paramsSummary(ep);
       if (paramSummary) lines.push(`- **Params:** ${paramSummary}`);
-      if (ep.description)
+      if (ep.description) {
         lines.push(`- **Description:** ${truncate(ep.description, 200)}`);
+      }
       lines.push(``);
     }
   }
@@ -515,8 +515,8 @@ function toCamelCase(heading: string): string {
   // "Delete/Close Channel" → "deleteCloseChannel"
   // "Modify Webhook with Token" → "modifyWebhookWithToken"
   const words = heading
-    .replace(/[/-]/g, ` `)
-    .replace(/[^a-zA-Z0-9\s]/g, ``)
+    .replaceAll(/[/-]/g, ` `)
+    .replaceAll(/[^a-zA-Z0-9\s]/g, ``)
     .trim()
     .split(/\s+/);
   return words
@@ -545,7 +545,7 @@ function matchPreserved(word: string): string | null {
 
 function pascalCase(text: string): string {
   return text
-    .replace(/[^a-zA-Z0-9\s]/g, ` `)
+    .replaceAll(/[^a-zA-Z0-9\s]/g, ` `)
     .trim()
     .split(/\s+/)
     .map((w) => {
@@ -561,23 +561,26 @@ function pascalCase(text: string): string {
 
 function paramsSummary(ep: DocEndpoint): string {
   const parts: string[] = [];
-  if (ep.jsonParams.length)
+  if (ep.jsonParams.length) {
     parts.push(
       `JSON × ${ep.jsonParams.reduce((s, g) => s + g.fields.length, 0)}`
     );
-  if (ep.queryParams.length)
+  }
+  if (ep.queryParams.length) {
     parts.push(
       `Query × ${ep.queryParams.reduce((s, g) => s + g.fields.length, 0)}`
     );
-  if (ep.formParams.length)
+  }
+  if (ep.formParams.length) {
     parts.push(
       `Form × ${ep.formParams.reduce((s, g) => s + g.fields.length, 0)}`
     );
+  }
   return parts.join(`, `);
 }
 
 function truncate(s: string, max: number): string {
-  const cleaned = s.replace(/\s+/g, ` `).trim();
+  const cleaned = s.replaceAll(/\s+/g, ` `).trim();
   if (cleaned.length <= max) return cleaned;
   return `${cleaned.slice(0, max - 1).trimEnd()}…`;
 }

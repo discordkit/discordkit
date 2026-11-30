@@ -51,7 +51,7 @@ const statusLabel = async (page: Page): Promise<string> => {
 /** The friends-list panel's full text (for asserting on prompts / error copy). */
 const listText = async (page: Page): Promise<string> => {
   const text = await page.getByTestId(`friends-list`).innerText();
-  return text.replace(/\s+/g, ` `).trim();
+  return text.replaceAll(/\s+/g, ` `).trim();
 };
 
 /** Count of rendered section headers (a populated friends list has ≥1). */

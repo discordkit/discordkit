@@ -173,17 +173,21 @@ export const inspectorMachine = setup({
           actions: assign(({ context, event }) => {
             const { message } = event;
             switch (message.type) {
-              case `status`:
+              case `status`: {
                 return { ...context, status: message.status };
-              case `event`:
+              }
+              case `event`: {
                 return {
                   ...context,
                   events: [...context.events, message.event]
                 };
-              case `backlog`:
+              }
+              case `backlog`: {
                 return { ...context, events: [...message.events] };
-              case `error`:
+              }
+              case `error`: {
                 return { ...context, error: message.message };
+              }
             }
           })
         }

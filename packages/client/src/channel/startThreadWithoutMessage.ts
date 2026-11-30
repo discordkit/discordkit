@@ -18,7 +18,7 @@ export const startThreadWithoutMessageSchema = v.object({
     invitable: v.exactOptional(v.boolean()),
     /** amount of seconds a user has to wait before sending another message (0-21600) */
     rateLimitPerUser: v.nullish(
-      v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(21600))
+      v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(21_600))
     )
   })
 });

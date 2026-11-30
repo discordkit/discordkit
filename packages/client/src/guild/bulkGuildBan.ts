@@ -12,7 +12,7 @@ export const bulkGuildBanSchema = v.object({
       v.number(),
       v.integer(),
       v.minValue(0),
-      v.maxValue(604800)
+      v.maxValue(604_800)
     )
   })
 });

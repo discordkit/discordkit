@@ -9,7 +9,7 @@ export const createOrJoinLobbySchema = v.object({
     secret: boundedString({ max: 250 }),
     /** seconds to wait before shutting down a lobby after it becomes idle. Value can be between 5 and 604800 (7 days). See [`LobbyHandle`](https://discord.com/developers/docs/social-sdk/classdiscordpp_1_1LobbyHandle.html#a04cebab69ab0e7fb930346a14a87e843) for more details on this behavior. */
     idleTimeoutSeconds: v.exactOptional(
-      v.pipe(v.number(), v.integer(), v.minValue(5), v.maxValue(604800))
+      v.pipe(v.number(), v.integer(), v.minValue(5), v.maxValue(604_800))
     ),
     /** optional dictionary of string key/value pairs to set on the lobby. The max total length is 1000. Overwrites any existing lobby metadata. */
     lobbyMetadata: v.exactOptional(

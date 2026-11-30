@@ -43,10 +43,9 @@
  */
 
 import { readFileSync } from "node:fs";
-import { resolve, dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve, join } from "node:path";
 
-const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), `../..`);
+const PROJECT_ROOT = resolve(import.meta.dirname, `../..`);
 const DOCS_CACHE = join(PROJECT_ROOT, `.discord-docs`);
 
 const GATEWAY_PAGE = `events/gateway.md`;
@@ -188,8 +187,8 @@ function tableAfterHeading(
 /** Strip markdown links/inline-code down to their display text. */
 const plainText = (value: string): string =>
   value
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, `$1`)
-    .replace(/\s+/g, ` `)
+    .replaceAll(/\[([^\]]+)\]\([^)]*\)/g, `$1`)
+    .replaceAll(/\s+/g, ` `)
     .trim();
 
 // ─── opcodes ──────────────────────────────────────────────────────────────
@@ -283,7 +282,7 @@ export function parseIntents(markdown: string): GatewayIntent[] {
 /** `Message Create` → `MESSAGE_CREATE`. */
 const toWireName = (name: string): string =>
   name
-    .replace(/[^A-Za-z0-9]+/g, ` `)
+    .replaceAll(/[^A-Za-z0-9]+/g, ` `)
     .trim()
     .split(/\s+/)
     .join(`_`)
@@ -293,8 +292,8 @@ const toWireName = (name: string): string =>
 const toAnchor = (name: string): string =>
   name
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, `-`)
-    .replace(/^-|-$/g, ``);
+    .replaceAll(/[^a-z0-9]+/g, `-`)
+    .replaceAll(/^-|-$/g, ``);
 
 /**
  * Extract every event documented under `## Send Events` / `## Receive Events`.
@@ -377,7 +376,7 @@ export function parseGateway(): GatewayDoc {
 
 // ─── CLI ──────────────────────────────────────────────────────────────────
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] === import.meta.filename) {
   const doc = parseGateway();
   if (process.argv.includes(`--json`)) {
     console.log(JSON.stringify(doc, null, 2));

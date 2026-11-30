@@ -58,21 +58,23 @@ export const FriendsList = ({
           <FriendsSkeleton label="Starting…" />
         ) : state.matches(`connectError`) && state.context.error ? (
           <ConnectErrorPanel error={state.context.error} onRetry={onRetry} />
-        ) : !connected ? (
+        ) : connected ? (
+          state.matches({ connected: `loading` }) ? (
+            <FriendsSkeleton />
+          ) : state.context.friendsError ? (
+            <ListMessage>{state.context.friendsError}</ListMessage>
+          ) : sections.every((s) => s.members.length === 0) ? (
+            <ListMessage>No friends to show yet.</ListMessage>
+          ) : (
+            sections.map((section) => (
+              <Section key={section.key} section={section} options={options} />
+            ))
+          )
+        ) : (
           // Disconnected (initial or after logout) — never show stale friends.
           <ListMessage>
             Connect your Discord account to see your friends.
           </ListMessage>
-        ) : state.matches({ connected: `loading` }) ? (
-          <FriendsSkeleton />
-        ) : state.context.friendsError ? (
-          <ListMessage>{state.context.friendsError}</ListMessage>
-        ) : sections.every((s) => s.members.length === 0) ? (
-          <ListMessage>No friends to show yet.</ListMessage>
-        ) : (
-          sections.map((section) => (
-            <Section key={section.key} section={section} options={options} />
-          ))
         )}
       </div>
       {showConnectionPoint ? (
@@ -128,35 +130,40 @@ const errorCopy = (
   error: ConnectError
 ): { title: string; body: string; retryLabel: string } => {
   switch (error.kind) {
-    case `declined`:
+    case `declined`: {
       return {
         title: `Connection cancelled`,
         body: `You dismissed the Discord authorization prompt. Try again when you’re ready.`,
         retryLabel: `Connect`
       };
-    case `discordDown`:
+    }
+    case `discordDown`: {
       return {
         title: `Couldn't reach Discord`,
         body: `The Discord desktop app didn’t respond. Make sure it’s running, then try again.`,
         retryLabel: `Try again`
       };
-    case `redirectUri`:
+    }
+    case `redirectUri`: {
       return {
         title: `Redirect URI not configured`,
         body: `Authorizing in the browser (Discord desktop wasn’t running) needs http://127.0.0.1/callback registered under OAuth2 → Redirects in your app’s Developer Portal settings.`,
         retryLabel: `Try again`
       };
-    case `sdkMissing`:
+    }
+    case `sdkMissing`: {
       return {
         title: `Couldn't start the Discord SDK`,
         body: `The sidecar exited before it could connect. Make sure you’ve downloaded the Discord Social SDK and set DISCORD_SDK_PATH (see the README), then retry.`,
         retryLabel: `Retry`
       };
-    case `failed`:
+    }
+    case `failed`: {
       return {
         title: `Couldn't connect`,
         body: error.message,
         retryLabel: `Try again`
       };
+    }
   }
 };

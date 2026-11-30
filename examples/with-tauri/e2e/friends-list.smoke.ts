@@ -60,8 +60,9 @@ test.describe(`Friends List Studio (live, over CDP)`, () => {
       studio.prompt(
         `APPROVE the Discord authorization prompt (client or browser)`
       );
-      if ((await studio.status()) === `disconnected`)
+      if ((await studio.status()) === `disconnected`) {
         await studio.clickConnect();
+      }
       await studio.waitForStatus(`ready`, 120_000);
 
       // Friends auto-load on reaching ready (no manual refresh).
@@ -72,7 +73,7 @@ test.describe(`Friends List Studio (live, over CDP)`, () => {
       // Refresh shows a skeleton, then the sections return.
       await studio.page.getByTestId(`refresh`).click();
       await expect
-        .poll(async () => studio.hasSkeleton(), { timeout: 5_000 })
+        .poll(async () => studio.hasSkeleton(), { timeout: 5000 })
         .toBe(true);
       await expect
         .poll(async () => studio.sectionCount(), { timeout: 30_000 })
@@ -98,7 +99,7 @@ test.describe(`Friends List Studio (live, over CDP)`, () => {
       // Lands back at disconnected, with the declined error copy.
       await studio.waitForStatus(`disconnected`, 60_000);
       await expect
-        .poll(async () => studio.listText(), { timeout: 5_000 })
+        .poll(async () => studio.listText(), { timeout: 5000 })
         .toContain(`Connection cancelled`);
     });
 

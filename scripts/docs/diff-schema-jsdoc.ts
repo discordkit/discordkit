@@ -34,8 +34,7 @@ import {
   writeFileSync,
   statSync
 } from "node:fs";
-import { dirname, resolve, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve, join } from "node:path";
 import {
   parseResource,
   type DocObject,
@@ -51,7 +50,7 @@ import {
   formatBlock
 } from "./render-schema-jsdoc.ts";
 
-const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), `../..`);
+const PROJECT_ROOT = resolve(import.meta.dirname, `../..`);
 const DOCS_CACHE = join(PROJECT_ROOT, `.discord-docs`);
 const CLIENT_SRC = join(PROJECT_ROOT, `packages/client/src`);
 const DOCS_BASE_URL = `https://discord.com/developers/docs`;
@@ -242,7 +241,7 @@ function main(): void {
     // styles between the enum (`SKUFlags`) and the schema (`skuFlags`).
     const seenDisplayNames = new Set<string>();
     const exports = allExports.filter((e) => {
-      const key = e.displayName.toLowerCase().replace(/\s+/g, ` `);
+      const key = e.displayName.toLowerCase().replaceAll(/\s+/g, ` `);
       if (seenDisplayNames.has(key)) return false;
       seenDisplayNames.add(key);
       return true;
@@ -496,9 +495,9 @@ function derivedNamesFor(
   // Convert camelCase / PascalCase to space-separated PascalCase words.
   const display = stem
     .replace(/^[a-z]/, (c) => c.toUpperCase())
-    .replace(/([a-z])([A-Z])/g, `$1 $2`)
-    .replace(/([A-Z]+)([A-Z][a-z])/g, `$1 $2`)
-    .replace(/\s+/g, ` `)
+    .replaceAll(/([a-z])([A-Z])/g, `$1 $2`)
+    .replaceAll(/([A-Z]+)([A-Z][a-z])/g, `$1 $2`)
+    .replaceAll(/\s+/g, ` `)
     .trim();
   return { displayName: display, docName: display };
 }
@@ -543,7 +542,7 @@ function findEnumByName(
 }
 
 function normalizeName(name: string): string {
-  return name.toLowerCase().replace(/\s+/g, ` `).trim();
+  return name.toLowerCase().replaceAll(/\s+/g, ` `).trim();
 }
 
 /**
@@ -571,8 +570,8 @@ function nameVariants(name: string): string[] {
   for (const s of [...seeds]) {
     for (const word of stripList) {
       const stripped = s
-        .replace(new RegExp(`\\b${word}\\b`, `g`), ``)
-        .replace(/\s+/g, ` `)
+        .replaceAll(new RegExp(`\\b${word}\\b`, `g`), ``)
+        .replaceAll(/\s+/g, ` `)
         .trim();
       if (stripped && stripped !== s) seeds.add(stripped);
     }
@@ -612,7 +611,7 @@ function nameVariants(name: string): string[] {
     const base = normalizeName(seed);
     variants.add(base);
     const parts = base.split(` `);
-    const last = parts[parts.length - 1];
+    const last = parts.at(-1)!;
     if (last.endsWith(`s`)) {
       parts[parts.length - 1] = last.slice(0, -1);
       variants.add(parts.join(` `));
@@ -622,7 +621,7 @@ function nameVariants(name: string): string[] {
     }
     // `ies` ↔ `y` (e.g. "Activities" ↔ "Activity").
     const fresh = base.split(` `);
-    const freshLast = fresh[fresh.length - 1];
+    const freshLast = fresh.at(-1)!;
     if (freshLast.endsWith(`ies`)) {
       fresh[fresh.length - 1] = `${freshLast.slice(0, -3)}y`;
       variants.add(fresh.join(` `));
@@ -786,9 +785,7 @@ function refreshSchemaFieldComments(
   const lines = source.split(/\r?\n/);
   const nl = source.includes(`\r\n`) ? `\r\n` : `\n`;
   // Find the export line again (it may have shifted by the block splice).
-  const exportRe = new RegExp(
-    `^export\\s+const\\s+` + exp.identifier + `\\s*=`
-  );
+  const exportRe = new RegExp(`^export\\s+const\\s+${exp.identifier}\\s*=`);
   const exportLineIdx = lines.findIndex((l) => exportRe.test(l));
   if (exportLineIdx < 0) return source;
 
@@ -841,13 +838,7 @@ function refreshSchemaFieldComments(
     let existingLineStart = i;
     let existingLineCount = 0;
 
-    if (inlineMatch[2] !== undefined) {
-      // Single-line inline block: `  /** text */ fieldName: ...`
-      existingComment = inlineMatch[2];
-      // We won't rewrite same-line inline comments — they're idiomatic
-      // and rare. If we need to update, leave a TODO for the human.
-      // Skip the no-op update path; only emit when meaningfully different.
-    } else {
+    if (inlineMatch[2] === undefined) {
       // Walk backwards for a preceding `/** */` block.
       let j = i - 1;
       while (j >= 0 && lines[j].trim().length === 0) j--;
@@ -861,6 +852,12 @@ function refreshSchemaFieldComments(
           existingLineCount = j - k + 1;
         }
       }
+    } else {
+      // Single-line inline block: `  /** text */ fieldName: ...`
+      existingComment = inlineMatch[2];
+      // We won't rewrite same-line inline comments — they're idiomatic
+      // and rare. If we need to update, leave a TODO for the human.
+      // Skip the no-op update path; only emit when meaningfully different.
     }
 
     const desired = transformDocDescription(docField.description);
@@ -885,12 +882,11 @@ function refreshSchemaFieldComments(
       });
       // We'll replace existingLineCount lines starting at existingLineStart.
       // Encode that by also tracking lineCount on the update entry.
-      (updates[updates.length - 1] as { lineCount?: number }).lineCount =
-        existingLineCount;
+      (updates.at(-1) as { lineCount?: number }).lineCount = existingLineCount;
     } else {
       // No existing comment — insert at the field's line.
       updates.push({ line: i, newComment });
-      (updates[updates.length - 1] as { lineCount?: number }).lineCount = 0;
+      (updates.at(-1) as { lineCount?: number }).lineCount = 0;
     }
   }
 
@@ -925,7 +921,7 @@ function refreshEnumMemberComments(
 ): string {
   const lines = source.split(/\r?\n/);
   const nl = source.includes(`\r\n`) ? `\r\n` : `\n`;
-  const exportRe = new RegExp(`^export\\s+enum\\s+` + exp.identifier + `\\b`);
+  const exportRe = new RegExp(`^export\\s+enum\\s+${exp.identifier}\\b`);
   const exportLineIdx = lines.findIndex((l) => exportRe.test(l));
   if (exportLineIdx < 0) return source;
 
@@ -1038,7 +1034,7 @@ function extractCommentText(blockLines: string[]): string {
     if (/^\/\*\*\s*$/.test(line.trim())) continue; // opening `/**`
     parts.push(text);
   }
-  return parts.join(` `).replace(/\s+/g, ` `).trim();
+  return parts.join(` `).replaceAll(/\s+/g, ` `).trim();
 }
 
 /**
@@ -1056,19 +1052,19 @@ function extractCommentText(blockLines: string[]): string {
 function transformDocDescription(input: string): string {
   let out = input.trim();
   // Flatten internal markdown links: [text](/developers/...) → text
-  out = out.replace(
+  out = out.replaceAll(
     /\[([^\]]+)\]\(\/developers\/[^)]+\)/g,
     (_, text: string) => text
   );
   // CamelCase snake_case identifiers inside backticks.
-  out = out.replace(/`([a-z][a-z0-9_]+)`/g, (m, ident: string) => {
+  out = out.replaceAll(/`([a-z][a-z0-9_]+)`/g, (m, ident: string) => {
     if (!ident.includes(`_`)) return m;
-    const camel = ident.replace(/_([a-z0-9])/g, (_, c: string) =>
+    const camel = ident.replaceAll(/_([a-z0-9])/g, (_, c: string) =>
       c.toUpperCase()
     );
     return `\`${camel}\``;
   });
-  return out.replace(/\s+/g, ` `).trim();
+  return out.replaceAll(/\s+/g, ` `).trim();
 }
 
 interface MergeDecision {
@@ -1103,15 +1099,15 @@ function decideMerge(existing: string | null, desired: string): MergeDecision {
 function normalizeCompare(s: string): string {
   return s
     .toLowerCase()
-    .replace(/[\s.,]+/g, ` `)
+    .replaceAll(/[\s.,]+/g, ` `)
     .trim();
 }
 
 function normalizeEnumMember(name: string): string {
   return name
     .toUpperCase()
-    .replace(/[\s-]+/g, `_`)
-    .replace(/[^A-Z0-9_]/g, ``)
+    .replaceAll(/[\s-]+/g, `_`)
+    .replaceAll(/[^A-Z0-9_]/g, ``)
     .trim();
 }
 
@@ -1121,12 +1117,12 @@ function renderFieldComment(text: string, indent: string): string[] {
   const oneLine = `${indent}/** ${text} */`;
   if (oneLine.length <= 100 && !text.includes(`\n`)) return [oneLine];
   // Multi-line.
-  const wrapped = text.split(/\n/).flatMap((para) => {
+  const wrapped = text.split(/\n/).flatMap((para) =>
     // Soft-wrap at ~80 chars while preserving sentence boundaries — but
     // since the description is typically short, just emit each paragraph
     // as a single line.
-    return [`${indent} * ${para}`];
-  });
+    [`${indent} * ${para}`]
+  );
   return [`${indent}/**`, ...wrapped, `${indent} */`];
 }
 
@@ -1308,9 +1304,7 @@ function refreshNestedFieldComments(
     let existingLineStart = i;
     let existingLineCount = 0;
 
-    if (inlineMatch[2] !== undefined) {
-      existingComment = inlineMatch[2];
-    } else {
+    if (inlineMatch[2] === undefined) {
       let j = i - 1;
       while (j >= 0 && lines[j].trim().length === 0) j--;
       if (j >= 0 && lines[j].includes("*/")) {
@@ -1323,6 +1317,8 @@ function refreshNestedFieldComments(
           existingLineCount = j - k + 1;
         }
       }
+    } else {
+      existingComment = inlineMatch[2];
     }
 
     const desired = transformDocDescription(docField.description);

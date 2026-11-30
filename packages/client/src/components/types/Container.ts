@@ -26,7 +26,7 @@ const _containerSchema = v.object({
     ])
   ),
   /** Color for the accent on the container as RGB from `0x000000` to `0xFFFFFF` */
-  accentColor: v.nullish(boundedInteger({ min: 0x000000, max: 0xffffff })),
+  accentColor: v.nullish(boundedInteger({ min: 0x00_00_00, max: 0xff_ff_ff })),
   /** Whether the container should be a spoiler (or blurred out). Defaults to `false`. */
   spoiler: v.exactOptional(v.boolean())
 });

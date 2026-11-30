@@ -36,11 +36,10 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, resolve, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { Window } from "happy-dom";
 import type { Element } from "happy-dom";
 
-const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), `../..`);
+const PROJECT_ROOT = resolve(import.meta.dirname, `../..`);
 const CACHE_DIR = join(PROJECT_ROOT, `social-sdk-docs`);
 const MANIFEST_PATH = join(CACHE_DIR, `_manifest.json`);
 const SITEMAP_URL = `https://docs.discord.com/sitemap.xml`;
@@ -127,7 +126,7 @@ async function main(): Promise<void> {
   for (const g of guides) {
     const path = join(
       `guides`,
-      g.url.replace(`${DOCS_BASE}${GUIDE_PREFIX}/`, ``) + `.md`
+      `${g.url.replace(`${DOCS_BASE}${GUIDE_PREFIX}/`, ``)}.md`
     );
     await fetchInto({
       url: g.url,
@@ -227,8 +226,9 @@ async function discoverGuides(): Promise<
   const re =
     /<url>\s*<loc>([^<]+)<\/loc>\s*(?:<lastmod>([^<]+)<\/lastmod>\s*)?<\/url>/g;
   for (const m of xml.matchAll(re)) {
-    if (m[1].includes(GUIDE_PREFIX))
+    if (m[1].includes(GUIDE_PREFIX)) {
       out.push({ url: m[1], lastmod: m[2] ?? `` });
+    }
   }
   return out.sort((a, b) => a.url.localeCompare(b.url));
 }
@@ -263,8 +263,9 @@ async function findSdk(): Promise<
   if (envPath) candidates.push(envPath);
   if (existsSync(VENDOR_DIR)) {
     const { readdir } = await import(`node:fs/promises`);
-    for (const dir of await readdir(VENDOR_DIR))
+    for (const dir of await readdir(VENDOR_DIR)) {
       candidates.push(join(VENDOR_DIR, dir));
+    }
   }
   for (const base of candidates) {
     // base may be the version dir, the SDK root, or point near the lib file.
@@ -292,13 +293,13 @@ async function parseCHeader(
   headerPath: string
 ): Promise<Map<string, CSignature>> {
   const src = (await readFile(headerPath, `utf8`))
-    .replace(/\/\*[\s\S]*?\*\//g, ``)
-    .replace(/\/\/[^\n]*/g, ``);
+    .replaceAll(/\/\*[\s\S]*?\*\//g, ``)
+    .replaceAll(/\/\/[^\n]*/g, ``);
   const index = new Map<string, CSignature>();
   const re =
     /([A-Za-z_][\w:<>,\s*]*?)\s+DISCORD_API\s+(Discord_\w+)\s*\(([\s\S]*?)\)\s*;/g;
   for (const m of src.matchAll(re)) {
-    const returnType = m[1].replace(/\s+/g, ` `).trim();
+    const returnType = m[1].replaceAll(/\s+/g, ` `).trim();
     const name = m[2];
     const params = splitParams(m[3]).map(parseParam);
     index.set(name, { name, returnType, params });
@@ -309,7 +310,7 @@ async function parseCHeader(
 /** Split a C parameter list on top-level commas (none nest in this header). */
 function splitParams(raw: string): string[] {
   return raw
-    .replace(/\s+/g, ` `)
+    .replaceAll(/\s+/g, ` `)
     .split(`,`)
     .map((p) => p.trim())
     .filter((p) => p && p !== `void`);
@@ -317,9 +318,9 @@ function splitParams(raw: string): string[] {
 
 /** Split a C parameter into its type and name (name = last identifier). */
 function parseParam(param: string): { type: string; name: string } {
-  const m = /^(.*?)([A-Za-z_]\w*)$/.exec(param.replace(/\*/g, `* `).trim());
+  const m = /^(.*?)([A-Za-z_]\w*)$/.exec(param.replaceAll(`*`, `* `).trim());
   if (!m) return { type: param, name: `` };
-  return { type: m[1].replace(/\s+/g, ` `).trim(), name: m[2] };
+  return { type: m[1].replaceAll(/\s+/g, ` `).trim(), name: m[2] };
 }
 
 /**
@@ -425,12 +426,10 @@ function doxygenToMarkdown(html: string, url: string, ctx: ApiContext): string {
     if (member) out.push(member, ``);
   }
 
-  return (
-    out
-      .join(`\n`)
-      .replace(/\n{3,}/g, `\n\n`)
-      .trimEnd() + `\n`
-  );
+  return `${out
+    .join(`\n`)
+    .replaceAll(/\n{3,}/g, `\n\n`)
+    .trimEnd()}\n`;
 }
 
 /** Render one `.memitem` (a function, typedef, enum, or data member). Each is
@@ -520,7 +519,7 @@ function reconstructSignature(item: Element): string {
 
 /** Collapse an element's text to a single trimmed line. */
 function inlineText(el: Element | null | undefined): string {
-  return (el?.textContent ?? ``).replace(/\s+/g, ` `).trim();
+  return (el?.textContent ?? ``).replaceAll(/\s+/g, ` `).trim();
 }
 
 /**
@@ -534,7 +533,7 @@ function htmlToMarkdown(root: Element | null | undefined): string {
     let s = ``;
     for (const node of el.childNodes) {
       if (node.nodeType === 3) {
-        s += (node.textContent ?? ``).replace(/\s+/g, ` `);
+        s += (node.textContent ?? ``).replaceAll(/\s+/g, ` `);
         continue;
       }
       if (node.nodeType !== 1) continue;
@@ -565,7 +564,7 @@ function htmlToMarkdown(root: Element | null | undefined): string {
     for (const node of el.childNodes) {
       if (node.nodeType === 3) {
         const t = (node.textContent ?? ``).trim();
-        if (t) blocks.push(t.replace(/\s+/g, ` `));
+        if (t) blocks.push(t.replaceAll(/\s+/g, ` `));
         continue;
       }
       if (node.nodeType !== 1) continue;
@@ -593,9 +592,9 @@ function htmlToMarkdown(root: Element | null | undefined): string {
         // the whole thing as one code block instead of recursing (which would
         // explode each line into its own paragraph).
         const code = [...e.querySelectorAll(`.line`)]
-          .map((line) => (line.textContent ?? ``).replace(/ /g, ` `))
+          .map((line) => (line.textContent ?? ``).replaceAll(`\xA0`, ` `))
           .join(`\n`)
-          .replace(/\n{2,}/g, `\n`)
+          .replaceAll(/\n{2,}/g, `\n`)
           .trimEnd();
         if (code) blocks.push(`\`\`\`cpp\n${code}\n\`\`\``);
       } else if (tag === `dl`) {
@@ -629,8 +628,9 @@ function hash(content: string): string {
 }
 
 async function loadManifest(): Promise<Manifest> {
-  if (!existsSync(MANIFEST_PATH))
+  if (!existsSync(MANIFEST_PATH)) {
     return { generatedAt: new Date().toISOString(), entries: [] };
+  }
   return JSON.parse(await readFile(MANIFEST_PATH, `utf8`)) as Manifest;
 }
 

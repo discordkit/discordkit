@@ -68,8 +68,9 @@ const statusLabel = (value: unknown): string => {
   if (value === `loggingOut`) return `logging out…`;
   if (value === `disconnected`) return `disconnected`;
   // `connected` is an object value ({ connected: 'loading' | 'loaded' }).
-  if (typeof value === `object` && value && `connected` in value)
+  if (typeof value === `object` && value && `connected` in value) {
     return `ready`;
+  }
   return `…`;
 };
 

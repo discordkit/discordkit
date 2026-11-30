@@ -181,7 +181,7 @@ describe(`lobbySignal`, () => {
 describe(`asyncSignal`, () => {
   it(`tracks loading → data and reloads on demand`, async () => {
     let count = 0;
-    const read = async (): Promise<number> => Promise.resolve(++count);
+    const read = async (): Promise<number> => ++count;
     const resource = asyncSignal(read);
 
     // Starts loading, no data yet.

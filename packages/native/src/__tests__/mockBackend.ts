@@ -146,27 +146,33 @@ export const mockBackend: FfiBackend = (_libraryPath: string): FfiLibrary => {
         calls.push(name);
         // Universal lifecycle / status / result functions.
         switch (name) {
-          case `Discord_Client_SetApplicationId`:
+          case `Discord_Client_SetApplicationId`: {
             state.applicationId = args[1] as bigint;
             return undefined;
-          case `Discord_Client_Drop`:
+          }
+          case `Discord_Client_Drop`: {
             state.dropped = true;
             return undefined;
+          }
           case `Discord_Client_Init`:
           case `Discord_Client_SetStatusChangedCallback`:
-          case `Discord_Client_AddLogCallback`:
+          case `Discord_Client_AddLogCallback`: {
             return undefined;
-          case `Discord_RunCallbacks`:
+          }
+          case `Discord_RunCallbacks`: {
             if (statusStep < STATUS_SEQUENCE.length && statusCb) {
               statusCb(STATUS_SEQUENCE[statusStep], 0, 0);
               statusStep++;
             }
             if (statusStep === 1) logCb?.({ __str: `mock connecting` }, 2);
             return undefined;
-          case `Discord_ClientResult_Successful`:
+          }
+          case `Discord_ClientResult_Successful`: {
             return true;
-          default:
+          }
+          default: {
             break;
+          }
         }
         // Domain-registered behavior.
         const domain = handlers[name];

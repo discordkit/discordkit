@@ -67,7 +67,7 @@ const CLOSE_DONE = 1000;
 const CLOSE_RESUMABLE = 4000;
 
 /** Bounds for the reconnect backoff, in milliseconds. */
-const BACKOFF_MIN = 1_000;
+const BACKOFF_MIN = 1000;
 const BACKOFF_MAX = 30_000;
 
 /**
@@ -654,9 +654,10 @@ export class GatewayConnection implements ConnectionLike, Disposable {
     const payload = result.output;
 
     switch (payload.op) {
-      case GatewayOpcode.DISPATCH:
+      case GatewayOpcode.DISPATCH: {
         this.#handleDispatch(payload);
         break;
+      }
       case GatewayOpcode.HELLO: {
         const interval = readNumber(payload.d, `heartbeat_interval`);
         if (interval === null) break;
@@ -668,21 +669,24 @@ export class GatewayConnection implements ConnectionLike, Disposable {
         else this.#identify();
         break;
       }
-      case GatewayOpcode.HEARTBEAT:
+      case GatewayOpcode.HEARTBEAT: {
         // Discord can ask for an immediate heartbeat, out of band of our timer.
         this.#awaitingAck = false;
         this.send({ op: GatewayOpcode.HEARTBEAT, d: this.#sequence });
         break;
-      case GatewayOpcode.HEARTBEAT_ACK:
+      }
+      case GatewayOpcode.HEARTBEAT_ACK: {
         this.#awaitingAck = false;
         if (this.#ackTimer !== null) {
           this.#scheduler.clearTimeout(this.#ackTimer);
         }
         this.#ackTimer = null;
         break;
-      case GatewayOpcode.RECONNECT:
+      }
+      case GatewayOpcode.RECONNECT: {
         this.#socket?.close(CLOSE_RESUMABLE, `Reconnect requested`);
         break;
+      }
       case GatewayOpcode.INVALID_SESSION: {
         // `d` is a boolean: whether the invalidated session can still be resumed.
         const resumable = payload.d === true;
@@ -702,8 +706,9 @@ export class GatewayConnection implements ConnectionLike, Disposable {
       case GatewayOpcode.RESUME:
       case GatewayOpcode.REQUEST_GUILD_MEMBERS:
       case GatewayOpcode.REQUEST_SOUNDBOARD_SOUNDS:
-      case GatewayOpcode.REQUEST_CHANNEL_INFO:
+      case GatewayOpcode.REQUEST_CHANNEL_INFO: {
         break;
+      }
     }
   };
 

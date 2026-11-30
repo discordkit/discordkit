@@ -67,8 +67,8 @@ export function renderObjectJsDoc(
   const existingDesc = (opts.existingDescription ?? ``).trim();
   let description = docsDesc;
   if (existingDesc) {
-    const normExisting = existingDesc.toLowerCase().replace(/\s+/g, ` `);
-    const normDocs = docsDesc.toLowerCase().replace(/\s+/g, ` `);
+    const normExisting = existingDesc.toLowerCase().replaceAll(/\s+/g, ` `);
+    const normDocs = docsDesc.toLowerCase().replaceAll(/\s+/g, ` `);
     const hasAdmonition = />\s*\[!(NOTE|WARNING|TIP|CAUTION|IMPORTANT)\]/i.test(
       existingDesc
     );

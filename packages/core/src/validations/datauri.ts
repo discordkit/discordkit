@@ -20,14 +20,14 @@ export const extractDataURIMetadata = (
 }> => datauriRegex.exec(val)?.groups ?? {};
 
 export const toBase64 = (data: string): string =>
-  typeof Buffer !== `undefined`
-    ? Buffer.from(data, `base64`).toString()
-    : atob(
+  typeof Buffer === `undefined`
+    ? atob(
         btoa(String.fromCharCode(...new TextEncoder().encode(data)))
-          .replace(/\+/g, `-`)
-          .replace(/\//g, `_`)
-          .replace(/=/g, ``)
-      );
+          .replaceAll(`+`, `-`)
+          .replaceAll(`/`, `_`)
+          .replaceAll(`=`, ``)
+      )
+    : Buffer.from(data, `base64`).toString();
 
 /**
  * Validates that a string is a [data URI scheme](https://en.wikipedia.org/wiki/Data_URI_scheme)

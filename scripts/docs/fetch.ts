@@ -19,9 +19,8 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, resolve, join } from "node:path";
-import { fileURLToPath } from "node:url";
 
-const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), `../..`);
+const PROJECT_ROOT = resolve(import.meta.dirname, `../..`);
 const CACHE_DIR = join(PROJECT_ROOT, `.discord-docs`);
 const MANIFEST_PATH = join(CACHE_DIR, `_manifest.json`);
 const SITEMAP_URL = `https://docs.discord.com/sitemap.xml`;

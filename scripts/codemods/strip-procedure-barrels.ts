@@ -9,10 +9,9 @@
  */
 
 import { readFileSync, writeFileSync, rmSync, globSync } from "node:fs";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 
-const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), `../..`);
+const projectRoot = resolve(import.meta.dirname, `../..`);
 
 const proceduresFiles = globSync(`packages/client/src/**/procedures.ts`, {
   cwd: projectRoot
@@ -36,13 +35,13 @@ let unchangedBarrels = 0;
 
 for (const file of barrelFiles) {
   const original = readFileSync(file, `utf8`);
-  const next = original.replace(reExportRegex, ``);
+  const next = original.replaceAll(reExportRegex, ``);
   if (next === original) {
     unchangedBarrels++;
     continue;
   }
   // Collapse any leftover blank-line runs (3+ newlines → 2).
-  const collapsed = next.replace(/\n{3,}/g, `\n\n`);
+  const collapsed = next.replaceAll(/\n{3,}/g, `\n\n`);
   writeFileSync(file, collapsed, `utf8`);
   changedBarrels++;
 }

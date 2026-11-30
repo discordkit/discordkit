@@ -23,7 +23,6 @@
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, resolve, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   parseResource,
   type DocEndpoint,
@@ -31,7 +30,7 @@ import {
   type DocFieldType
 } from "./parse.ts";
 
-const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), `../..`);
+const PROJECT_ROOT = resolve(import.meta.dirname, `../..`);
 const DOCS_CACHE = join(PROJECT_ROOT, `.discord-docs`);
 const CLIENT_SRC = join(PROJECT_ROOT, `packages/client/src`);
 
@@ -233,7 +232,7 @@ function renderEndpoint(
     const paramLines = queryFields.map((f) => renderFieldLine(f, coreImports));
     schemaParts.push(
       `  params: v.exactOptional(\n    v.partial(\n      v.object({\n${paramLines
-        .map((l) => `  ` + l)
+        .map((l) => `  ${l}`)
         .join(`,\n`)}\n      })\n    )\n  )`
     );
   }
@@ -384,7 +383,7 @@ function renderSpec(folder: string, filename: string, ep: DocEndpoint): string {
 
 function renderFieldLine(field: DocField, coreImports: Set<string>): string {
   const comment = field.description
-    ? `    /** ${field.description.replace(/\s+/g, ` `).trim()} */\n`
+    ? `    /** ${field.description.replaceAll(/\s+/g, ` `).trim()} */\n`
     : ``;
   const value = renderFieldType(field.type, coreImports);
   const wrapped = field.optional ? `v.exactOptional(${value})` : value;
@@ -419,34 +418,45 @@ function renderFieldType(t: DocFieldType, coreImports: Set<string>): string {
 
 function primitiveToValibot(name: string, coreImports: Set<string>): string {
   switch (name) {
-    case `snowflake`:
+    case `snowflake`: {
       coreImports.add(`snowflake`);
       return `snowflake`;
-    case `string`:
+    }
+    case `string`: {
       return `v.string()`;
-    case `integer`:
+    }
+    case `integer`: {
       return `v.pipe(v.number(), v.integer())`;
+    }
     case `number`:
-    case `float`:
+    case `float`: {
       return `v.number()`;
+    }
     case `boolean`:
-    case `bool`:
+    case `bool`: {
       return `v.boolean()`;
-    case `iso8601 timestamp`:
+    }
+    case `iso8601 timestamp`: {
       return `v.pipe(v.string(), v.isoTimestamp())`;
+    }
     case `object`:
-    case `dict`:
+    case `dict`: {
       return `v.record(v.string(), v.unknown())`;
+    }
     case `any`:
-    case `mixed`:
+    case `mixed`: {
       return `v.unknown()`;
+    }
     case `binary`:
-    case `file contents`:
+    case `file contents`: {
       return `v.unknown() /* TODO: file/binary type */`;
-    case `null`:
+    }
+    case `null`: {
       return `v.null_()`;
-    default:
+    }
+    default: {
       return `v.unknown() /* TODO: ${name} */`;
+    }
   }
 }
 
@@ -464,18 +474,24 @@ function extractPathParams(path: string): Array<{ name: string }> {
 
 function methodToFn(method: string): string {
   switch (method.toUpperCase()) {
-    case `GET`:
+    case `GET`: {
       return `get`;
-    case `POST`:
+    }
+    case `POST`: {
       return `post`;
-    case `PUT`:
+    }
+    case `PUT`: {
       return `put`;
-    case `PATCH`:
+    }
+    case `PATCH`: {
       return `patch`;
-    case `DELETE`:
+    }
+    case `DELETE`: {
       return `remove`;
-    default:
+    }
+    default: {
       return `get`;
+    }
   }
 }
 
@@ -503,8 +519,8 @@ function inferReturnType(ep: DocEndpoint): string {
 
 function toCamelCase(heading: string): string {
   const words = heading
-    .replace(/[/-]/g, ` `)
-    .replace(/[^a-zA-Z0-9\s]/g, ``)
+    .replaceAll(/[/-]/g, ` `)
+    .replaceAll(/[^a-zA-Z0-9\s]/g, ``)
     .trim()
     .split(/\s+/);
   return words
@@ -519,7 +535,7 @@ function toCamelCase(heading: string): string {
 
 function pascalCase(text: string): string {
   return text
-    .replace(/[^a-zA-Z0-9\s]/g, ` `)
+    .replaceAll(/[^a-zA-Z0-9\s]/g, ` `)
     .trim()
     .split(/\s+/)
     .map((w) => {

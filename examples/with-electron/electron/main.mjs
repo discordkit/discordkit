@@ -10,11 +10,10 @@ import "varlock/auto-load";
 
 import { app, BrowserWindow, Menu, ipcMain } from "electron";
 import { registerDiscord } from "@discordkit/electron/main";
-import { dirname, isAbsolute, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { isAbsolute, join } from "node:path";
 /* eslint-enable import/first */
 
-const here = dirname(fileURLToPath(import.meta.url));
+const here = import.meta.dirname;
 const exampleRoot = join(here, `..`);
 const DEV_URL = process.env.ELECTRON_RENDERER_URL;
 

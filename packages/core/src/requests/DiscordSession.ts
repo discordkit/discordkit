@@ -62,7 +62,7 @@ const toRoute = (method: RequestMethod, resource: URL): Route => {
     // Without this, each emoji would get its own queue and they would race.
     // Taken from discord.js, which groups them the same way.
     .replace(/\/reactions\/.*/, `/reactions/:reaction`)
-    .replace(/\/\d+(?=\/|$)/g, `/:id`);
+    .replaceAll(/\/\d+(?=\/|$)/g, `/:id`);
 
   let major = ``;
   if (top === `channels` || top === `guilds` || top === `interactions`) {
@@ -151,7 +151,7 @@ export class DiscordSession {
     windowStart: Date.now()
   };
 
-  #invalidRequestLimit = 10000;
+  #invalidRequestLimit = 10_000;
   #invalidRequestWindow = 10 * 60 * 1000; // 10 minutes in ms
 
   get ready(): boolean {
@@ -282,8 +282,8 @@ export class DiscordSession {
     method: RequestMethod,
     body?: string | FormData | null,
     options?: RequestOptions
-  ): Promise<Response> => {
-    return new Promise((resolve, reject) => {
+  ): Promise<Response> =>
+    new Promise((resolve, reject) => {
       const route = toRoute(method, resource);
       const request: QueuedRequest = {
         resource,
@@ -311,7 +311,6 @@ export class DiscordSession {
       this.#queues.set(key, fresh);
       void this.#processQueue(key, fresh);
     });
-  };
 
   /**
    * Send one queue's requests in order, one at a time. Queues for other

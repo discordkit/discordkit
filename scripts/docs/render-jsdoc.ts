@@ -101,14 +101,17 @@ function admonitionKind(kind: AdmonitionBlock[`kind`]): string {
   switch (kind) {
     case `Warning`:
     case `Warn`:
-    case `Danger`:
+    case `Danger`: {
       return `WARNING`;
-    case `Tip`:
+    }
+    case `Tip`: {
       return `TIP`;
+    }
     case `Note`:
     case `Info`:
-    default:
+    default: {
       return `NOTE`;
+    }
   }
 }
 
