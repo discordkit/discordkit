@@ -216,7 +216,9 @@ describe(`asyncSignal`, () => {
   it(`ignores a stale run's late result (newer reload wins)`, async () => {
     const deferreds: ((v: string) => void)[] = [];
     const read = async (): Promise<string> =>
-      new Promise((resolve) => deferreds.push(resolve));
+      new Promise((resolve) => {
+        deferreds.push(resolve);
+      });
     const resource = asyncSignal(read); // run 1 (pending)
     void resource.reload(); // run 2 (pending)
 

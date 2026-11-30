@@ -479,7 +479,9 @@ describe(`discordSession`, () => {
       );
 
       // Give the queue processor time to pick up the first request
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 10);
+      });
 
       const promise2 = session.queueRequest(
         new URL(`https://discord.com/api/v10/test`),
@@ -498,17 +500,23 @@ describe(`discordSession`, () => {
       await promise1;
 
       // Give processor time to move to next request
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 10);
+      });
       expect(session.getQueueSize()).toBe(1);
 
       // Resolve remaining
       resolveRequest();
       await promise2;
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 10);
+      });
 
       resolveRequest();
       await promise3;
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 10);
+      });
 
       expect(session.getQueueSize()).toBe(0);
     });

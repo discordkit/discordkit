@@ -63,7 +63,9 @@ describe(`globalScheduler`, () => {
     const handle = globalScheduler.setTimeout(ran, 1);
     globalScheduler.clearTimeout(handle);
 
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
     // A `clearTimeout` that doesn't actually cancel is the documented failure
     // mode of a custom clock (XState's own docs call it out): a stale callback
     // fires against fresh state — here, a heartbeat onto a replaced socket.

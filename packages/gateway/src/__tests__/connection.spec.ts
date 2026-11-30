@@ -485,7 +485,9 @@ describe(`gateway connection`, () => {
     });
     // Give any (incorrectly) scheduled reconnect the chance to fire — the
     // minimum backoff is 1s, so wait past it.
-    await new Promise((resolve) => setTimeout(resolve, 1200));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 1200);
+    });
     expect(harness.count).toBe(1);
   });
 
@@ -546,7 +548,9 @@ describe(`gateway connection`, () => {
     // Dispose must cancel the pending reconnect, not merely close the socket —
     // otherwise the connection resurrects itself after the scope that owned it
     // has exited. Wait past the 1s minimum backoff.
-    await new Promise((resolve) => setTimeout(resolve, 1200));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 1200);
+    });
     expect(harness.count).toBe(1);
   });
 });

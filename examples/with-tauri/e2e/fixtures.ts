@@ -13,7 +13,9 @@ import {
 const CDP_ENDPOINT = process.env.CDP_ENDPOINT ?? `http://127.0.0.1:9222`;
 
 const sleep = async (ms: number): Promise<void> => {
-  await new Promise((resolve) => setTimeout(resolve, ms));
+  await new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 };
 
 /**
