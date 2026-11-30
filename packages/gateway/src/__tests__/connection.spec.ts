@@ -512,7 +512,7 @@ describe(`gateway connection`, () => {
     // it. Without dispose the socket stays open and the heartbeat keeps firing
     // after the code that owned it is gone — a leak that only shows up as a
     // stuck session much later.
-    let observed: GatewayConnection | null = null;
+    let observed: GatewayConnection;
     {
       using scoped = new GatewayConnection({
         token: `t`,

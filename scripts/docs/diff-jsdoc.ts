@@ -295,8 +295,7 @@ function preserveCrossRefs(oldBlock: string, newBody: string): string {
   //          link-bare        `{@link Name}` (group3=Name)
   const counts = new Map<string, { name: string; count: number }>();
   const re = /\{@link\s+([^\s|}]+)(?:\s*\|\s*([^}]+))?\}/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(oldBlock)) !== null) {
+  for (const m of oldBlock.matchAll(re)) {
     const name = m[1];
     const display = (m[2] ?? name).trim();
     const key = `${name}|${display}`;
@@ -353,9 +352,8 @@ function replaceOutsideProtected(
 ): string {
   // Compute the protected ranges once per phrase.
   const ranges: Array<[number, number]> = [];
-  let pm: RegExpExecArray | null;
   const re = new RegExp(protectedRe.source, `g`);
-  while ((pm = re.exec(text)) !== null) {
+  for (const pm of text.matchAll(re)) {
     ranges.push([pm.index, pm.index + pm[0].length]);
   }
   const inProtected = (i: number): boolean =>
@@ -365,8 +363,7 @@ function replaceOutsideProtected(
   const matchRe = new RegExp(literal, `g`);
   let out = ``;
   let last = 0;
-  let mm: RegExpExecArray | null;
-  while ((mm = matchRe.exec(text)) !== null) {
+  for (const mm of text.matchAll(matchRe)) {
     if (inProtected(mm.index)) continue;
     out += text.slice(last, mm.index);
     out += `{@link ${name} | ${display}}`;

@@ -90,8 +90,7 @@ function buildRegistry(files: string[]): Map<string, string> {
   const re = /\{@link\s+([A-Z][\w$]*)\s*\|\s*([^}]+?)\s*\}/g;
   for (const file of files) {
     const source = readFileSync(file, `utf8`);
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(source)) !== null) {
+    for (const m of source.matchAll(re)) {
       const name = m[1];
       const rawDisplay = m[2].trim();
       const key = normalizePhrase(rawDisplay);
@@ -238,8 +237,7 @@ function rewriteJsDocLine(
     /\{@link[^}]*\}|`[^`]*`|\*\*[^*]+\*\*|\]\([^)]+\)|\[[^\]]+\]\([^)]+\)|(?:[A-Z][A-Za-z]+\s+){1,8}(?:[a-z]+\s+){0,4}(?:[A-Z][A-Za-z]+\s+){0,5}Gateway\s+events?/g;
   const segments: Array<{ text: string; protect: boolean }> = [];
   let lastIdx = 0;
-  let pm: RegExpExecArray | null;
-  while ((pm = protectedRe.exec(line)) !== null) {
+  for (const pm of line.matchAll(protectedRe)) {
     if (pm.index > lastIdx) {
       segments.push({ text: line.slice(lastIdx, pm.index), protect: false });
     }

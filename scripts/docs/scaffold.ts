@@ -466,8 +466,7 @@ function primitiveToValibot(name: string, coreImports: Set<string>): string {
 function extractPathParams(path: string): Array<{ name: string }> {
   const out: Array<{ name: string }> = [];
   const regex = /:([a-zA-Z_]\w*)/g;
-  let m: RegExpExecArray | null;
-  while ((m = regex.exec(path)) !== null) {
+  for (const m of path.matchAll(regex)) {
     out.push({ name: m[1] });
   }
   return out;

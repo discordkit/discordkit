@@ -27,7 +27,7 @@ const base64UrlEncode = (bytes: Uint8Array): string => {
   return btoa(binary)
     .replaceAll(`+`, `-`)
     .replaceAll(`/`, `_`)
-    .replace(/=+$/, ``);
+    .replace(/[=]+$/, ``);
 };
 
 /** Generate `length` random bytes and return them base64url-encoded. */

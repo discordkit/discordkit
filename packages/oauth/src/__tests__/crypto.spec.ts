@@ -57,7 +57,7 @@ describe(`generatePKCE`, () => {
     )
       .replaceAll(`+`, `-`)
       .replaceAll(`/`, `_`)
-      .replace(/=+$/, ``);
+      .replace(/[=]+$/, ``);
     expect(challenge).toBe(`E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM`);
   });
 });

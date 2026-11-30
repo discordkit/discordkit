@@ -1187,15 +1187,16 @@ function refreshEndpointParamSchemas(
     for (const ch of line) {
       if (ch === `{`) {
         braceDepth++;
+        const fieldKey = pendingFieldKey;
         if (
           inSchemaBody &&
-          pendingFieldKey &&
+          fieldKey &&
           braceDepth > pendingDepth + 1 &&
-          !sections.some((s) => s.fieldKey === pendingFieldKey)
+          !sections.some((s) => s.fieldKey === fieldKey)
         ) {
           // Hit the INNER `v.object({` for this field key.
           sections.push({
-            fieldKey: pendingFieldKey,
+            fieldKey,
             innerOpenLine: i,
             innerCloseLine: -1
           });

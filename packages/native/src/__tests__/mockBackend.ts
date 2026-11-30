@@ -135,8 +135,12 @@ export const mockBackend: FfiBackend = (_libraryPath: string): FfiLibrary => {
   };
 
   /** Invoke a registered callback handle directly with raw args (no `result`). */
-  const invokeCallback = (callback: unknown, ...args: unknown[]): void => {
-    if (typeof callback === `symbol`) registered.get(callback)?.(...args);
+  const invokeCallback = (
+    callbackHandle: unknown,
+    ...args: unknown[]
+  ): void => {
+    if (typeof callbackHandle === `symbol`)
+      registered.get(callbackHandle)?.(...args);
   };
 
   const lib: FfiLibrary = {

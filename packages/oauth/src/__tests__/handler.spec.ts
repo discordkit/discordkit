@@ -229,10 +229,7 @@ describe(`createAuthHandler.callback`, () => {
         // WHY: onSuccess is the consumer's session-persistence seam; returning
         // a Response must override the default redirect, yet our cookie
         // cleanup must still be merged in.
-        new Response(JSON.stringify({ token: tokens.accessToken }), {
-          status: 200,
-          headers: { "Content-Type": `application/json` }
-        })
+        Response.json({ token: tokens.accessToken })
     });
     const res = await handler.callback(
       callbackRequest({ code: `good`, state: `s`, cookieState: `s` })
