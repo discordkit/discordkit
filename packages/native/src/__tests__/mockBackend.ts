@@ -139,8 +139,9 @@ export const mockBackend: FfiBackend = (_libraryPath: string): FfiLibrary => {
     callbackHandle: unknown,
     ...args: unknown[]
   ): void => {
-    if (typeof callbackHandle === `symbol`)
+    if (typeof callbackHandle === `symbol`) {
       registered.get(callbackHandle)?.(...args);
+    }
   };
 
   const lib: FfiLibrary = {
