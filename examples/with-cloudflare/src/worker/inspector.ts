@@ -150,6 +150,40 @@ const fetchApplication = async (
   }
 };
 
+/** The intents that gate a given wire event, from the generated map. */
+const intentsForEvent = (type: string): readonly GatewayIntentName[] =>
+  (EVENT_INTENTS as Record<string, readonly GatewayIntentName[]>)[type] ?? [];
+
+/**
+ * Flag the Gateway's most notorious silent failure.
+ *
+ * Without the privileged `MESSAGE_CONTENT` intent a bot still receives every
+ * `MESSAGE_CREATE` — but `content`, `embeds`, `attachments`, `components` and
+ * `poll` arrive empty. There is no error and no log line, so command matching
+ * just silently never fires. Naming it here is the whole reason this tool
+ * beats `console.log`.
+ */
+const detectWarnings = (
+  type: string,
+  data: unknown,
+  intents: readonly GatewayIntentName[]
+): EventWarning[] => {
+  if (type !== `MESSAGE_CREATE` && type !== `MESSAGE_UPDATE`) return [];
+  if (intents.includes(`MESSAGE_CONTENT`)) return [];
+  if (typeof data !== `object` || data === null) return [];
+
+  const { content } = data as { content?: unknown };
+  if (content !== ``) return [];
+
+  return [
+    {
+      kind: `empty-content`,
+      intent: `MESSAGE_CONTENT`,
+      message: `content is empty because the privileged MESSAGE_CONTENT intent wasn't requested — the event still fires, so this fails silently in a real bot.`
+    }
+  ];
+};
+
 /**
  * Holds the single outbound Gateway connection and fans events out to every
  * connected browser.
@@ -572,37 +606,3 @@ export class GatewayInspector extends DurableObject<Env> {
     }
   }
 }
-
-/** The intents that gate a given wire event, from the generated map. */
-const intentsForEvent = (type: string): readonly GatewayIntentName[] =>
-  (EVENT_INTENTS as Record<string, readonly GatewayIntentName[]>)[type] ?? [];
-
-/**
- * Flag the Gateway's most notorious silent failure.
- *
- * Without the privileged `MESSAGE_CONTENT` intent a bot still receives every
- * `MESSAGE_CREATE` — but `content`, `embeds`, `attachments`, `components` and
- * `poll` arrive empty. There is no error and no log line, so command matching
- * just silently never fires. Naming it here is the whole reason this tool
- * beats `console.log`.
- */
-const detectWarnings = (
-  type: string,
-  data: unknown,
-  intents: readonly GatewayIntentName[]
-): EventWarning[] => {
-  if (type !== `MESSAGE_CREATE` && type !== `MESSAGE_UPDATE`) return [];
-  if (intents.includes(`MESSAGE_CONTENT`)) return [];
-  if (typeof data !== `object` || data === null) return [];
-
-  const { content } = data as { content?: unknown };
-  if (content !== ``) return [];
-
-  return [
-    {
-      kind: `empty-content`,
-      intent: `MESSAGE_CONTENT`,
-      message: `content is empty because the privileged MESSAGE_CONTENT intent wasn't requested — the event still fires, so this fails silently in a real bot.`
-    }
-  ];
-};

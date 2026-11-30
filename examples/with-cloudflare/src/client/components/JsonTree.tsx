@@ -329,6 +329,7 @@ const Row = ({ node }: { node: Node }): React.JSX.Element => {
       </TreeItemContent>
 
       {branch ? (
+        // oxlint-disable-next-line no-use-before-define -- Row and renderNode are mutually recursive (a branch renders its children as Rows).
         <Collection items={node.children}>{renderNode}</Collection>
       ) : null}
     </TreeItem>

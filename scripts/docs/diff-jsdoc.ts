@@ -79,88 +79,6 @@ if (!docPages) {
   process.exit(1);
 }
 
-main();
-
-function main(): void {
-  const docEndpoints = loadDocEndpoints(docPages);
-  const folderPath = join(CLIENT_SRC, folder);
-  if (!existsSync(folderPath)) {
-    console.error(`Folder not found: ${folderPath}`);
-    process.exit(1);
-  }
-  const files = readdirSync(folderPath).filter(
-    (f) =>
-      f.endsWith(`.ts`) &&
-      f !== `index.ts` &&
-      !f.endsWith(`.spec.ts`) &&
-      !f.endsWith(`.test.ts`)
-  );
-
-  let diffed = 0;
-  let skipped = 0;
-  for (const file of files) {
-    const path = join(folderPath, file);
-    const source = readFileSync(path, `utf8`);
-    const oldBlock = extractTopJsDoc(source);
-    if (!oldBlock) {
-      skipped++;
-      continue;
-    }
-    const match = matchEndpoint(oldBlock.text, docEndpoints);
-    if (!match) {
-      skipped++;
-      continue;
-    }
-    const pageUrl = pageUrlFor(match, docPages);
-    const newBody = renderEndpointJsDoc(match, { pageUrl });
-    // Reapply any `{@link X | display}` cross-refs the existing block carried.
-    // The renderer can't fabricate these on its own — it doesn't know which
-    // local types exist — so we preserve them verbatim from the old prose.
-    const newBodyLinked = preserveCrossRefs(oldBlock.text, newBody);
-    // Realign the rendered URL placeholders with whatever names the
-    // existing JSDoc block used. The JSDoc URL string is informational
-    // only; it should track the schema field names the fetcher actually
-    // destructures, not the docs' verbatim placeholder text (which may
-    // differ — e.g. `:guild_scheduled_event` from docs vs `:event` in
-    // the schema).
-    const newBodyAligned = preserveUrlPlaceholders(
-      oldBlock.text,
-      newBodyLinked
-    );
-    // Carry forward any trailing curated JSDoc directives (`@example`,
-    // `@deprecated`, `@see`, `@remarks`) that the old block had but the
-    // renderer didn't produce. The docs themselves never emit these tags.
-    // `@remarks` is the recommended carrier for hand-added prose that
-    // augments doc-derived content (e.g. "Returns a {@link Foo}" when the
-    // docs don't name the response type).
-    const newBodyComplete = appendCuratedDirectives(
-      oldBlock.text,
-      newBodyAligned
-    );
-    const newBlock = formatBlock(newBodyComplete);
-    if (oldBlock.text.trim() === newBlock.trim()) continue;
-
-    if (writeMode) {
-      writeFileSync(path, spliceBlock(source, oldBlock, newBlock), `utf8`);
-    } else {
-      const diff = unifiedDiff(
-        `packages/client/src/${folder}/${file}`,
-        oldBlock.text,
-        newBlock,
-        oldBlock.startLine
-      );
-      process.stdout.write(diff);
-      process.stdout.write(`\n`);
-    }
-    diffed++;
-  }
-
-  const verb = writeMode ? `changed` : `would change`;
-  console.error(
-    `\n${diffed} file(s) ${verb}; ${skipped} skipped (no JSDoc / no doc match).`
-  );
-}
-
 /**
  * Replace the old JSDoc block (delimited by `oldBlock.startLine` and
  * `oldBlock.lineCount`) with `newBlock`, preserving the file's existing
@@ -276,6 +194,42 @@ function extractTopJsDoc(source: string): ExistingBlock | null {
 // ─── cross-ref preservation ────────────────────────────────────────────────
 
 /**
+ * Replace every occurrence of `display` (as a whole substring) in `text`
+ * with `{@link name | display}`, skipping any match that overlaps a
+ * region matched by `protectedRe`.
+ *
+ * Implemented as a single left-to-right scan so we don't have to redo the
+ * protection check after each substitution.
+ */
+function replaceOutsideProtected(
+  text: string,
+  protectedRe: RegExp,
+  display: string,
+  name: string
+): string {
+  // Compute the protected ranges once per phrase.
+  const ranges: Array<[number, number]> = [];
+  const re = new RegExp(protectedRe.source, `g`);
+  for (const pm of text.matchAll(re)) {
+    ranges.push([pm.index, pm.index + pm[0].length]);
+  }
+  const inProtected = (i: number): boolean =>
+    ranges.some(([s, e]) => i >= s && i < e);
+
+  const literal = display.replaceAll(/[.*+?^${}()|[\]\\]/g, `\\$&`);
+  const matchRe = new RegExp(literal, `g`);
+  let out = ``;
+  let last = 0;
+  for (const mm of text.matchAll(matchRe)) {
+    if (inProtected(mm.index)) continue;
+    out += text.slice(last, mm.index);
+    out += `{@link ${name} | ${display}}`;
+    last = mm.index + mm[0].length;
+  }
+  out += text.slice(last);
+  return out;
+}
+/**
  * Pull every `{@link Name | display text}` and `{@link Name}` reference out
  * of the existing JSDoc block and re-apply them onto a freshly-rendered
  * body. Match purely by display text — exact, case-sensitive substring
@@ -334,43 +288,6 @@ function preserveCrossRefs(oldBlock: string, newBody: string): string {
     body = replaceOutsideProtected(body, protectedRe, display, name);
   }
   return body;
-}
-
-/**
- * Replace every occurrence of `display` (as a whole substring) in `text`
- * with `{@link name | display}`, skipping any match that overlaps a
- * region matched by `protectedRe`.
- *
- * Implemented as a single left-to-right scan so we don't have to redo the
- * protection check after each substitution.
- */
-function replaceOutsideProtected(
-  text: string,
-  protectedRe: RegExp,
-  display: string,
-  name: string
-): string {
-  // Compute the protected ranges once per phrase.
-  const ranges: Array<[number, number]> = [];
-  const re = new RegExp(protectedRe.source, `g`);
-  for (const pm of text.matchAll(re)) {
-    ranges.push([pm.index, pm.index + pm[0].length]);
-  }
-  const inProtected = (i: number): boolean =>
-    ranges.some(([s, e]) => i >= s && i < e);
-
-  const literal = display.replaceAll(/[.*+?^${}()|[\]\\]/g, `\\$&`);
-  const matchRe = new RegExp(literal, `g`);
-  let out = ``;
-  let last = 0;
-  for (const mm of text.matchAll(matchRe)) {
-    if (inProtected(mm.index)) continue;
-    out += text.slice(last, mm.index);
-    out += `{@link ${name} | ${display}}`;
-    last = mm.index + mm[0].length;
-  }
-  out += text.slice(last);
-  return out;
 }
 
 // ─── URL placeholder preservation ──────────────────────────────────────────
@@ -449,6 +366,23 @@ function appendCuratedDirectives(oldBlock: string, newBody: string): string {
 
 // ─── doc-endpoint matching ─────────────────────────────────────────────────
 
+/**
+ * Compare two route paths ignoring the specific param names (so `:event`
+ * matches `:guild_scheduled_event`). Both sides are split on `/`, each
+ * segment starting with `:` is treated as a wildcard.
+ */
+function pathsAreCompatible(oldPath: string, newPath: string): boolean {
+  const oldParts = oldPath.split(`/`);
+  const newParts = newPath.split(`/`);
+  if (oldParts.length !== newParts.length) return false;
+  for (let i = 0; i < oldParts.length; i++) {
+    const o = oldParts[i];
+    const n = newParts[i];
+    if (o.startsWith(`:`) && n.startsWith(`:`)) continue;
+    if (o !== n) return false;
+  }
+  return true;
+}
 function matchEndpoint(
   oldBlockText: string,
   candidates: DocEndpoint[]
@@ -488,24 +422,6 @@ function matchEndpoint(
   return byTitle;
 }
 
-/**
- * Compare two route paths ignoring the specific param names (so `:event`
- * matches `:guild_scheduled_event`). Both sides are split on `/`, each
- * segment starting with `:` is treated as a wildcard.
- */
-function pathsAreCompatible(oldPath: string, newPath: string): boolean {
-  const oldParts = oldPath.split(`/`);
-  const newParts = newPath.split(`/`);
-  if (oldParts.length !== newParts.length) return false;
-  for (let i = 0; i < oldParts.length; i++) {
-    const o = oldParts[i];
-    const n = newParts[i];
-    if (o.startsWith(`:`) && n.startsWith(`:`)) continue;
-    if (o !== n) return false;
-  }
-  return true;
-}
-
 // ─── unified diff (minimal implementation) ─────────────────────────────────
 
 function unifiedDiff(
@@ -527,3 +443,85 @@ function unifiedDiff(
   for (const line of newLines) body.push(`+${line}`);
   return [...header, ...body].join(`\n`);
 }
+
+function main(): void {
+  const docEndpoints = loadDocEndpoints(docPages);
+  const folderPath = join(CLIENT_SRC, folder);
+  if (!existsSync(folderPath)) {
+    console.error(`Folder not found: ${folderPath}`);
+    process.exit(1);
+  }
+  const files = readdirSync(folderPath).filter(
+    (f) =>
+      f.endsWith(`.ts`) &&
+      f !== `index.ts` &&
+      !f.endsWith(`.spec.ts`) &&
+      !f.endsWith(`.test.ts`)
+  );
+
+  let diffed = 0;
+  let skipped = 0;
+  for (const file of files) {
+    const path = join(folderPath, file);
+    const source = readFileSync(path, `utf8`);
+    const oldBlock = extractTopJsDoc(source);
+    if (!oldBlock) {
+      skipped++;
+      continue;
+    }
+    const match = matchEndpoint(oldBlock.text, docEndpoints);
+    if (!match) {
+      skipped++;
+      continue;
+    }
+    const pageUrl = pageUrlFor(match, docPages);
+    const newBody = renderEndpointJsDoc(match, { pageUrl });
+    // Reapply any `{@link X | display}` cross-refs the existing block carried.
+    // The renderer can't fabricate these on its own — it doesn't know which
+    // local types exist — so we preserve them verbatim from the old prose.
+    const newBodyLinked = preserveCrossRefs(oldBlock.text, newBody);
+    // Realign the rendered URL placeholders with whatever names the
+    // existing JSDoc block used. The JSDoc URL string is informational
+    // only; it should track the schema field names the fetcher actually
+    // destructures, not the docs' verbatim placeholder text (which may
+    // differ — e.g. `:guild_scheduled_event` from docs vs `:event` in
+    // the schema).
+    const newBodyAligned = preserveUrlPlaceholders(
+      oldBlock.text,
+      newBodyLinked
+    );
+    // Carry forward any trailing curated JSDoc directives (`@example`,
+    // `@deprecated`, `@see`, `@remarks`) that the old block had but the
+    // renderer didn't produce. The docs themselves never emit these tags.
+    // `@remarks` is the recommended carrier for hand-added prose that
+    // augments doc-derived content (e.g. "Returns a {@link Foo}" when the
+    // docs don't name the response type).
+    const newBodyComplete = appendCuratedDirectives(
+      oldBlock.text,
+      newBodyAligned
+    );
+    const newBlock = formatBlock(newBodyComplete);
+    if (oldBlock.text.trim() === newBlock.trim()) continue;
+
+    if (writeMode) {
+      writeFileSync(path, spliceBlock(source, oldBlock, newBlock), `utf8`);
+    } else {
+      const diff = unifiedDiff(
+        `packages/client/src/${folder}/${file}`,
+        oldBlock.text,
+        newBlock,
+        oldBlock.startLine
+      );
+      process.stdout.write(diff);
+      process.stdout.write(`\n`);
+    }
+    diffed++;
+  }
+
+  const verb = writeMode ? `changed` : `would change`;
+  console.error(
+    `\n${diffed} file(s) ${verb}; ${skipped} skipped (no JSDoc / no doc match).`
+  );
+}
+
+main();

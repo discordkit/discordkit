@@ -144,6 +144,18 @@ export const mockBackend: FfiBackend = (_libraryPath: string): FfiLibrary => {
     }
   };
 
+  const state: MockState = {
+    calls,
+    dropped: false,
+    get liveCallbacks() {
+      return registered.size;
+    },
+    pump: () => {
+      // oxlint-disable-next-line no-use-before-define -- `lib` and `state` reference each other; `pump` only runs after both exist.
+      lib.func(/* C */ `void Discord_RunCallbacks()`)();
+    }
+  };
+
   const lib: FfiLibrary = {
     func: (declaration: string): FfiFunction => {
       const name = /\b(Discord_\w+)\s*\(/.exec(declaration)?.[1] ?? declaration;
@@ -235,16 +247,6 @@ export const mockBackend: FfiBackend = (_libraryPath: string): FfiLibrary => {
     encodeInt32Ptr
   };
 
-  const state: MockState = {
-    calls,
-    dropped: false,
-    get liveCallbacks() {
-      return registered.size;
-    },
-    pump: () => {
-      lib.func(/* C */ `void Discord_RunCallbacks()`)();
-    }
-  };
   states.set(lib, state);
   return lib;
 };

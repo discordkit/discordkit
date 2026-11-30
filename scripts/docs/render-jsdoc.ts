@@ -37,61 +37,6 @@ export interface RenderOptions {
 }
 
 /**
- * Render the body of an endpoint's JSDoc block. The output excludes the
- * `/**` / `*\/` markers and has no leading `*` on each line; pass it
- * through {@link formatBlock} to get a ready-to-paste comment.
- */
-export function renderEndpointJsDoc(
-  endpoint: DocEndpoint,
-  opts: RenderOptions
-): string {
-  const link = `${opts.pageUrl}#${endpoint.slug}`;
-  const lines: string[] = [];
-
-  // Heading link.
-  lines.push(`### [${endpoint.name}](${link})`);
-  lines.push(``);
-
-  // Method + path.
-  lines.push(`**${endpoint.method}** \`${endpoint.path}\``);
-
-  // Description (one blank line, then the prose joined onto one logical
-  // line — JSDoc readers wrap on display).
-  const description = endpoint.description.trim();
-  if (description) {
-    lines.push(``);
-    lines.push(description);
-  }
-
-  // Admonitions.
-  for (const note of endpoint.notes) {
-    lines.push(``);
-    lines.push(...renderAdmonition(note));
-  }
-
-  // Example blocks (code snippets nested under headings like
-  // `###### Example Partial Guild`).
-  for (const example of endpoint.examples) {
-    lines.push(``);
-    lines.push(...renderExample(example));
-  }
-
-  return lines.join(`\n`);
-}
-
-/**
- * Wrap a plain rendered body (e.g. the output of {@link renderEndpointJsDoc})
- * with `/** … *\/` markers and a leading ` * ` on each line.
- */
-export function formatBlock(body: string): string {
-  const lines = body.split(`\n`);
-  const wrapped = lines.map((line) =>
-    line.length === 0 ? ` *` : ` * ${line}`
-  );
-  return [`/**`, ...wrapped, ` */`].join(`\n`);
-}
-
-/**
  * Mintlify admonition kinds map onto GitHub-flavored markdown alerts in our
  * JSDoc. The mapping mirrors the convention used by hand-written endpoint
  * files: `Warning`/`Warn`/`Danger` → `WARNING`; `Note` → `NOTE`; `Tip` →
@@ -153,4 +98,59 @@ function renderExample(example: DocExample): string[] {
   }
   lines.push(`\`\`\``);
   return lines;
+}
+
+/**
+ * Render the body of an endpoint's JSDoc block. The output excludes the
+ * `/**` / `*\/` markers and has no leading `*` on each line; pass it
+ * through {@link formatBlock} to get a ready-to-paste comment.
+ */
+export function renderEndpointJsDoc(
+  endpoint: DocEndpoint,
+  opts: RenderOptions
+): string {
+  const link = `${opts.pageUrl}#${endpoint.slug}`;
+  const lines: string[] = [];
+
+  // Heading link.
+  lines.push(`### [${endpoint.name}](${link})`);
+  lines.push(``);
+
+  // Method + path.
+  lines.push(`**${endpoint.method}** \`${endpoint.path}\``);
+
+  // Description (one blank line, then the prose joined onto one logical
+  // line — JSDoc readers wrap on display).
+  const description = endpoint.description.trim();
+  if (description) {
+    lines.push(``);
+    lines.push(description);
+  }
+
+  // Admonitions.
+  for (const note of endpoint.notes) {
+    lines.push(``);
+    lines.push(...renderAdmonition(note));
+  }
+
+  // Example blocks (code snippets nested under headings like
+  // `###### Example Partial Guild`).
+  for (const example of endpoint.examples) {
+    lines.push(``);
+    lines.push(...renderExample(example));
+  }
+
+  return lines.join(`\n`);
+}
+
+/**
+ * Wrap a plain rendered body (e.g. the output of {@link renderEndpointJsDoc})
+ * with `/** … *\/` markers and a leading ` * ` on each line.
+ */
+export function formatBlock(body: string): string {
+  const lines = body.split(`\n`);
+  const wrapped = lines.map((line) =>
+    line.length === 0 ? ` *` : ` * ${line}`
+  );
+  return [`/**`, ...wrapped, ` */`].join(`\n`);
 }

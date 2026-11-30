@@ -19,6 +19,48 @@ import {
 } from "node:fs";
 import type { StoredTokens, TokenStore } from "./tokenStore.js";
 
+/** AES-256-GCM seal: `iv(12) | authTag(16) | ciphertext`. */
+const seal = (plaintext: string, key: Buffer): Buffer => {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv(`aes-256-gcm`, key, iv);
+  const ciphertext = Buffer.concat([
+    cipher.update(plaintext, `utf8`),
+    cipher.final()
+  ]);
+  return Buffer.concat([iv, cipher.getAuthTag(), ciphertext]);
+};
+
+const open = (sealed: Buffer, key: Buffer): string => {
+  const iv = sealed.subarray(0, 12);
+  const authTag = sealed.subarray(12, 28);
+  const ciphertext = sealed.subarray(28);
+  const decipher = createDecipheriv(`aes-256-gcm`, key, iv);
+  decipher.setAuthTag(authTag);
+  return Buffer.concat([
+    decipher.update(ciphertext),
+    decipher.final()
+  ]).toString(`utf8`);
+};
+
+/** Derive a 32-byte key from a machine+user-stable seed (scrypt). */
+const deriveKey = (appId: string): Buffer => {
+  const seed = `${hostname()}:${userInfo().username}:${appId}`;
+  // A fixed app salt — the per-machine seed is what scopes the key, not secrecy
+  // of the salt (which can't be secret in a self-contained client anyway).
+  return scryptSync(seed, `discordkit.token-store.v1`, 32);
+};
+
+/** The OS per-user application-data directory. */
+const appDataDir = (): string => {
+  if (process.platform === `win32`) {
+    return process.env.APPDATA ?? join(homedir(), `AppData`, `Roaming`);
+  }
+  if (process.platform === `darwin`) {
+    return join(homedir(), `Library`, `Application Support`);
+  }
+  return process.env.XDG_DATA_HOME ?? join(homedir(), `.local`, `share`);
+};
+
 /**
  * A {@link TokenStore} that persists tokens to an encrypted file — a pure-Node
  * backend (no native addon), so it works anywhere the runtime does, including a
@@ -61,46 +103,4 @@ export const fileStore = (appId: string, dir?: string): TokenStore => {
       rmSync(file, { force: true });
     }
   };
-};
-
-/** AES-256-GCM seal: `iv(12) | authTag(16) | ciphertext`. */
-const seal = (plaintext: string, key: Buffer): Buffer => {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv(`aes-256-gcm`, key, iv);
-  const ciphertext = Buffer.concat([
-    cipher.update(plaintext, `utf8`),
-    cipher.final()
-  ]);
-  return Buffer.concat([iv, cipher.getAuthTag(), ciphertext]);
-};
-
-const open = (sealed: Buffer, key: Buffer): string => {
-  const iv = sealed.subarray(0, 12);
-  const authTag = sealed.subarray(12, 28);
-  const ciphertext = sealed.subarray(28);
-  const decipher = createDecipheriv(`aes-256-gcm`, key, iv);
-  decipher.setAuthTag(authTag);
-  return Buffer.concat([
-    decipher.update(ciphertext),
-    decipher.final()
-  ]).toString(`utf8`);
-};
-
-/** Derive a 32-byte key from a machine+user-stable seed (scrypt). */
-const deriveKey = (appId: string): Buffer => {
-  const seed = `${hostname()}:${userInfo().username}:${appId}`;
-  // A fixed app salt — the per-machine seed is what scopes the key, not secrecy
-  // of the salt (which can't be secret in a self-contained client anyway).
-  return scryptSync(seed, `discordkit.token-store.v1`, 32);
-};
-
-/** The OS per-user application-data directory. */
-const appDataDir = (): string => {
-  if (process.platform === `win32`) {
-    return process.env.APPDATA ?? join(homedir(), `AppData`, `Roaming`);
-  }
-  if (process.platform === `darwin`) {
-    return join(homedir(), `Library`, `Application Support`);
-  }
-  return process.env.XDG_DATA_HOME ?? join(homedir(), `.local`, `share`);
 };

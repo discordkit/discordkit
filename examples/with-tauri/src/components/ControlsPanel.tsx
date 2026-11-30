@@ -12,6 +12,55 @@ import {
 } from "react-aria-components";
 import type { StudioOptions } from "../studio.js";
 
+const Control = ({
+  label,
+  children
+}: {
+  label: string;
+  children: React.ReactNode;
+}): React.JSX.Element => (
+  <div className="flex flex-col gap-1.5">
+    <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
+      {label}
+    </span>
+    {children}
+  </div>
+);
+
+const DensityOption = ({
+  id,
+  children
+}: {
+  id: string;
+  children: React.ReactNode;
+}): React.JSX.Element => (
+  <ToggleButton
+    id={id}
+    className="flex-1 rounded px-2 py-1 text-center text-xs font-medium text-text-muted outline-none selected:bg-section selected:text-text focus-visible:ring-2 focus-visible:ring-brand"
+  >
+    {children}
+  </ToggleButton>
+);
+
+const Toggle = ({
+  label,
+  isSelected,
+  onChange
+}: {
+  label: string;
+  isSelected: boolean;
+  onChange: (value: boolean) => void;
+}): React.JSX.Element => (
+  <SwitchField isSelected={isSelected} onChange={onChange}>
+    <SwitchButton className="group flex w-full cursor-pointer items-center justify-between text-sm font-medium text-text">
+      <span>{label}</span>
+      <span className="flex h-5 w-9 shrink-0 items-center rounded-full bg-switch-off px-0.5 transition-colors group-selected:bg-brand">
+        <span className="size-4 rounded-full bg-white shadow-sm transition-transform group-selected:translate-x-4" />
+      </span>
+    </SwitchButton>
+  </SwitchField>
+);
+
 /**
  * The Studio's tuning controls — the dev-tool payoff. Each control maps to a
  * design-guideline lever (density, the Discord badge, the connection point, the
@@ -116,52 +165,3 @@ export const ControlsPanel = ({
     </div>
   );
 };
-
-const Control = ({
-  label,
-  children
-}: {
-  label: string;
-  children: React.ReactNode;
-}): React.JSX.Element => (
-  <div className="flex flex-col gap-1.5">
-    <span className="text-xs font-semibold uppercase tracking-wide text-text-muted">
-      {label}
-    </span>
-    {children}
-  </div>
-);
-
-const DensityOption = ({
-  id,
-  children
-}: {
-  id: string;
-  children: React.ReactNode;
-}): React.JSX.Element => (
-  <ToggleButton
-    id={id}
-    className="flex-1 rounded px-2 py-1 text-center text-xs font-medium text-text-muted outline-none selected:bg-section selected:text-text focus-visible:ring-2 focus-visible:ring-brand"
-  >
-    {children}
-  </ToggleButton>
-);
-
-const Toggle = ({
-  label,
-  isSelected,
-  onChange
-}: {
-  label: string;
-  isSelected: boolean;
-  onChange: (value: boolean) => void;
-}): React.JSX.Element => (
-  <SwitchField isSelected={isSelected} onChange={onChange}>
-    <SwitchButton className="group flex w-full cursor-pointer items-center justify-between text-sm font-medium text-text">
-      <span>{label}</span>
-      <span className="flex h-5 w-9 shrink-0 items-center rounded-full bg-switch-off px-0.5 transition-colors group-selected:bg-brand">
-        <span className="size-4 rounded-full bg-white shadow-sm transition-transform group-selected:translate-x-4" />
-      </span>
-    </SwitchButton>
-  </SwitchField>
-);

@@ -44,21 +44,24 @@ interface Edit {
 let changed = 0;
 let skipped = 0;
 
-for (const file of targetFiles) {
-  const source = readFileSync(file, `utf8`);
-  const edits = computeEdits(file, source);
-  if (edits.length === 0) {
-    skipped++;
-    continue;
-  }
-  const next = applyEdits(source, edits);
-  writeFileSync(file, next, `utf8`);
-  changed++;
-}
+function collectReferencedIdentifiers(sf: ts.SourceFile): Set<string> {
+  const refs = new Set<string>();
 
-console.log(
-  `strip-unused-imports: ${changed} changed, ${skipped} unchanged (of ${targetFiles.length} total)`
-);
+  function visit(node: ts.Node): void {
+    if (ts.isImportDeclaration(node)) {
+      // Skip the entire import declaration when collecting references.
+      // (We don't want the import specifier itself to count as a reference.)
+      return;
+    }
+    if (ts.isIdentifier(node)) {
+      refs.add(node.text);
+    }
+    ts.forEachChild(node, visit);
+  }
+
+  ts.forEachChild(sf, visit);
+  return refs;
+}
 
 function computeEdits(filePath: string, source: string): Edit[] {
   const sf = ts.createSourceFile(
@@ -131,25 +134,6 @@ function computeEdits(filePath: string, source: string): Edit[] {
   return edits;
 }
 
-function collectReferencedIdentifiers(sf: ts.SourceFile): Set<string> {
-  const refs = new Set<string>();
-
-  function visit(node: ts.Node): void {
-    if (ts.isImportDeclaration(node)) {
-      // Skip the entire import declaration when collecting references.
-      // (We don't want the import specifier itself to count as a reference.)
-      return;
-    }
-    if (ts.isIdentifier(node)) {
-      refs.add(node.text);
-    }
-    ts.forEachChild(node, visit);
-  }
-
-  ts.forEachChild(sf, visit);
-  return refs;
-}
-
 function applyEdits(source: string, edits: Edit[]): string {
   const sorted = [...edits].sort((a, b) => b.start - a.start);
   let result = source;
@@ -158,3 +142,19 @@ function applyEdits(source: string, edits: Edit[]): string {
   }
   return result;
 }
+
+for (const file of targetFiles) {
+  const source = readFileSync(file, `utf8`);
+  const edits = computeEdits(file, source);
+  if (edits.length === 0) {
+    skipped++;
+    continue;
+  }
+  const next = applyEdits(source, edits);
+  writeFileSync(file, next, `utf8`);
+  changed++;
+}
+
+console.log(
+  `strip-unused-imports: ${changed} changed, ${skipped} unchanged (of ${targetFiles.length} total)`
+);

@@ -39,6 +39,25 @@ const args = process.argv.slice(2);
 const writeMode = args.includes(`--write`);
 const fileArg = args.find((a) => !a.startsWith(`--`));
 
+function walkTsFiles(root: string): string[] {
+  const out: string[] = [];
+  const visit = (path: string): void => {
+    const stat = statSync(path);
+    if (stat.isDirectory()) {
+      for (const e of readdirSync(path)) {
+        if (e === `__mocks__` || e === `__tests__`) continue;
+        visit(join(path, e));
+      }
+      return;
+    }
+    if (!path.endsWith(`.ts`)) return;
+    if (path.endsWith(`.spec.ts`) || path.endsWith(`.test.ts`)) return;
+    out.push(path);
+  };
+  visit(root);
+  return out;
+}
+
 const targets = fileArg
   ? [resolve(fileArg)]
   : walkTsFiles(CLIENT_SRC).filter((p) => !p.endsWith(`.spec.ts`));
@@ -46,44 +65,6 @@ const targets = fileArg
 let changed = 0;
 let skipped = 0;
 let alreadyDone = 0;
-
-for (const path of targets) {
-  const source = readFileSync(path, `utf8`);
-
-  // Already done — has a `schema<` call.
-  if (/\b_[a-z][a-zA-Z]*Schema\b/.test(source) || /\bschema</.test(source)) {
-    alreadyDone++;
-    continue;
-  }
-
-  const result = transform(source);
-  if (!result) {
-    continue;
-  }
-  if (result.warnings.length > 0) {
-    for (const w of result.warnings) {
-      console.warn(`  ${relative(PROJECT_ROOT, path)}: ${w}`);
-    }
-    skipped++;
-    continue;
-  }
-
-  if (writeMode) {
-    writeFileSync(path, result.output, `utf8`);
-  } else {
-    console.log(`would change: ${relative(PROJECT_ROOT, path)}`);
-  }
-  changed++;
-}
-
-console.log(
-  `\n${changed} file(s) ${writeMode ? `changed` : `would change`}; ${skipped} skipped; ${alreadyDone} already done`
-);
-
-interface TransformResult {
-  output: string;
-  warnings: string[];
-}
 
 function transform(source: string): TransformResult | null {
   // Look for exactly one canonical pair.
@@ -212,21 +193,40 @@ function transform(source: string): TransformResult | null {
   return { output, warnings };
 }
 
-function walkTsFiles(root: string): string[] {
-  const out: string[] = [];
-  const visit = (path: string): void => {
-    const stat = statSync(path);
-    if (stat.isDirectory()) {
-      for (const e of readdirSync(path)) {
-        if (e === `__mocks__` || e === `__tests__`) continue;
-        visit(join(path, e));
-      }
-      return;
+for (const path of targets) {
+  const source = readFileSync(path, `utf8`);
+
+  // Already done — has a `schema<` call.
+  if (/\b_[a-z][a-zA-Z]*Schema\b/.test(source) || /\bschema</.test(source)) {
+    alreadyDone++;
+    continue;
+  }
+
+  const result = transform(source);
+  if (!result) {
+    continue;
+  }
+  if (result.warnings.length > 0) {
+    for (const w of result.warnings) {
+      console.warn(`  ${relative(PROJECT_ROOT, path)}: ${w}`);
     }
-    if (!path.endsWith(`.ts`)) return;
-    if (path.endsWith(`.spec.ts`) || path.endsWith(`.test.ts`)) return;
-    out.push(path);
-  };
-  visit(root);
-  return out;
+    skipped++;
+    continue;
+  }
+
+  if (writeMode) {
+    writeFileSync(path, result.output, `utf8`);
+  } else {
+    console.log(`would change: ${relative(PROJECT_ROOT, path)}`);
+  }
+  changed++;
+}
+
+console.log(
+  `\n${changed} file(s) ${writeMode ? `changed` : `would change`}; ${skipped} skipped; ${alreadyDone} already done`
+);
+
+interface TransformResult {
+  output: string;
+  warnings: string[];
 }

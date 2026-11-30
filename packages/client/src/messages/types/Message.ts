@@ -87,6 +87,7 @@ const _messageSchema = v.object({
     v.array(messageSnapshotSchema) as v.GenericSchema<MessageSnapshot[]>
   ),
   /** the message associated with the message_reference */
+  // oxlint-disable-next-line no-use-before-define -- a message embeds the message it replies to; `v.lazy` defers the self-reference until validation.
   referencedMessage: v.nullish(v.lazy((): v.GenericSchema => messageSchema)),
   /** Sent if the message is sent as a result of an interaction */
   interactionMetadata: v.exactOptional(

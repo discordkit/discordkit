@@ -43,44 +43,17 @@ interface Edit {
 let changed = 0;
 let skipped = 0;
 
-for (const file of targetFiles) {
-  const source = readFileSync(file, `utf8`);
-  const edits = computeEdits(file, source);
-  if (edits.length === 0) {
-    skipped++;
-    continue;
-  }
-  const next = applyEdits(source, edits);
-  writeFileSync(file, next, `utf8`);
-  changed++;
-}
-
-console.log(
-  `strip-convenience-exports: ${changed} changed, ${skipped} unchanged (of ${targetFiles.length} total)`
-);
-
-function computeEdits(filePath: string, source: string): Edit[] {
-  const sf = ts.createSourceFile(
-    filePath,
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS
-  );
-  const edits: Edit[] = [];
-
-  for (const stmt of sf.statements) {
-    if (ts.isImportDeclaration(stmt)) {
-      collectImportEdit(stmt, source, edits);
-      continue;
-    }
-    if (ts.isVariableStatement(stmt)) {
-      collectExportEdit(stmt, source, edits);
-      continue;
-    }
-  }
-
-  return edits;
+function extendToTrailingNewline(
+  start: number,
+  _end: number,
+  _source: string
+): Edit {
+  // Note: `start` is getFullStart(), which includes leading whitespace/trivia
+  // (the blank line before the export). We delete from there through the
+  // statement's end. We do NOT eat a trailing newline — that creates
+  // overlapping-edit hazards when multiple consecutive exports are dropped.
+  // The post-process formatter (vp fmt) will collapse any blank-line runs.
+  return { start, end: _end, replacement: `` };
 }
 
 function collectImportEdit(
@@ -149,17 +122,28 @@ function collectExportEdit(
   edits.push(extendToTrailingNewline(stmt.getFullStart(), stmt.end, source));
 }
 
-function extendToTrailingNewline(
-  start: number,
-  _end: number,
-  _source: string
-): Edit {
-  // Note: `start` is getFullStart(), which includes leading whitespace/trivia
-  // (the blank line before the export). We delete from there through the
-  // statement's end. We do NOT eat a trailing newline — that creates
-  // overlapping-edit hazards when multiple consecutive exports are dropped.
-  // The post-process formatter (vp fmt) will collapse any blank-line runs.
-  return { start, end: _end, replacement: `` };
+function computeEdits(filePath: string, source: string): Edit[] {
+  const sf = ts.createSourceFile(
+    filePath,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS
+  );
+  const edits: Edit[] = [];
+
+  for (const stmt of sf.statements) {
+    if (ts.isImportDeclaration(stmt)) {
+      collectImportEdit(stmt, source, edits);
+      continue;
+    }
+    if (ts.isVariableStatement(stmt)) {
+      collectExportEdit(stmt, source, edits);
+      continue;
+    }
+  }
+
+  return edits;
 }
 
 function applyEdits(source: string, edits: Edit[]): string {
@@ -171,3 +155,19 @@ function applyEdits(source: string, edits: Edit[]): string {
   }
   return result;
 }
+
+for (const file of targetFiles) {
+  const source = readFileSync(file, `utf8`);
+  const edits = computeEdits(file, source);
+  if (edits.length === 0) {
+    skipped++;
+    continue;
+  }
+  const next = applyEdits(source, edits);
+  writeFileSync(file, next, `utf8`);
+  changed++;
+}
+
+console.log(
+  `strip-convenience-exports: ${changed} changed, ${skipped} unchanged (of ${targetFiles.length} total)`
+);

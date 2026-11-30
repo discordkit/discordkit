@@ -123,24 +123,293 @@ const folders = targetFolder
     });
 
 let reportCount = 0;
-for (const folder of folders) {
-  if (SPECIAL_FOLDERS.has(folder)) {
-    writeSpecialReport(folder);
-    reportCount++;
-    continue;
-  }
-  const docPages = FOLDER_MAP[folder];
-  if (!docPages) {
-    console.log(`SKIP ${folder} — no doc mapping configured`);
-    continue;
-  }
-  writeFolderReport(folder, docPages);
-  reportCount++;
+
+// ─── repo introspection ────────────────────────────────────────────────────
+
+function extractRouteFromJsdoc(
+  source: string
+): { method: string; path: string } | null {
+  // Matches lines like:
+  //   * **GET** `/users/@me`
+  const m = /\*\s+\*\*([A-Z]+)\*\*\s+`([^`]+)`/.exec(source);
+  if (!m) return null;
+  return { method: m[1], path: m[2] };
 }
 
-console.log(
-  `\nWrote ${reportCount} report(s) to ${REPORT_DIR.replace(`${PROJECT_ROOT}\\`, ``)}`
-);
+function extractTitleLink(source: string): string | null {
+  // Matches lines like:
+  //   * ### [Get Current User](https://...)
+  const m = /\*\s+###\s+\[([^\]]+)\]/.exec(source);
+  return m ? m[1].trim() : null;
+}
+function listRepoEndpoints(folder: string): RepoEndpoint[] {
+  const folderPath = join(CLIENT_SRC, folder);
+  if (!existsSync(folderPath)) return [];
+  const files = readdirSync(folderPath).filter(
+    (f) =>
+      f.endsWith(`.ts`) &&
+      f !== `index.ts` &&
+      !f.endsWith(`.spec.ts`) &&
+      !f.endsWith(`.mock.ts`)
+  );
+  const endpoints: RepoEndpoint[] = [];
+  for (const filename of files) {
+    const content = readFileSync(join(folderPath, filename), `utf8`);
+    const route = extractRouteFromJsdoc(content);
+    const exportName = filename.replace(/\.ts$/, ``);
+    const titleLink = extractTitleLink(content);
+    endpoints.push({
+      filename,
+      exportName,
+      method: route?.method ?? null,
+      path: route?.path ?? null,
+      titleLink
+    });
+  }
+  return endpoints;
+}
+
+function listRepoTypes(folder: string): Set<string> {
+  const typesDir = join(CLIENT_SRC, folder, `types`);
+  if (!existsSync(typesDir)) return new Set();
+  const files = readdirSync(typesDir).filter(
+    (f) => f.endsWith(`.ts`) && f !== `index.ts`
+  );
+  return new Set(files.map((f) => f.replace(/\.ts$/, ``)));
+}
+
+// ─── string helpers ────────────────────────────────────────────────────────
+
+function matchPreserved(word: string): string | null {
+  // Direct match (case-insensitive against the canonical preserve-case entry).
+  const upper = word.toUpperCase();
+  const direct = [...PRESERVE_CASE].find((p) => p.toUpperCase() === upper);
+  if (direct) return direct;
+  // Trailing `s` plural — e.g. "SKUs" → preserve "SKU" + "s".
+  if (word.length > 1 && word.endsWith(`s`)) {
+    const stem = word.slice(0, -1).toUpperCase();
+    const stemMatch = [...PRESERVE_CASE].find((p) => p.toUpperCase() === stem);
+    if (stemMatch) return `${stemMatch}s`;
+  }
+  return null;
+}
+function toCamelCase(heading: string): string {
+  // "Get Current User" → "getCurrentUser"
+  // "Create DM" → "createDM"  (DM stays uppercase)
+  // "List SKUs" → "listSKUs"  (preserved plural)
+  // "Delete/Close Channel" → "deleteCloseChannel"
+  // "Modify Webhook with Token" → "modifyWebhookWithToken"
+  const words = heading
+    .replaceAll(/[/-]/g, ` `)
+    .replaceAll(/[^a-zA-Z0-9\s]/g, ``)
+    .trim()
+    .split(/\s+/);
+  return words
+    .map((w, i) => {
+      const preserved = matchPreserved(w);
+      if (preserved) return preserved;
+      if (i === 0) return w.toLowerCase();
+      return w[0].toUpperCase() + w.slice(1).toLowerCase();
+    })
+    .join(``);
+}
+
+function pascalCase(text: string): string {
+  return text
+    .replaceAll(/[^a-zA-Z0-9\s]/g, ` `)
+    .trim()
+    .split(/\s+/)
+    .map((w) => {
+      const upper = w.toUpperCase();
+      if (PRESERVE_CASE.has(upper)) {
+        const match = [...PRESERVE_CASE].find((p) => p.toUpperCase() === upper);
+        return match ?? upper;
+      }
+      return w[0].toUpperCase() + w.slice(1).toLowerCase();
+    })
+    .join(``);
+}
+
+function paramsSummary(ep: DocEndpoint): string {
+  const parts: string[] = [];
+  if (ep.jsonParams.length) {
+    parts.push(
+      `JSON × ${ep.jsonParams.reduce((s, g) => s + g.fields.length, 0)}`
+    );
+  }
+  if (ep.queryParams.length) {
+    parts.push(
+      `Query × ${ep.queryParams.reduce((s, g) => s + g.fields.length, 0)}`
+    );
+  }
+  if (ep.formParams.length) {
+    parts.push(
+      `Form × ${ep.formParams.reduce((s, g) => s + g.fields.length, 0)}`
+    );
+  }
+  return parts.join(`, `);
+}
+
+function truncate(s: string, max: number): string {
+  const cleaned = s.replaceAll(/\s+/g, ` `).trim();
+  if (cleaned.length <= max) return cleaned;
+  return `${cleaned.slice(0, max - 1).trimEnd()}…`;
+}
+
+// ─── comparison ────────────────────────────────────────────────────────────
+
+interface Findings {
+  toAdd: DocEndpoint[];
+  toReview: RepoEndpoint[];
+  toRename: Array<{ repo: RepoEndpoint; doc: DocEndpoint }>;
+  typesToAdd: Array<{ kind: `Object` | `Enum`; name: string }>;
+}
+
+/**
+ * Loose match between a doc-derived PascalCase name and the repo's type files.
+ * Tolerates singular/plural drift (`PremiumTypes` vs `PremiumType`) and the
+ * trailing `Object`/`Flags`/`Flag` suffixes the repo uses.
+ */
+function matchesAnyRepoType(base: string, repoTypes: Set<string>): boolean {
+  const candidates = [
+    base,
+    `${base}Object`,
+    base.endsWith(`s`) ? base.slice(0, -1) : `${base}s`,
+    base.endsWith(`Types`) ? base.slice(0, -1) : null,
+    base.endsWith(`Flags`) ? base.slice(0, -1) : null
+  ].filter((c): c is string => c !== null);
+  return candidates.some((c) => repoTypes.has(c));
+}
+
+function normalizeRepoPath(p: string): string {
+  // Repo uses :param syntax in JSDoc too, so they should align.
+  return p.trim();
+}
+
+function compare(
+  docEndpoints: DocEndpoint[],
+  docObjects: DocResource[`objects`],
+  docEnums: DocResource[`enums`],
+  repoEndpoints: RepoEndpoint[],
+  repoTypes: Set<string>
+): Findings {
+  const toAdd: DocEndpoint[] = [];
+  const toReview: RepoEndpoint[] = [];
+  const toRename: Array<{ repo: RepoEndpoint; doc: DocEndpoint }> = [];
+
+  // Index repo by (method, normalizedPath) — multiple endpoints may share a
+  // method+path (Create DM and Create Group DM both POST /users/@me/channels),
+  // so collect into arrays and disambiguate by filename.
+  const repoByKey = new Map<string, RepoEndpoint[]>();
+  for (const re of repoEndpoints) {
+    if (re.method && re.path) {
+      const key = `${re.method}::${normalizeRepoPath(re.path)}`;
+      const arr = repoByKey.get(key) ?? [];
+      arr.push(re);
+      repoByKey.set(key, arr);
+    }
+  }
+
+  // Also build a filename-based index for fallback matching when paths drift
+  // (e.g., repo uses `:template` while docs use `:code` for the same endpoint).
+  const repoByFilename = new Map<string, RepoEndpoint>();
+  for (const re of repoEndpoints) {
+    repoByFilename.set(re.filename, re);
+  }
+
+  const consumed = new Set<RepoEndpoint>();
+  for (const ep of docEndpoints) {
+    const expectedFilename = `${toCamelCase(ep.name)}.ts`;
+    const pathKey = `${ep.method}::${ep.path}`;
+    const candidates = repoByKey.get(pathKey);
+    let match: RepoEndpoint | undefined;
+    if (candidates && candidates.length > 0) {
+      const exact = candidates.find(
+        (c) => c.filename === expectedFilename && !consumed.has(c)
+      );
+      match = exact ?? candidates.find((c) => !consumed.has(c));
+    }
+    // Fallback: same method + same filename, ignoring path differences.
+    if (!match) {
+      const byName = repoByFilename.get(expectedFilename);
+      if (byName && !consumed.has(byName) && byName.method === ep.method) {
+        match = byName;
+      }
+    }
+    // Last-ditch: same method + same "stem" (filename without trailing case) +
+    // exact title-link prose match.
+    if (!match && ep.name) {
+      const byTitle = repoEndpoints.find(
+        (c) =>
+          !consumed.has(c) &&
+          c.method === ep.method &&
+          (c.titleLink === ep.name || c.exportName === toCamelCase(ep.name))
+      );
+      if (byTitle) match = byTitle;
+    }
+    if (!match) {
+      toAdd.push(ep);
+      continue;
+    }
+    consumed.add(match);
+    if (match.filename !== expectedFilename) {
+      toRename.push({ repo: match, doc: ep });
+    }
+  }
+
+  for (const re of repoEndpoints) {
+    if (!consumed.has(re) && re.method && re.path) {
+      toReview.push(re);
+    }
+  }
+
+  // Types: check object & enum names against repoTypes.
+  // Map doc names to a normalized PascalCase form to compare against type filenames.
+  const typesToAdd: Array<{ kind: `Object` | `Enum`; name: string }> = [];
+  for (const obj of docObjects) {
+    const base = pascalCase(
+      obj.name.replace(/\sObject$/i, ``).replace(/\sStructure$/i, ``)
+    );
+    if (!matchesAnyRepoType(base, repoTypes)) {
+      typesToAdd.push({ kind: `Object`, name: obj.name });
+    }
+  }
+  for (const en of docEnums) {
+    const base = pascalCase(en.name);
+    if (!matchesAnyRepoType(base, repoTypes)) {
+      typesToAdd.push({ kind: `Enum`, name: en.name });
+    }
+  }
+
+  return { toAdd, toReview, toRename, typesToAdd };
+}
+
+// ─── filtering for multi-source folders ────────────────────────────────────
+
+/**
+ * When a folder draws from multiple doc pages, filter endpoints by the path
+ * patterns the repo's existing files use as a proxy.
+ */
+function filterEndpointsForFolder(
+  folder: string,
+  endpoints: DocEndpoint[]
+): DocEndpoint[] {
+  if (folder === `application`) {
+    // application/ in the repo contains *both* `Get/Edit Current Application` (path /applications/@me)
+    // AND the application-commands endpoints (path /applications/:application/commands/...).
+    return endpoints.filter(
+      (ep) =>
+        ep.path === `/applications/@me` ||
+        ep.path.startsWith(`/applications/:application/activity-instances`) ||
+        ep.path.startsWith(`/applications/:application/commands`) ||
+        ep.path.startsWith(
+          `/applications/:application/guilds/:guild/commands`
+        ) ||
+        ep.path.startsWith(`/applications/:application/guilds/:guild/commands/`)
+    );
+  }
+  return endpoints;
+}
 
 // ─── per-folder reporting ──────────────────────────────────────────────────
 
@@ -295,292 +564,21 @@ function writeSpecialReport(folder: string): void {
   writeFileSync(join(REPORT_DIR, `${folder}.md`), lines.join(`\n`), `utf8`);
   console.log(`${folder}: (special — needs manual review)`);
 }
-
-// ─── repo introspection ────────────────────────────────────────────────────
-
-function listRepoEndpoints(folder: string): RepoEndpoint[] {
-  const folderPath = join(CLIENT_SRC, folder);
-  if (!existsSync(folderPath)) return [];
-  const files = readdirSync(folderPath).filter(
-    (f) =>
-      f.endsWith(`.ts`) &&
-      f !== `index.ts` &&
-      !f.endsWith(`.spec.ts`) &&
-      !f.endsWith(`.mock.ts`)
-  );
-  const endpoints: RepoEndpoint[] = [];
-  for (const filename of files) {
-    const content = readFileSync(join(folderPath, filename), `utf8`);
-    const route = extractRouteFromJsdoc(content);
-    const exportName = filename.replace(/\.ts$/, ``);
-    const titleLink = extractTitleLink(content);
-    endpoints.push({
-      filename,
-      exportName,
-      method: route?.method ?? null,
-      path: route?.path ?? null,
-      titleLink
-    });
+for (const folder of folders) {
+  if (SPECIAL_FOLDERS.has(folder)) {
+    writeSpecialReport(folder);
+    reportCount++;
+    continue;
   }
-  return endpoints;
-}
-
-function extractRouteFromJsdoc(
-  source: string
-): { method: string; path: string } | null {
-  // Matches lines like:
-  //   * **GET** `/users/@me`
-  const m = /\*\s+\*\*([A-Z]+)\*\*\s+`([^`]+)`/.exec(source);
-  if (!m) return null;
-  return { method: m[1], path: m[2] };
-}
-
-function extractTitleLink(source: string): string | null {
-  // Matches lines like:
-  //   * ### [Get Current User](https://...)
-  const m = /\*\s+###\s+\[([^\]]+)\]/.exec(source);
-  return m ? m[1].trim() : null;
-}
-
-function listRepoTypes(folder: string): Set<string> {
-  const typesDir = join(CLIENT_SRC, folder, `types`);
-  if (!existsSync(typesDir)) return new Set();
-  const files = readdirSync(typesDir).filter(
-    (f) => f.endsWith(`.ts`) && f !== `index.ts`
-  );
-  return new Set(files.map((f) => f.replace(/\.ts$/, ``)));
-}
-
-// ─── comparison ────────────────────────────────────────────────────────────
-
-interface Findings {
-  toAdd: DocEndpoint[];
-  toReview: RepoEndpoint[];
-  toRename: Array<{ repo: RepoEndpoint; doc: DocEndpoint }>;
-  typesToAdd: Array<{ kind: `Object` | `Enum`; name: string }>;
-}
-
-function compare(
-  docEndpoints: DocEndpoint[],
-  docObjects: DocResource[`objects`],
-  docEnums: DocResource[`enums`],
-  repoEndpoints: RepoEndpoint[],
-  repoTypes: Set<string>
-): Findings {
-  const toAdd: DocEndpoint[] = [];
-  const toReview: RepoEndpoint[] = [];
-  const toRename: Array<{ repo: RepoEndpoint; doc: DocEndpoint }> = [];
-
-  // Index repo by (method, normalizedPath) — multiple endpoints may share a
-  // method+path (Create DM and Create Group DM both POST /users/@me/channels),
-  // so collect into arrays and disambiguate by filename.
-  const repoByKey = new Map<string, RepoEndpoint[]>();
-  for (const re of repoEndpoints) {
-    if (re.method && re.path) {
-      const key = `${re.method}::${normalizeRepoPath(re.path)}`;
-      const arr = repoByKey.get(key) ?? [];
-      arr.push(re);
-      repoByKey.set(key, arr);
-    }
+  const docPages = FOLDER_MAP[folder];
+  if (!docPages) {
+    console.log(`SKIP ${folder} — no doc mapping configured`);
+    continue;
   }
-
-  // Also build a filename-based index for fallback matching when paths drift
-  // (e.g., repo uses `:template` while docs use `:code` for the same endpoint).
-  const repoByFilename = new Map<string, RepoEndpoint>();
-  for (const re of repoEndpoints) {
-    repoByFilename.set(re.filename, re);
-  }
-
-  const consumed = new Set<RepoEndpoint>();
-  for (const ep of docEndpoints) {
-    const expectedFilename = `${toCamelCase(ep.name)}.ts`;
-    const pathKey = `${ep.method}::${ep.path}`;
-    const candidates = repoByKey.get(pathKey);
-    let match: RepoEndpoint | undefined;
-    if (candidates && candidates.length > 0) {
-      const exact = candidates.find(
-        (c) => c.filename === expectedFilename && !consumed.has(c)
-      );
-      match = exact ?? candidates.find((c) => !consumed.has(c));
-    }
-    // Fallback: same method + same filename, ignoring path differences.
-    if (!match) {
-      const byName = repoByFilename.get(expectedFilename);
-      if (byName && !consumed.has(byName) && byName.method === ep.method) {
-        match = byName;
-      }
-    }
-    // Last-ditch: same method + same "stem" (filename without trailing case) +
-    // exact title-link prose match.
-    if (!match && ep.name) {
-      const byTitle = repoEndpoints.find(
-        (c) =>
-          !consumed.has(c) &&
-          c.method === ep.method &&
-          (c.titleLink === ep.name || c.exportName === toCamelCase(ep.name))
-      );
-      if (byTitle) match = byTitle;
-    }
-    if (!match) {
-      toAdd.push(ep);
-      continue;
-    }
-    consumed.add(match);
-    if (match.filename !== expectedFilename) {
-      toRename.push({ repo: match, doc: ep });
-    }
-  }
-
-  for (const re of repoEndpoints) {
-    if (!consumed.has(re) && re.method && re.path) {
-      toReview.push(re);
-    }
-  }
-
-  // Types: check object & enum names against repoTypes.
-  // Map doc names to a normalized PascalCase form to compare against type filenames.
-  const typesToAdd: Array<{ kind: `Object` | `Enum`; name: string }> = [];
-  for (const obj of docObjects) {
-    const base = pascalCase(
-      obj.name.replace(/\sObject$/i, ``).replace(/\sStructure$/i, ``)
-    );
-    if (!matchesAnyRepoType(base, repoTypes)) {
-      typesToAdd.push({ kind: `Object`, name: obj.name });
-    }
-  }
-  for (const en of docEnums) {
-    const base = pascalCase(en.name);
-    if (!matchesAnyRepoType(base, repoTypes)) {
-      typesToAdd.push({ kind: `Enum`, name: en.name });
-    }
-  }
-
-  return { toAdd, toReview, toRename, typesToAdd };
+  writeFolderReport(folder, docPages);
+  reportCount++;
 }
 
-/**
- * Loose match between a doc-derived PascalCase name and the repo's type files.
- * Tolerates singular/plural drift (`PremiumTypes` vs `PremiumType`) and the
- * trailing `Object`/`Flags`/`Flag` suffixes the repo uses.
- */
-function matchesAnyRepoType(base: string, repoTypes: Set<string>): boolean {
-  const candidates = [
-    base,
-    `${base}Object`,
-    base.endsWith(`s`) ? base.slice(0, -1) : `${base}s`,
-    base.endsWith(`Types`) ? base.slice(0, -1) : null,
-    base.endsWith(`Flags`) ? base.slice(0, -1) : null
-  ].filter((c): c is string => c !== null);
-  return candidates.some((c) => repoTypes.has(c));
-}
-
-function normalizeRepoPath(p: string): string {
-  // Repo uses :param syntax in JSDoc too, so they should align.
-  return p.trim();
-}
-
-// ─── filtering for multi-source folders ────────────────────────────────────
-
-/**
- * When a folder draws from multiple doc pages, filter endpoints by the path
- * patterns the repo's existing files use as a proxy.
- */
-function filterEndpointsForFolder(
-  folder: string,
-  endpoints: DocEndpoint[]
-): DocEndpoint[] {
-  if (folder === `application`) {
-    // application/ in the repo contains *both* `Get/Edit Current Application` (path /applications/@me)
-    // AND the application-commands endpoints (path /applications/:application/commands/...).
-    return endpoints.filter(
-      (ep) =>
-        ep.path === `/applications/@me` ||
-        ep.path.startsWith(`/applications/:application/activity-instances`) ||
-        ep.path.startsWith(`/applications/:application/commands`) ||
-        ep.path.startsWith(
-          `/applications/:application/guilds/:guild/commands`
-        ) ||
-        ep.path.startsWith(`/applications/:application/guilds/:guild/commands/`)
-    );
-  }
-  return endpoints;
-}
-
-// ─── string helpers ────────────────────────────────────────────────────────
-
-function toCamelCase(heading: string): string {
-  // "Get Current User" → "getCurrentUser"
-  // "Create DM" → "createDM"  (DM stays uppercase)
-  // "List SKUs" → "listSKUs"  (preserved plural)
-  // "Delete/Close Channel" → "deleteCloseChannel"
-  // "Modify Webhook with Token" → "modifyWebhookWithToken"
-  const words = heading
-    .replaceAll(/[/-]/g, ` `)
-    .replaceAll(/[^a-zA-Z0-9\s]/g, ``)
-    .trim()
-    .split(/\s+/);
-  return words
-    .map((w, i) => {
-      const preserved = matchPreserved(w);
-      if (preserved) return preserved;
-      if (i === 0) return w.toLowerCase();
-      return w[0].toUpperCase() + w.slice(1).toLowerCase();
-    })
-    .join(``);
-}
-
-function matchPreserved(word: string): string | null {
-  // Direct match (case-insensitive against the canonical preserve-case entry).
-  const upper = word.toUpperCase();
-  const direct = [...PRESERVE_CASE].find((p) => p.toUpperCase() === upper);
-  if (direct) return direct;
-  // Trailing `s` plural — e.g. "SKUs" → preserve "SKU" + "s".
-  if (word.length > 1 && word.endsWith(`s`)) {
-    const stem = word.slice(0, -1).toUpperCase();
-    const stemMatch = [...PRESERVE_CASE].find((p) => p.toUpperCase() === stem);
-    if (stemMatch) return `${stemMatch}s`;
-  }
-  return null;
-}
-
-function pascalCase(text: string): string {
-  return text
-    .replaceAll(/[^a-zA-Z0-9\s]/g, ` `)
-    .trim()
-    .split(/\s+/)
-    .map((w) => {
-      const upper = w.toUpperCase();
-      if (PRESERVE_CASE.has(upper)) {
-        const match = [...PRESERVE_CASE].find((p) => p.toUpperCase() === upper);
-        return match ?? upper;
-      }
-      return w[0].toUpperCase() + w.slice(1).toLowerCase();
-    })
-    .join(``);
-}
-
-function paramsSummary(ep: DocEndpoint): string {
-  const parts: string[] = [];
-  if (ep.jsonParams.length) {
-    parts.push(
-      `JSON × ${ep.jsonParams.reduce((s, g) => s + g.fields.length, 0)}`
-    );
-  }
-  if (ep.queryParams.length) {
-    parts.push(
-      `Query × ${ep.queryParams.reduce((s, g) => s + g.fields.length, 0)}`
-    );
-  }
-  if (ep.formParams.length) {
-    parts.push(
-      `Form × ${ep.formParams.reduce((s, g) => s + g.fields.length, 0)}`
-    );
-  }
-  return parts.join(`, `);
-}
-
-function truncate(s: string, max: number): string {
-  const cleaned = s.replaceAll(/\s+/g, ` `).trim();
-  if (cleaned.length <= max) return cleaned;
-  return `${cleaned.slice(0, max - 1).trimEnd()}…`;
-}
+console.log(
+  `\nWrote ${reportCount} report(s) to ${REPORT_DIR.replace(`${PROJECT_ROOT}\\`, ``)}`
+);

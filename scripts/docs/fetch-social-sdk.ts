@@ -77,104 +77,8 @@ const args = new Set(process.argv.slice(2));
 const FORCE = args.has(`--force`);
 const LIST_ONLY = args.has(`--list`);
 
-try {
-  await main();
-} catch (err: unknown) {
-  console.error(`fetch-social-sdk failed:`, err);
-  process.exit(1);
-}
-
-async function main(): Promise<void> {
-  const guides = await discoverGuides();
-  const apiPages = await discoverApiPages();
-
-  if (LIST_ONLY) {
-    console.log(`# Narrative guides (${guides.length})`);
-    for (const g of guides) console.log(`  ${g.lastmod} ${g.url}`);
-    console.log(`\n# Doxygen API pages (${apiPages.length})`);
-    for (const a of apiPages) console.log(`  ${a}`);
-    return;
-  }
-
-  await mkdir(CACHE_DIR, { recursive: true });
-  const existing = await loadManifest();
-  const byUrl = new Map(existing.entries.map((e) => [e.url, e]));
-  const next: ManifestEntry[] = [];
-  const stats = { fetched: 0, skipped: 0, errored: 0 };
-
-  // Augment the prose-only Doxygen docs with exact param/return types from the
-  // local SDK header. The API output is versioned (api/<version>/) so multiple
-  // SDK versions can coexist for audit diffing; the version is also stamped in
-  // each file's frontmatter.
-  const sdk = await findSdk();
-  const cIndex = sdk
-    ? await parseCHeader(sdk.header)
-    : new Map<string, CSignature>();
-  const version = sdk?.version ?? `unknown`;
-  if (sdk) {
-    console.log(
-      `SDK ${version}: ${cIndex.size} C signatures from ${sdk.header}`
-    );
-  } else {
-    console.warn(
-      `no local SDK found (set DISCORD_SDK_PATH or populate vendor/); ` +
-        `API docs will lack typed signatures.`
-    );
-  }
-
-  // 1. Narrative guides (markdown render).
-  for (const g of guides) {
-    const path = join(
-      `guides`,
-      `${g.url.replace(`${DOCS_BASE}${GUIDE_PREFIX}/`, ``)}.md`
-    );
-    await fetchInto({
-      url: g.url,
-      path,
-      lastmod: g.lastmod,
-      prior: byUrl.get(g.url),
-      load: async () => fetchGuideMarkdown(g.url),
-      next,
-      stats
-    });
-  }
-
-  // 2. Doxygen API reference (HTML → structured markdown). One file per class,
-  //    plus the namespace page (free functions + enums + typedefs). Output is
-  //    versioned: api/<version>/<name>.md.
-  for (const url of apiPages) {
-    const name = pageName(url);
-    const path = join(`api`, version, `${name}.md`);
-    await fetchInto({
-      url,
-      path,
-      lastmod: ``, // Doxygen pages carry no lastmod; --force to refresh.
-      prior: byUrl.get(url),
-      load: async () =>
-        doxygenToMarkdown(await fetchText(url), url, { cIndex, version }),
-      next,
-      stats
-    });
-  }
-
-  await writeManifest({
-    generatedAt: new Date().toISOString(),
-    entries: next.sort((a, b) => a.path.localeCompare(b.path))
-  });
-
-  console.log(
-    `\ndone — ${stats.fetched} fetched, ${stats.skipped} unchanged, ${stats.errored} errored`
-  );
-}
-
-interface FetchIntoArgs {
-  url: string;
-  path: string;
-  lastmod: string;
-  prior: ManifestEntry | undefined;
-  load: () => Promise<string>;
-  next: ManifestEntry[];
-  stats: { fetched: number; skipped: number; errored: number };
+function hash(content: string): string {
+  return createHash(`sha256`).update(content).digest(`hex`).slice(0, 16);
 }
 
 async function fetchInto({
@@ -216,6 +120,15 @@ async function fetchInto({
     stats.errored++;
     console.error(`  ✗ ${url}: ${(err as Error).message}`);
   }
+}
+
+async function fetchText(
+  url: string,
+  headers?: Record<string, string>
+): Promise<string> {
+  const res = await fetch(url, { headers });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.text();
 }
 
 async function discoverGuides(): Promise<
@@ -286,6 +199,22 @@ async function findSdk(): Promise<
   return undefined;
 }
 
+/** Split a C parameter list on top-level commas (none nest in this header). */
+function splitParams(raw: string): string[] {
+  return raw
+    .replaceAll(/\s+/g, ` `)
+    .split(`,`)
+    .map((p) => p.trim())
+    .filter((p) => p && p !== `void`);
+}
+
+/** Split a C parameter into its type and name (name = last identifier). */
+function parseParam(param: string): { type: string; name: string } {
+  const m = /^(.*?)([A-Za-z_]\w*)$/.exec(param.replaceAll(`*`, `* `).trim());
+  if (!m) return { type: param, name: `` };
+  return { type: m[1].replaceAll(/\s+/g, ` `).trim(), name: m[2] };
+}
+
 /**
  * Parse `cdiscord.h` into a lookup of C ABI signatures keyed by function name. Declarations look like `<ret> DISCORD_API <Name>(<params>);` and may wrap across lines; params split on top-level commas.
  */
@@ -307,27 +236,14 @@ async function parseCHeader(
   return index;
 }
 
-/** Split a C parameter list on top-level commas (none nest in this header). */
-function splitParams(raw: string): string[] {
-  return raw
-    .replaceAll(/\s+/g, ` `)
-    .split(`,`)
-    .map((p) => p.trim())
-    .filter((p) => p && p !== `void`);
-}
-
-/** Split a C parameter into its type and name (name = last identifier). */
-function parseParam(param: string): { type: string; name: string } {
-  const m = /^(.*?)([A-Za-z_]\w*)$/.exec(param.replaceAll(`*`, `* `).trim());
-  if (!m) return { type: param, name: `` };
-  return { type: m[1].replaceAll(/\s+/g, ` `).trim(), name: m[2] };
-}
-
-/**
- * The C name for a Doxygen C++ member: `<Class>::<Method>` → `Discord_<Class>_<Method>`. (The C `self` first-param is the C++ `this`.) Returns the candidate name to look up in the C-header index.
- */
-function cNameFor(className: string, method: string): string {
-  return `Discord_${className}_${method}`;
+async function fetchGuideMarkdown(url: string): Promise<string> {
+  const body = await fetchText(url.endsWith(`.md`) ? url : `${url}.md`, {
+    Accept: `text/markdown,text/plain,*/*`
+  });
+  if (body.startsWith(`<!DOCTYPE html>`) || body.includes(`<html`)) {
+    throw new Error(`got HTML instead of markdown`);
+  }
+  return body;
 }
 
 /**
@@ -347,150 +263,16 @@ function formatCSignature(sig: CSignature): string {
   return lines.join(`\n`);
 }
 
-async function fetchGuideMarkdown(url: string): Promise<string> {
-  const body = await fetchText(url.endsWith(`.md`) ? url : `${url}.md`, {
-    Accept: `text/markdown,text/plain,*/*`
-  });
-  if (body.startsWith(`<!DOCTYPE html>`) || body.includes(`<html`)) {
-    throw new Error(`got HTML instead of markdown`);
-  }
-  return body;
-}
-
-async function fetchText(
-  url: string,
-  headers?: Record<string, string>
-): Promise<string> {
-  const res = await fetch(url, { headers });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.text();
-}
-
 /**
- * Convert a Doxygen page (a `discordpp` class, or the namespace page) into a structured, full-fidelity markdown reference: the page brief, then one section per Doxygen group ("Member Function Documentation", "Member Enumeration Documentation", …), each member rendered with its reconstructed signature, faithful prose (paragraphs, sub-headings, lists, code blocks, links, `@deprecated`), enumerator value tables, and a source backlink.
- *
- * Why a real DOM parse (happy-dom) and not a regex tag-strip: Discord's Doxygen config emits NO `@param`/`@return` tables — all the useful detail is rich prose inside `.memdoc` (sub-headings, `<ul>`, `<pre>` code). A naive tag-strip flattens that to meaningless line noise; we want it preserved so it can later be pasted into JSDoc and surfaced in consumers' IDEs.
+ * The C name for a Doxygen C++ member: `<Class>::<Method>` → `Discord_<Class>_<Method>`. (The C `self` first-param is the C++ `this`.) Returns the candidate name to look up in the C-header index.
  */
-interface ApiContext {
-  cIndex: Map<string, CSignature>;
-  version: string;
+function cNameFor(className: string, method: string): string {
+  return `Discord_${className}_${method}`;
 }
 
-function doxygenToMarkdown(html: string, url: string, ctx: ApiContext): string {
-  const window = new Window({ url });
-  window.document.body.innerHTML = html;
-  const doc = window.document;
-
-  const title =
-    doc.querySelector(`.title`)?.textContent?.trim() ?? pageName(url);
-  // The C++ class name for this page (used to map members to C ABI signatures).
-  // The namespace page's free functions are keyed `Discord_<Method>` directly.
-  const className = pageName(url) === `namespace` ? `` : pageName(url);
-  // Prefer the prose description; fall through to the directory desc only when
-  // the prose is EMPTY (not nullish) — so `||` is intentional here, not `??`.
-  const brief =
-    htmlToMarkdown(doc.querySelector(`.textblock`)) ||
-    (doc.querySelector(`table.directory tr td.desc`)?.textContent?.trim() ??
-      ``);
-
-  // YAML frontmatter stamps the SDK version (machine-readable; the api/<version>/
-  // path also carries it) + the source URL.
-  const out: string[] = [
-    `---`,
-    `sdkVersion: ${ctx.version}`,
-    `source: ${url}`,
-    `---`,
-    ``,
-    `# ${title}`,
-    ``
-  ];
-  if (brief) out.push(brief, ``);
-
-  // Each "Member * Documentation" group header is followed by alternating
-  // anchor <a id> + .memitem blocks. Walk the contents in document order so
-  // members land under their section heading.
-  const contents = doc.querySelector(`div.contents`) ?? doc.body;
-  let currentSection = ``;
-  for (const node of [...contents.children] as Element[]) {
-    if (node.matches(`h2.groupheader`)) {
-      const heading = node.textContent?.trim() ?? ``;
-      // Skip the decl tables / detailed-description heading; we render the
-      // "* Documentation" groups (the ones with full prose), which is where the
-      // value is. The brief above already covers Detailed Description.
-      currentSection = heading.endsWith("Documentation") ? heading : ``;
-      if (currentSection) out.push(`## ${currentSection}`, ``);
-      continue;
-    }
-    if (!currentSection || !node.matches(`.memitem`)) continue;
-    const member = renderMember(node, className, ctx.cIndex);
-    if (member) out.push(member, ``);
-  }
-
-  return `${out
-    .join(`\n`)
-    .replaceAll(/\n{3,}/g, `\n\n`)
-    .trimEnd()}\n`;
-}
-
-/** Render one `.memitem` (a function, typedef, enum, or data member). Each is
- * preceded by an `<h2 class="memtitle">` (a clean "Name()" label) and, before
- * that, an `<a id>` anchor — we use the memtitle as the heading and the
- * reconstructed signature as a code line. When the matching C ABI signature is
- * found in `cIndex`, its exact param/return types (which the prose-only docs
- * omit) are appended as a typed block. */
-function renderMember(
-  item: Element,
-  className: string,
-  cIndex: Map<string, CSignature>
-): string {
-  // The member's short title + anchor live in the preceding siblings:
-  //   <a id="…"></a> <h2 class="memtitle">◆ Name()</h2> <div class="memitem">
-  const memtitleEl = item.previousElementSibling;
-  const title =
-    inlineText(memtitleEl).replace(/^◆\s*/, ``) || reconstructSignature(item);
-  let anchorEl = memtitleEl?.previousElementSibling;
-  while (anchorEl && !anchorEl.getAttribute?.(`id`)) {
-    anchorEl = anchorEl.previousElementSibling;
-  }
-  const anchor = anchorEl?.getAttribute?.(`id`) ?? ``;
-
-  const signature = reconstructSignature(item);
-  const lines: string[] = [`### ${title}`, ``];
-  lines.push(`\`\`\`cpp`, signature, `\`\`\``, ``);
-  if (anchor) lines.push(`<sub>\`#${anchor}\`</sub>`, ``);
-
-  // Augment with the exact C ABI signature (typed params + return) from the
-  // header. The C name is Discord_<Class>_<Method>; for namespace free functions
-  // it's Discord_<Method>. Method = the memtitle minus "()" decoration.
-  const method = title.replace(/\(.*$/, ``).trim();
-  if (method) {
-    const cName = className ? cNameFor(className, method) : `Discord_${method}`;
-    const sig = cIndex.get(cName);
-    if (sig) lines.push(formatCSignature(sig), ``);
-  }
-
-  const memdoc = item.querySelector(`.memdoc`);
-  // Enumerators live in a table.fieldtable; render them as a list, then drop the
-  // table so the prose conversion doesn't double-render it.
-  const fieldtable = memdoc?.querySelector(`table.fieldtable`);
-  let enumValues = ``;
-  if (fieldtable) {
-    const rows = [...fieldtable.querySelectorAll(`tr`)]
-      .map((tr) => {
-        const name = tr.querySelector(`.fieldname`)?.textContent?.trim();
-        const desc = inlineText(tr.querySelector(`.fielddoc`));
-        return name ? `- \`${name}\`${desc ? ` — ${desc}` : ``}` : ``;
-      })
-      .filter(Boolean);
-    if (rows.length) enumValues = [`**Values:**`, ``, ...rows].join(`\n`);
-    fieldtable.remove();
-  }
-
-  const prose = htmlToMarkdown(memdoc);
-  if (prose) lines.push(prose);
-  if (enumValues) lines.push(``, enumValues);
-
-  return lines.join(`\n`).trimEnd();
+/** Collapse an element's text to a single trimmed line. */
+function inlineText(el: Element | null | undefined): string {
+  return (el?.textContent ?? ``).replaceAll(/\s+/g, ` `).trim();
 }
 
 /**
@@ -515,11 +297,6 @@ function reconstructSignature(item: Element): string {
     return params.length ? `${memname}(${params.join(`, `)})` : memname;
   }
   return inlineText(item.querySelector(`.memname`)) || `(member)`;
-}
-
-/** Collapse an element's text to a single trimmed line. */
-function inlineText(el: Element | null | undefined): string {
-  return (el?.textContent ?? ``).replaceAll(/\s+/g, ` `).trim();
 }
 
 /**
@@ -623,8 +400,121 @@ function htmlToMarkdown(root: Element | null | undefined): string {
   return blocks.join(`\n\n`).trim();
 }
 
-function hash(content: string): string {
-  return createHash(`sha256`).update(content).digest(`hex`).slice(0, 16);
+/** Render one `.memitem` (a function, typedef, enum, or data member). Each is
+ * preceded by an `<h2 class="memtitle">` (a clean "Name()" label) and, before
+ * that, an `<a id>` anchor — we use the memtitle as the heading and the
+ * reconstructed signature as a code line. When the matching C ABI signature is
+ * found in `cIndex`, its exact param/return types (which the prose-only docs
+ * omit) are appended as a typed block. */
+function renderMember(
+  item: Element,
+  className: string,
+  cIndex: Map<string, CSignature>
+): string {
+  // The member's short title + anchor live in the preceding siblings:
+  //   <a id="…"></a> <h2 class="memtitle">◆ Name()</h2> <div class="memitem">
+  const memtitleEl = item.previousElementSibling;
+  const title =
+    inlineText(memtitleEl).replace(/^◆\s*/, ``) || reconstructSignature(item);
+  let anchorEl = memtitleEl?.previousElementSibling;
+  while (anchorEl && !anchorEl.getAttribute?.(`id`)) {
+    anchorEl = anchorEl.previousElementSibling;
+  }
+  const anchor = anchorEl?.getAttribute?.(`id`) ?? ``;
+
+  const signature = reconstructSignature(item);
+  const lines: string[] = [`### ${title}`, ``];
+  lines.push(`\`\`\`cpp`, signature, `\`\`\``, ``);
+  if (anchor) lines.push(`<sub>\`#${anchor}\`</sub>`, ``);
+
+  // Augment with the exact C ABI signature (typed params + return) from the
+  // header. The C name is Discord_<Class>_<Method>; for namespace free functions
+  // it's Discord_<Method>. Method = the memtitle minus "()" decoration.
+  const method = title.replace(/\(.*$/, ``).trim();
+  if (method) {
+    const cName = className ? cNameFor(className, method) : `Discord_${method}`;
+    const sig = cIndex.get(cName);
+    if (sig) lines.push(formatCSignature(sig), ``);
+  }
+
+  const memdoc = item.querySelector(`.memdoc`);
+  // Enumerators live in a table.fieldtable; render them as a list, then drop the
+  // table so the prose conversion doesn't double-render it.
+  const fieldtable = memdoc?.querySelector(`table.fieldtable`);
+  let enumValues = ``;
+  if (fieldtable) {
+    const rows = [...fieldtable.querySelectorAll(`tr`)]
+      .map((tr) => {
+        const name = tr.querySelector(`.fieldname`)?.textContent?.trim();
+        const desc = inlineText(tr.querySelector(`.fielddoc`));
+        return name ? `- \`${name}\`${desc ? ` — ${desc}` : ``}` : ``;
+      })
+      .filter(Boolean);
+    if (rows.length) enumValues = [`**Values:**`, ``, ...rows].join(`\n`);
+    fieldtable.remove();
+  }
+
+  const prose = htmlToMarkdown(memdoc);
+  if (prose) lines.push(prose);
+  if (enumValues) lines.push(``, enumValues);
+
+  return lines.join(`\n`).trimEnd();
+}
+
+function doxygenToMarkdown(html: string, url: string, ctx: ApiContext): string {
+  const window = new Window({ url });
+  window.document.body.innerHTML = html;
+  const doc = window.document;
+
+  const title =
+    doc.querySelector(`.title`)?.textContent?.trim() ?? pageName(url);
+  // The C++ class name for this page (used to map members to C ABI signatures).
+  // The namespace page's free functions are keyed `Discord_<Method>` directly.
+  const className = pageName(url) === `namespace` ? `` : pageName(url);
+  // Prefer the prose description; fall through to the directory desc only when
+  // the prose is EMPTY (not nullish) — so `||` is intentional here, not `??`.
+  const brief =
+    htmlToMarkdown(doc.querySelector(`.textblock`)) ||
+    (doc.querySelector(`table.directory tr td.desc`)?.textContent?.trim() ??
+      ``);
+
+  // YAML frontmatter stamps the SDK version (machine-readable; the api/<version>/
+  // path also carries it) + the source URL.
+  const out: string[] = [
+    `---`,
+    `sdkVersion: ${ctx.version}`,
+    `source: ${url}`,
+    `---`,
+    ``,
+    `# ${title}`,
+    ``
+  ];
+  if (brief) out.push(brief, ``);
+
+  // Each "Member * Documentation" group header is followed by alternating
+  // anchor <a id> + .memitem blocks. Walk the contents in document order so
+  // members land under their section heading.
+  const contents = doc.querySelector(`div.contents`) ?? doc.body;
+  let currentSection = ``;
+  for (const node of [...contents.children] as Element[]) {
+    if (node.matches(`h2.groupheader`)) {
+      const heading = node.textContent?.trim() ?? ``;
+      // Skip the decl tables / detailed-description heading; we render the
+      // "* Documentation" groups (the ones with full prose), which is where the
+      // value is. The brief above already covers Detailed Description.
+      currentSection = heading.endsWith("Documentation") ? heading : ``;
+      if (currentSection) out.push(`## ${currentSection}`, ``);
+      continue;
+    }
+    if (!currentSection || !node.matches(`.memitem`)) continue;
+    const member = renderMember(node, className, ctx.cIndex);
+    if (member) out.push(member, ``);
+  }
+
+  return `${out
+    .join(`\n`)
+    .replaceAll(/\n{3,}/g, `\n\n`)
+    .trimEnd()}\n`;
 }
 
 async function loadManifest(): Promise<Manifest> {
@@ -640,4 +530,114 @@ async function writeManifest(manifest: Manifest): Promise<void> {
     `${JSON.stringify(manifest, null, 2)}\n`,
     `utf8`
   );
+}
+
+async function main(): Promise<void> {
+  const guides = await discoverGuides();
+  const apiPages = await discoverApiPages();
+
+  if (LIST_ONLY) {
+    console.log(`# Narrative guides (${guides.length})`);
+    for (const g of guides) console.log(`  ${g.lastmod} ${g.url}`);
+    console.log(`\n# Doxygen API pages (${apiPages.length})`);
+    for (const a of apiPages) console.log(`  ${a}`);
+    return;
+  }
+
+  await mkdir(CACHE_DIR, { recursive: true });
+  const existing = await loadManifest();
+  const byUrl = new Map(existing.entries.map((e) => [e.url, e]));
+  const next: ManifestEntry[] = [];
+  const stats = { fetched: 0, skipped: 0, errored: 0 };
+
+  // Augment the prose-only Doxygen docs with exact param/return types from the
+  // local SDK header. The API output is versioned (api/<version>/) so multiple
+  // SDK versions can coexist for audit diffing; the version is also stamped in
+  // each file's frontmatter.
+  const sdk = await findSdk();
+  const cIndex = sdk
+    ? await parseCHeader(sdk.header)
+    : new Map<string, CSignature>();
+  const version = sdk?.version ?? `unknown`;
+  if (sdk) {
+    console.log(
+      `SDK ${version}: ${cIndex.size} C signatures from ${sdk.header}`
+    );
+  } else {
+    console.warn(
+      `no local SDK found (set DISCORD_SDK_PATH or populate vendor/); ` +
+        `API docs will lack typed signatures.`
+    );
+  }
+
+  // 1. Narrative guides (markdown render).
+  for (const g of guides) {
+    const path = join(
+      `guides`,
+      `${g.url.replace(`${DOCS_BASE}${GUIDE_PREFIX}/`, ``)}.md`
+    );
+    await fetchInto({
+      url: g.url,
+      path,
+      lastmod: g.lastmod,
+      prior: byUrl.get(g.url),
+      load: async () => fetchGuideMarkdown(g.url),
+      next,
+      stats
+    });
+  }
+
+  // 2. Doxygen API reference (HTML → structured markdown). One file per class,
+  //    plus the namespace page (free functions + enums + typedefs). Output is
+  //    versioned: api/<version>/<name>.md.
+  for (const url of apiPages) {
+    const name = pageName(url);
+    const path = join(`api`, version, `${name}.md`);
+    await fetchInto({
+      url,
+      path,
+      lastmod: ``, // Doxygen pages carry no lastmod; --force to refresh.
+      prior: byUrl.get(url),
+      load: async () =>
+        doxygenToMarkdown(await fetchText(url), url, { cIndex, version }),
+      next,
+      stats
+    });
+  }
+
+  await writeManifest({
+    generatedAt: new Date().toISOString(),
+    entries: next.sort((a, b) => a.path.localeCompare(b.path))
+  });
+
+  console.log(
+    `\ndone — ${stats.fetched} fetched, ${stats.skipped} unchanged, ${stats.errored} errored`
+  );
+}
+
+interface FetchIntoArgs {
+  url: string;
+  path: string;
+  lastmod: string;
+  prior: ManifestEntry | undefined;
+  load: () => Promise<string>;
+  next: ManifestEntry[];
+  stats: { fetched: number; skipped: number; errored: number };
+}
+
+/**
+ * Convert a Doxygen page (a `discordpp` class, or the namespace page) into a structured, full-fidelity markdown reference: the page brief, then one section per Doxygen group ("Member Function Documentation", "Member Enumeration Documentation", …), each member rendered with its reconstructed signature, faithful prose (paragraphs, sub-headings, lists, code blocks, links, `@deprecated`), enumerator value tables, and a source backlink.
+ *
+ * Why a real DOM parse (happy-dom) and not a regex tag-strip: Discord's Doxygen config emits NO `@param`/`@return` tables — all the useful detail is rich prose inside `.memdoc` (sub-headings, `<ul>`, `<pre>` code). A naive tag-strip flattens that to meaningless line noise; we want it preserved so it can later be pasted into JSDoc and surfaced in consumers' IDEs.
+ */
+interface ApiContext {
+  cIndex: Map<string, CSignature>;
+  version: string;
+}
+
+try {
+  await main();
+} catch (err: unknown) {
+  console.error(`fetch-social-sdk failed:`, err);
+  process.exit(1);
 }

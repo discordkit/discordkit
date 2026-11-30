@@ -62,6 +62,14 @@ const loadDashboard = createServerFn().handler(
   }
 );
 
+const initials = (name: string): string =>
+  name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word.charAt(0))
+    .join(``)
+    .toUpperCase();
+
 export const Route = createFileRoute(`/dashboard`)({
   // Typed search params: the refresh button reloads to `/dashboard?refreshed`,
   // and reading it via the router (not window.location) renders the
@@ -79,14 +87,6 @@ export const Route = createFileRoute(`/dashboard`)({
   loader: async () => ({ data: await loadDashboard() }),
   component: Dashboard
 });
-
-const initials = (name: string): string =>
-  name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word.charAt(0))
-    .join(``)
-    .toUpperCase();
 
 function Dashboard(): React.ReactNode {
   const { data } = Route.useLoaderData();

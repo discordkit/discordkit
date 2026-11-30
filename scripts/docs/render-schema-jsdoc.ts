@@ -45,6 +45,16 @@ export interface SchemaRenderOptions {
 }
 
 /**
+ * Drop common "object" / "structure" / "enum" suffixes from a doc
+ * heading so the rendered display name matches what we name the
+ * schema export. `User Object` → `User`; `Activity Flags Enum` →
+ * `Activity Flags`.
+ */
+function stripSuffixes(name: string): string {
+  return name.replace(/\s+(Object|Structure|Enum)\s*$/i, ``).trim();
+}
+
+/**
  * Render a `DocObject` to a JSDoc body (no surrounding `/** … *\/`).
  * Call `formatBlock(body)` to wrap it for emission.
  */
@@ -114,14 +124,4 @@ export function renderEnumJsDoc(
     }
   }
   return lines.join(`\n`);
-}
-
-/**
- * Drop common "object" / "structure" / "enum" suffixes from a doc
- * heading so the rendered display name matches what we name the
- * schema export. `User Object` → `User`; `Activity Flags Enum` →
- * `Activity Flags`.
- */
-function stripSuffixes(name: string): string {
-  return name.replace(/\s+(Object|Structure|Enum)\s*$/i, ``).trim();
 }

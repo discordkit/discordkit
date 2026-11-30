@@ -44,74 +44,7 @@ const args = process.argv.slice(2);
 const writeMode = args.includes(`--write`);
 const folderArg = args.find((a) => !a.startsWith(`--`));
 
-function main(): void {
-  const allFiles = walkTsFiles(CLIENT_SRC);
-  const registry = buildRegistry(allFiles);
-  // Sort phrases longest-first so "guild member object" matches before
-  // "guild member" / "member".
-  const phrases = [...registry.keys()].sort((a, b) => b.length - a.length);
-
-  const scope = folderArg ? join(CLIENT_SRC, folderArg) : CLIENT_SRC;
-  const files = walkTsFiles(scope);
-
-  let changed = 0;
-  let skipped = 0;
-  for (const file of files) {
-    const source = readFileSync(file, `utf8`);
-    const ownType = inferOwnType(file);
-    const updated = linkProseInFile(source, registry, phrases, ownType);
-    if (updated === source) {
-      skipped++;
-      continue;
-    }
-    if (writeMode) {
-      writeFileSync(file, updated, `utf8`);
-    } else {
-      reportDiff(file, source, updated);
-    }
-    changed++;
-  }
-
-  const verb = writeMode ? `changed` : `would change`;
-  console.error(
-    `\n${changed} file(s) ${verb}; ${skipped} skipped; registry size = ${registry.size} phrases.`
-  );
-}
-
 // ─── registry ──────────────────────────────────────────────────────────────
-
-/**
- * Map from a normalized display phrase to the canonical type Name we
- * link it as. Phrases are lowercased, whitespace-collapsed, and any
- * trailing " object"/" objects" is stripped to consolidate variants.
- */
-function buildRegistry(files: string[]): Map<string, string> {
-  const counts = new Map<string, Map<string, number>>();
-  const re = /\{@link\s+([A-Z][\w$]*)\s*\|\s*([^}]+?)\s*\}/g;
-  for (const file of files) {
-    const source = readFileSync(file, `utf8`);
-    for (const m of source.matchAll(re)) {
-      const name = m[1];
-      const rawDisplay = m[2].trim();
-      const key = normalizePhrase(rawDisplay);
-      if (!key) continue;
-      const byName = counts.get(key) ?? new Map<string, number>();
-      byName.set(name, (byName.get(name) ?? 0) + 1);
-      counts.set(key, byName);
-    }
-  }
-  // For each phrase pick the most-frequent Name. Ties are rare but
-  // resolved by alphabetical Name (deterministic).
-  const registry = new Map<string, string>();
-  for (const [phrase, byName] of counts) {
-    const top = [...byName.entries()].sort((a, b) => {
-      if (b[1] !== a[1]) return b[1] - a[1];
-      return a[0].localeCompare(b[0]);
-    })[0];
-    registry.set(phrase, top[0]);
-  }
-  return registry;
-}
 
 /**
  * Strip "object"/"objects" suffix (tolerating singular and plural)
@@ -155,104 +88,6 @@ function normalizePhrase(display: string): string {
 }
 
 // ─── per-file rewrite ──────────────────────────────────────────────────────
-
-/**
- * Walk JSDoc blocks in `source`. Within each block, split each line
- * into protected and editable segments and replace longest-first
- * matches of registry phrases.
- */
-function linkProseInFile(
-  source: string,
-  registry: Map<string, string>,
-  phrases: string[],
-  ownType: string | null
-): string {
-  const lines = source.split(/\r?\n/);
-  const nl = source.includes(`\r\n`) ? `\r\n` : `\n`;
-  let inJsDoc = false;
-  let changed = false;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const trimmedStart = line.trimStart();
-    if (!inJsDoc) {
-      if (trimmedStart.startsWith(`/**`)) {
-        // Single-line block.
-        if (trimmedStart.slice(3).includes("*/")) {
-          const replaced = rewriteJsDocLine(line, registry, phrases, ownType);
-          if (replaced !== line) {
-            lines[i] = replaced;
-            changed = true;
-          }
-        } else {
-          inJsDoc = true;
-        }
-      }
-      continue;
-    }
-    // We're inside a multi-line JSDoc block.
-    if (trimmedStart.includes("*/")) {
-      inJsDoc = false;
-      continue;
-    }
-    const replaced = rewriteJsDocLine(line, registry, phrases, ownType);
-    if (replaced !== line) {
-      lines[i] = replaced;
-      changed = true;
-    }
-  }
-  return changed ? lines.join(nl) : source;
-}
-
-/**
- * Rewrite a single JSDoc line, leaving protected regions (URLs, code
- * spans, existing `{@link ...}`, the `### [Heading](url)` markdown
- * link) untouched and replacing registered display phrases inside
- * the editable text.
- */
-function rewriteJsDocLine(
-  line: string,
-  registry: Map<string, string>,
-  phrases: string[],
-  ownType: string | null
-): string {
-  // Split into segments — same idea as Pass 2a's `preserveCrossRefs`
-  // segment-split fix. Also protect Gateway-event-name phrases like
-  // "Thread Members Update Gateway event" — those are protocol names,
-  // not type references.
-  // Protected segments are:
-  //   - existing {@link ...}
-  //   - inline code spans `...`
-  //   - markdown bold spans **...** (we don't want to break a bolded
-  //     sub-heading like **Example Activity Instance** by linking the
-  //     phrase inside it)
-  //   - markdown link URLs ](...) / [text](url)
-  //   - Gateway event names: any Title-Case run leading up to "Gateway
-  //     event(s)". Discord's event names are sequences of capitalized
-  //     words ("Thread Members Update Gateway event"). To catch ones
-  //     with intervening short connectives ("Thread Members Update and
-  //     a Thread Create Gateway event"), we protect everything from
-  //     the FIRST Title-Case-Word back-to-back run up to "Gateway
-  //     event" within a generous window.
-  const protectedRe =
-    /\{@link[^}]*\}|`[^`]*`|\*\*[^*]+\*\*|\]\([^)]+\)|\[[^\]]+\]\([^)]+\)|(?:[A-Z][A-Za-z]+\s+){1,8}(?:[a-z]+\s+){0,4}(?:[A-Z][A-Za-z]+\s+){0,5}Gateway\s+events?/g;
-  const segments: Array<{ text: string; protect: boolean }> = [];
-  let lastIdx = 0;
-  for (const pm of line.matchAll(protectedRe)) {
-    if (pm.index > lastIdx) {
-      segments.push({ text: line.slice(lastIdx, pm.index), protect: false });
-    }
-    segments.push({ text: pm[0], protect: true });
-    lastIdx = pm.index + pm[0].length;
-  }
-  if (lastIdx < line.length) {
-    segments.push({ text: line.slice(lastIdx), protect: false });
-  }
-  for (const segment of segments) {
-    if (segment.protect) continue;
-    segment.text = rewriteSegment(segment.text, registry, phrases, ownType);
-  }
-  return segments.map((s) => s.text).join(``);
-}
 
 /**
  * For one editable segment, scan for longest-first phrase matches and
@@ -311,8 +146,134 @@ function rewriteSegment(
   return out.join(``);
 }
 
-// ─── helpers ───────────────────────────────────────────────────────────────
-
+/**
+ * Rewrite a single JSDoc line, leaving protected regions (URLs, code
+ * spans, existing `{@link ...}`, the `### [Heading](url)` markdown
+ * link) untouched and replacing registered display phrases inside
+ * the editable text.
+ */
+function rewriteJsDocLine(
+  line: string,
+  registry: Map<string, string>,
+  phrases: string[],
+  ownType: string | null
+): string {
+  // Split into segments — same idea as Pass 2a's `preserveCrossRefs`
+  // segment-split fix. Also protect Gateway-event-name phrases like
+  // "Thread Members Update Gateway event" — those are protocol names,
+  // not type references.
+  // Protected segments are:
+  //   - existing {@link ...}
+  //   - inline code spans `...`
+  //   - markdown bold spans **...** (we don't want to break a bolded
+  //     sub-heading like **Example Activity Instance** by linking the
+  //     phrase inside it)
+  //   - markdown link URLs ](...) / [text](url)
+  //   - Gateway event names: any Title-Case run leading up to "Gateway
+  //     event(s)". Discord's event names are sequences of capitalized
+  //     words ("Thread Members Update Gateway event"). To catch ones
+  //     with intervening short connectives ("Thread Members Update and
+  //     a Thread Create Gateway event"), we protect everything from
+  //     the FIRST Title-Case-Word back-to-back run up to "Gateway
+  //     event" within a generous window.
+  const protectedRe =
+    /\{@link[^}]*\}|`[^`]*`|\*\*[^*]+\*\*|\]\([^)]+\)|\[[^\]]+\]\([^)]+\)|(?:[A-Z][A-Za-z]+\s+){1,8}(?:[a-z]+\s+){0,4}(?:[A-Z][A-Za-z]+\s+){0,5}Gateway\s+events?/g;
+  const segments: Array<{ text: string; protect: boolean }> = [];
+  let lastIdx = 0;
+  for (const pm of line.matchAll(protectedRe)) {
+    if (pm.index > lastIdx) {
+      segments.push({ text: line.slice(lastIdx, pm.index), protect: false });
+    }
+    segments.push({ text: pm[0], protect: true });
+    lastIdx = pm.index + pm[0].length;
+  }
+  if (lastIdx < line.length) {
+    segments.push({ text: line.slice(lastIdx), protect: false });
+  }
+  for (const segment of segments) {
+    if (segment.protect) continue;
+    segment.text = rewriteSegment(segment.text, registry, phrases, ownType);
+  }
+  return segments.map((s) => s.text).join(``);
+}
+/**
+ * Walk JSDoc blocks in `source`. Within each block, split each line
+ * into protected and editable segments and replace longest-first
+ * matches of registry phrases.
+ */
+function linkProseInFile(
+  source: string,
+  registry: Map<string, string>,
+  phrases: string[],
+  ownType: string | null
+): string {
+  const lines = source.split(/\r?\n/);
+  const nl = source.includes(`\r\n`) ? `\r\n` : `\n`;
+  let inJsDoc = false;
+  let changed = false;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const trimmedStart = line.trimStart();
+    if (!inJsDoc) {
+      if (trimmedStart.startsWith(`/**`)) {
+        // Single-line block.
+        if (trimmedStart.slice(3).includes("*/")) {
+          const replaced = rewriteJsDocLine(line, registry, phrases, ownType);
+          if (replaced !== line) {
+            lines[i] = replaced;
+            changed = true;
+          }
+        } else {
+          inJsDoc = true;
+        }
+      }
+      continue;
+    }
+    // We're inside a multi-line JSDoc block.
+    if (trimmedStart.includes("*/")) {
+      inJsDoc = false;
+      continue;
+    }
+    const replaced = rewriteJsDocLine(line, registry, phrases, ownType);
+    if (replaced !== line) {
+      lines[i] = replaced;
+      changed = true;
+    }
+  }
+  return changed ? lines.join(nl) : source;
+}
+/**
+ * Map from a normalized display phrase to the canonical type Name we
+ * link it as. Phrases are lowercased, whitespace-collapsed, and any
+ * trailing " object"/" objects" is stripped to consolidate variants.
+ */
+function buildRegistry(files: string[]): Map<string, string> {
+  const counts = new Map<string, Map<string, number>>();
+  const re = /\{@link\s+([A-Z][\w$]*)\s*\|\s*([^}]+?)\s*\}/g;
+  for (const file of files) {
+    const source = readFileSync(file, `utf8`);
+    for (const m of source.matchAll(re)) {
+      const name = m[1];
+      const rawDisplay = m[2].trim();
+      const key = normalizePhrase(rawDisplay);
+      if (!key) continue;
+      const byName = counts.get(key) ?? new Map<string, number>();
+      byName.set(name, (byName.get(name) ?? 0) + 1);
+      counts.set(key, byName);
+    }
+  }
+  // For each phrase pick the most-frequent Name. Ties are rare but
+  // resolved by alphabetical Name (deterministic).
+  const registry = new Map<string, string>();
+  for (const [phrase, byName] of counts) {
+    const top = [...byName.entries()].sort((a, b) => {
+      if (b[1] !== a[1]) return b[1] - a[1];
+      return a[0].localeCompare(b[0]);
+    })[0];
+    registry.set(phrase, top[0]);
+  }
+  return registry;
+}
 function walkTsFiles(root: string): string[] {
   const out: string[] = [];
   const visit = (path: string): void => {
@@ -360,5 +321,41 @@ function reportDiff(file: string, oldText: string, newText: string): void {
   }
   process.stdout.write(`\n`);
 }
+
+function main(): void {
+  const allFiles = walkTsFiles(CLIENT_SRC);
+  const registry = buildRegistry(allFiles);
+  // Sort phrases longest-first so "guild member object" matches before
+  // "guild member" / "member".
+  const phrases = [...registry.keys()].sort((a, b) => b.length - a.length);
+
+  const scope = folderArg ? join(CLIENT_SRC, folderArg) : CLIENT_SRC;
+  const files = walkTsFiles(scope);
+
+  let changed = 0;
+  let skipped = 0;
+  for (const file of files) {
+    const source = readFileSync(file, `utf8`);
+    const ownType = inferOwnType(file);
+    const updated = linkProseInFile(source, registry, phrases, ownType);
+    if (updated === source) {
+      skipped++;
+      continue;
+    }
+    if (writeMode) {
+      writeFileSync(file, updated, `utf8`);
+    } else {
+      reportDiff(file, source, updated);
+    }
+    changed++;
+  }
+
+  const verb = writeMode ? `changed` : `would change`;
+  console.error(
+    `\n${changed} file(s) ${verb}; ${skipped} skipped; registry size = ${registry.size} phrases.`
+  );
+}
+
+// ─── helpers ───────────────────────────────────────────────────────────────
 
 main();

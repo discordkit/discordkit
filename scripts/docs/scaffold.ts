@@ -113,71 +113,182 @@ const PRESERVE_CASE = new Set([
   `JSON`
 ]);
 
-// ─── CLI ──────────────────────────────────────────────────────────────────
+// ─── field rendering ──────────────────────────────────────────────────────
 
-const args = process.argv.slice(2);
-const positional = args.filter((a) => !a.startsWith(`--`));
-const writeFlag = args.includes(`--write`);
-
-if (positional.length < 2) {
-  console.error(
-    `usage: node --experimental-strip-types scripts/docs/scaffold.ts <folder> <endpoint-slug> [--write]`
-  );
-  process.exit(1);
+function primitiveToValibot(name: string, coreImports: Set<string>): string {
+  switch (name) {
+    case `snowflake`: {
+      coreImports.add(`snowflake`);
+      return `snowflake`;
+    }
+    case `string`: {
+      return `v.string()`;
+    }
+    case `integer`: {
+      return `v.pipe(v.number(), v.integer())`;
+    }
+    case `number`:
+    case `float`: {
+      return `v.number()`;
+    }
+    case `boolean`:
+    case `bool`: {
+      return `v.boolean()`;
+    }
+    case `iso8601 timestamp`: {
+      return `v.pipe(v.string(), v.isoTimestamp())`;
+    }
+    case `object`:
+    case `dict`: {
+      return `v.record(v.string(), v.unknown())`;
+    }
+    case `any`:
+    case `mixed`: {
+      return `v.unknown()`;
+    }
+    case `binary`:
+    case `file contents`: {
+      return `v.unknown() /* TODO: file/binary type */`;
+    }
+    case `null`: {
+      return `v.null_()`;
+    }
+    default: {
+      return `v.unknown() /* TODO: ${name} */`;
+    }
+  }
 }
 
-const [folderArg, slugArg] = positional;
-main(folderArg, slugArg, writeFlag);
-
-function main(folder: string, slug: string, write: boolean): void {
-  const pages = FOLDER_MAP[folder];
-  if (!pages) {
-    console.error(`No doc mapping for folder '${folder}'.`);
-    process.exit(1);
-  }
-  let endpoint: DocEndpoint | undefined;
-  for (const page of pages) {
-    const md = readFileSync(join(DOCS_CACHE, page), `utf8`);
-    const r = parseResource(md);
-    endpoint = r.endpoints.find((e) => e.slug === slug);
-    if (endpoint) break;
-  }
-  if (!endpoint) {
-    console.error(`Endpoint '${slug}' not found in ${folder}.`);
-    process.exit(1);
-  }
-
-  const filename = toCamelCase(endpoint.name);
-  const source = renderEndpoint(folder, filename, endpoint);
-  const spec = renderSpec(folder, filename, endpoint);
-
-  if (write) {
-    const filePath = join(CLIENT_SRC, folder, `${filename}.ts`);
-    const specPath = join(
-      CLIENT_SRC,
-      folder,
-      `__tests__`,
-      `${filename}.spec.ts`
-    );
-    if (existsSync(filePath)) {
-      console.error(`Refusing to overwrite ${filePath}`);
-      process.exit(1);
+function renderFieldType(t: DocFieldType, coreImports: Set<string>): string {
+  switch (t.kind) {
+    case `primitive`: {
+      const base = primitiveToValibot(t.name, coreImports);
+      return t.nullable ? `v.nullable(${base})` : base;
     }
-    mkdirSync(dirname(specPath), { recursive: true });
-    writeFileSync(filePath, source, `utf8`);
-    writeFileSync(specPath, spec, `utf8`);
-    console.log(`wrote ${filePath}`);
-    console.log(`wrote ${specPath}`);
-  } else {
-    console.log(
-      `// ── ${filename}.ts ───────────────────────────────────────────`
-    );
-    console.log(source);
-    console.log(
-      `// ── __tests__/${filename}.spec.ts ───────────────────────────`
-    );
-    console.log(spec);
+    case `ref`: {
+      // Best-effort: derive a likely schema name from refName ("user" → userSchema).
+      // The scaffolder doesn't know which folder the ref lives in — flagged
+      // as TODO for the human.
+      const refSchema = `/* TODO: ${t.refName}Schema */ v.unknown()`;
+      return t.nullable ? `v.nullable(${refSchema})` : refSchema;
+    }
+    case `array`: {
+      const inner = renderFieldType(t.element, coreImports);
+      const arr = `v.array(${inner})`;
+      return t.nullable ? `v.nullable(${arr})` : arr;
+    }
+    case `raw`: {
+      return `/* TODO: ${t.raw} */ v.unknown()`;
+    }
+    // no default
   }
+}
+function renderFieldLine(field: DocField, coreImports: Set<string>): string {
+  const comment = field.description
+    ? `    /** ${field.description.replaceAll(/\s+/g, ` `).trim()} */\n`
+    : ``;
+  const value = renderFieldType(field.type, coreImports);
+  const wrapped = field.optional ? `v.exactOptional(${value})` : value;
+  // partial() at the parent level handles optional, but only when ALL fields are optional.
+  // For mixed schemas, callers should wrap each entry individually.
+  return `${comment}    ${field.name}: ${wrapped}`;
+}
+
+// ─── helpers ──────────────────────────────────────────────────────────────
+
+function extractPathParams(path: string): Array<{ name: string }> {
+  const out: Array<{ name: string }> = [];
+  const regex = /:([a-zA-Z_]\w*)/g;
+  for (const m of path.matchAll(regex)) {
+    out.push({ name: m[1] });
+  }
+  return out;
+}
+
+function methodToFn(method: string): string {
+  switch (method.toUpperCase()) {
+    case `GET`: {
+      return `get`;
+    }
+    case `POST`: {
+      return `post`;
+    }
+    case `PUT`: {
+      return `put`;
+    }
+    case `PATCH`: {
+      return `patch`;
+    }
+    case `DELETE`: {
+      return `remove`;
+    }
+    default: {
+      return `get`;
+    }
+  }
+}
+
+function matchPreserved(word: string): string | null {
+  const upper = word.toUpperCase();
+  const direct = [...PRESERVE_CASE].find((p) => p.toUpperCase() === upper);
+  if (direct) return direct;
+  if (word.length > 1 && word.endsWith(`s`)) {
+    const stem = word.slice(0, -1).toUpperCase();
+    const stemMatch = [...PRESERVE_CASE].find((p) => p.toUpperCase() === stem);
+    if (stemMatch) return `${stemMatch}s`;
+  }
+  return null;
+}
+
+function pascalCase(text: string): string {
+  return text
+    .replaceAll(/[^a-zA-Z0-9\s]/g, ` `)
+    .trim()
+    .split(/\s+/)
+    .map((w) => {
+      const preserved = matchPreserved(w);
+      if (preserved) return preserved;
+      return w[0].toUpperCase() + w.slice(1).toLowerCase();
+    })
+    .join(``);
+}
+
+function inferReturnType(ep: DocEndpoint): string {
+  // Best-effort: scan the description for "Returns a [Foo](url)" or
+  // "Returns a list of [Foo](url)".
+  const desc = ep.description;
+  if (!desc) return `void`;
+
+  const arrayMatch = /Returns a list of(?:\s+partial)?\s+\[([^\]]+)\]/i.exec(
+    desc
+  );
+  if (arrayMatch) {
+    return `${pascalCase(arrayMatch[1])}[] /* TODO: confirm type */`;
+  }
+  const singleMatch = /Returns(?:\s+a|\s+the|\s+an)?\s+\[([^\]]+)\]/i.exec(
+    desc
+  );
+  if (singleMatch) {
+    return `${pascalCase(singleMatch[1])} /* TODO: confirm type */`;
+  }
+  if (/Returns a 204|empty response|no content/i.test(desc)) return `void`;
+  return `unknown /* TODO: infer return type */`;
+}
+
+function toCamelCase(heading: string): string {
+  const words = heading
+    .replaceAll(/[/-]/g, ` `)
+    .replaceAll(/[^a-zA-Z0-9\s]/g, ``)
+    .trim()
+    .split(/\s+/);
+  return words
+    .map((w, i) => {
+      const preserved = matchPreserved(w);
+      if (preserved) return preserved;
+      if (i === 0) return w.toLowerCase();
+      return w[0].toUpperCase() + w.slice(1).toLowerCase();
+    })
+    .join(``);
 }
 
 // ─── rendering ────────────────────────────────────────────────────────────
@@ -379,181 +490,69 @@ function renderSpec(folder: string, filename: string, ep: DocEndpoint): string {
   return lines.join(`\n`);
 }
 
-// ─── field rendering ──────────────────────────────────────────────────────
+// ─── CLI ──────────────────────────────────────────────────────────────────
 
-function renderFieldLine(field: DocField, coreImports: Set<string>): string {
-  const comment = field.description
-    ? `    /** ${field.description.replaceAll(/\s+/g, ` `).trim()} */\n`
-    : ``;
-  const value = renderFieldType(field.type, coreImports);
-  const wrapped = field.optional ? `v.exactOptional(${value})` : value;
-  // partial() at the parent level handles optional, but only when ALL fields are optional.
-  // For mixed schemas, callers should wrap each entry individually.
-  return `${comment}    ${field.name}: ${wrapped}`;
-}
+const args = process.argv.slice(2);
+const positional = args.filter((a) => !a.startsWith(`--`));
+const writeFlag = args.includes(`--write`);
 
-function renderFieldType(t: DocFieldType, coreImports: Set<string>): string {
-  switch (t.kind) {
-    case `primitive`: {
-      const base = primitiveToValibot(t.name, coreImports);
-      return t.nullable ? `v.nullable(${base})` : base;
-    }
-    case `ref`: {
-      // Best-effort: derive a likely schema name from refName ("user" → userSchema).
-      // The scaffolder doesn't know which folder the ref lives in — flagged
-      // as TODO for the human.
-      const refSchema = `/* TODO: ${t.refName}Schema */ v.unknown()`;
-      return t.nullable ? `v.nullable(${refSchema})` : refSchema;
-    }
-    case `array`: {
-      const inner = renderFieldType(t.element, coreImports);
-      const arr = `v.array(${inner})`;
-      return t.nullable ? `v.nullable(${arr})` : arr;
-    }
-    case `raw`: {
-      return `/* TODO: ${t.raw} */ v.unknown()`;
-    }
-    // no default
-  }
-}
-
-function primitiveToValibot(name: string, coreImports: Set<string>): string {
-  switch (name) {
-    case `snowflake`: {
-      coreImports.add(`snowflake`);
-      return `snowflake`;
-    }
-    case `string`: {
-      return `v.string()`;
-    }
-    case `integer`: {
-      return `v.pipe(v.number(), v.integer())`;
-    }
-    case `number`:
-    case `float`: {
-      return `v.number()`;
-    }
-    case `boolean`:
-    case `bool`: {
-      return `v.boolean()`;
-    }
-    case `iso8601 timestamp`: {
-      return `v.pipe(v.string(), v.isoTimestamp())`;
-    }
-    case `object`:
-    case `dict`: {
-      return `v.record(v.string(), v.unknown())`;
-    }
-    case `any`:
-    case `mixed`: {
-      return `v.unknown()`;
-    }
-    case `binary`:
-    case `file contents`: {
-      return `v.unknown() /* TODO: file/binary type */`;
-    }
-    case `null`: {
-      return `v.null_()`;
-    }
-    default: {
-      return `v.unknown() /* TODO: ${name} */`;
-    }
-  }
-}
-
-// ─── helpers ──────────────────────────────────────────────────────────────
-
-function extractPathParams(path: string): Array<{ name: string }> {
-  const out: Array<{ name: string }> = [];
-  const regex = /:([a-zA-Z_]\w*)/g;
-  for (const m of path.matchAll(regex)) {
-    out.push({ name: m[1] });
-  }
-  return out;
-}
-
-function methodToFn(method: string): string {
-  switch (method.toUpperCase()) {
-    case `GET`: {
-      return `get`;
-    }
-    case `POST`: {
-      return `post`;
-    }
-    case `PUT`: {
-      return `put`;
-    }
-    case `PATCH`: {
-      return `patch`;
-    }
-    case `DELETE`: {
-      return `remove`;
-    }
-    default: {
-      return `get`;
-    }
-  }
-}
-
-function inferReturnType(ep: DocEndpoint): string {
-  // Best-effort: scan the description for "Returns a [Foo](url)" or
-  // "Returns a list of [Foo](url)".
-  const desc = ep.description;
-  if (!desc) return `void`;
-
-  const arrayMatch = /Returns a list of(?:\s+partial)?\s+\[([^\]]+)\]/i.exec(
-    desc
+if (positional.length < 2) {
+  console.error(
+    `usage: node --experimental-strip-types scripts/docs/scaffold.ts <folder> <endpoint-slug> [--write]`
   );
-  if (arrayMatch) {
-    return `${pascalCase(arrayMatch[1])}[] /* TODO: confirm type */`;
-  }
-  const singleMatch = /Returns(?:\s+a|\s+the|\s+an)?\s+\[([^\]]+)\]/i.exec(
-    desc
-  );
-  if (singleMatch) {
-    return `${pascalCase(singleMatch[1])} /* TODO: confirm type */`;
-  }
-  if (/Returns a 204|empty response|no content/i.test(desc)) return `void`;
-  return `unknown /* TODO: infer return type */`;
+  process.exit(1);
 }
 
-function toCamelCase(heading: string): string {
-  const words = heading
-    .replaceAll(/[/-]/g, ` `)
-    .replaceAll(/[^a-zA-Z0-9\s]/g, ``)
-    .trim()
-    .split(/\s+/);
-  return words
-    .map((w, i) => {
-      const preserved = matchPreserved(w);
-      if (preserved) return preserved;
-      if (i === 0) return w.toLowerCase();
-      return w[0].toUpperCase() + w.slice(1).toLowerCase();
-    })
-    .join(``);
-}
+const [folderArg, slugArg] = positional;
 
-function pascalCase(text: string): string {
-  return text
-    .replaceAll(/[^a-zA-Z0-9\s]/g, ` `)
-    .trim()
-    .split(/\s+/)
-    .map((w) => {
-      const preserved = matchPreserved(w);
-      if (preserved) return preserved;
-      return w[0].toUpperCase() + w.slice(1).toLowerCase();
-    })
-    .join(``);
-}
-
-function matchPreserved(word: string): string | null {
-  const upper = word.toUpperCase();
-  const direct = [...PRESERVE_CASE].find((p) => p.toUpperCase() === upper);
-  if (direct) return direct;
-  if (word.length > 1 && word.endsWith(`s`)) {
-    const stem = word.slice(0, -1).toUpperCase();
-    const stemMatch = [...PRESERVE_CASE].find((p) => p.toUpperCase() === stem);
-    if (stemMatch) return `${stemMatch}s`;
+function main(folder: string, slug: string, write: boolean): void {
+  const pages = FOLDER_MAP[folder];
+  if (!pages) {
+    console.error(`No doc mapping for folder '${folder}'.`);
+    process.exit(1);
   }
-  return null;
+  let endpoint: DocEndpoint | undefined;
+  for (const page of pages) {
+    const md = readFileSync(join(DOCS_CACHE, page), `utf8`);
+    const r = parseResource(md);
+    endpoint = r.endpoints.find((e) => e.slug === slug);
+    if (endpoint) break;
+  }
+  if (!endpoint) {
+    console.error(`Endpoint '${slug}' not found in ${folder}.`);
+    process.exit(1);
+  }
+
+  const filename = toCamelCase(endpoint.name);
+  const source = renderEndpoint(folder, filename, endpoint);
+  const spec = renderSpec(folder, filename, endpoint);
+
+  if (write) {
+    const filePath = join(CLIENT_SRC, folder, `${filename}.ts`);
+    const specPath = join(
+      CLIENT_SRC,
+      folder,
+      `__tests__`,
+      `${filename}.spec.ts`
+    );
+    if (existsSync(filePath)) {
+      console.error(`Refusing to overwrite ${filePath}`);
+      process.exit(1);
+    }
+    mkdirSync(dirname(specPath), { recursive: true });
+    writeFileSync(filePath, source, `utf8`);
+    writeFileSync(specPath, spec, `utf8`);
+    console.log(`wrote ${filePath}`);
+    console.log(`wrote ${specPath}`);
+  } else {
+    console.log(
+      `// ── ${filename}.ts ───────────────────────────────────────────`
+    );
+    console.log(source);
+    console.log(
+      `// ── __tests__/${filename}.spec.ts ───────────────────────────`
+    );
+    console.log(spec);
+  }
 }
+main(folderArg, slugArg, writeFlag);
