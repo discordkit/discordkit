@@ -98,12 +98,12 @@ export const ImageField = <T extends FieldValues>({
           <Controller
             control={control}
             name={path(`seed`)}
-            render={({ field }) => (
+            render={({ field: { value, onChange } }) => (
               <>
                 <TextField
                   aria-label="Image seed"
-                  value={field.value}
-                  onChange={field.onChange}
+                  value={value}
+                  onChange={onChange}
                   className="flex h-full flex-1 items-center"
                 >
                   <Input
@@ -114,7 +114,7 @@ export const ImageField = <T extends FieldValues>({
                 <TooltipTrigger delay={300}>
                   <Button
                     aria-label="Shuffle image seed"
-                    onPress={() => field.onChange(randomSeed())}
+                    onPress={() => onChange(randomSeed())}
                     className="flex h-full shrink-0 items-center justify-center border-l border-edge bg-canvas px-3 text-text outline-none transition-colors hover:bg-surface-hover focus:bg-surface-hover"
                   >
                     <Shuffle size={16} />
@@ -130,11 +130,11 @@ export const ImageField = <T extends FieldValues>({
           <Controller
             control={control}
             name={path(`url`)}
-            render={({ field }) => (
+            render={({ field: { value, onChange } }) => (
               <TextField
                 aria-label="Image URL"
-                value={field.value}
-                onChange={field.onChange}
+                value={value}
+                onChange={onChange}
                 className="flex h-full flex-1 items-center"
               >
                 <Input
@@ -151,11 +151,11 @@ export const ImageField = <T extends FieldValues>({
       <Controller
         control={control}
         name={path(`text`)}
-        render={({ field }) => (
+        render={({ field: { value, onChange } }) => (
           <TextField
             aria-label="Image hover text"
-            value={field.value}
-            onChange={field.onChange}
+            value={value}
+            onChange={onChange}
           >
             <Input
               className="h-10 w-full rounded-md border border-edge bg-surface px-3 text-sm text-text outline-none placeholder:text-text-subtle focus:border-brand"

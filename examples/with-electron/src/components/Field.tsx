@@ -46,15 +46,15 @@ export const TextControl = <T extends FieldValues>({
   <Controller
     control={control}
     name={name}
-    render={({ field }) => (
+    render={({ field: { value, onChange, onBlur, ref } }) => (
       <TextField
         className={fieldStyles.wrapper}
-        value={field.value}
-        onChange={field.onChange}
-        onBlur={field.onBlur}
+        value={value}
+        onChange={onChange}
+        onBlur={onBlur}
       >
         <Label className={fieldStyles.label}>{label}</Label>
-        <Input className={fieldStyles.input} ref={field.ref} />
+        <Input className={fieldStyles.input} ref={ref} />
       </TextField>
     )}
   />
@@ -113,16 +113,16 @@ export const NumberControl = <T extends FieldValues>({
   <Controller
     control={control}
     name={name}
-    render={({ field }) => (
+    render={({ field: { value, onChange, onBlur, ref } }) => (
       <NumberField
         className={fieldStyles.wrapper}
-        value={field.value}
-        onChange={field.onChange}
-        onBlur={field.onBlur}
+        value={value}
+        onChange={onChange}
+        onBlur={onBlur}
         minValue={0}
       >
         <Label className={fieldStyles.label}>{label}</Label>
-        <Input className={fieldStyles.input} ref={field.ref} />
+        <Input className={fieldStyles.input} ref={ref} />
       </NumberField>
     )}
   />
