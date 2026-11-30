@@ -148,7 +148,7 @@ function computeEdits(filePath: string, source: string): Edit[] {
 
 function applyEdits(source: string, edits: Edit[]): string {
   // Apply from end to start so indices stay valid.
-  const sorted = [...edits].sort((a, b) => b.start - a.start);
+  const sorted = [...edits].toSorted((a, b) => b.start - a.start);
   let result = source;
   for (const e of sorted) {
     result = result.slice(0, e.start) + e.replacement + result.slice(e.end);

@@ -1254,7 +1254,7 @@ function main(): void {
     let anyMatched = false;
     // Process in reverse line order so earlier line numbers don't shift
     // when we splice later ones.
-    for (const exp of [...exports].reverse()) {
+    for (const exp of [...exports].toReversed()) {
       const docName = exp.derivedDocName;
       let matchedPage: string | undefined;
       let body: string | undefined;

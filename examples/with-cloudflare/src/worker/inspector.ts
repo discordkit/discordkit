@@ -536,7 +536,7 @@ export class GatewayInspector extends DurableObject<Env> {
       tokenFromEnv: (this.env.DISCORD_BOT_TOKEN ?? ``).trim() !== ``,
       recording: this.#recording,
       recordFilter: this.#recordFilter,
-      seenTypes: [...this.#seenTypes].sort(),
+      seenTypes: [...this.#seenTypes].toSorted(),
       application: this.#application,
       connectedAt: this.#connectedAt
     };

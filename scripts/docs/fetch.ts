@@ -188,7 +188,7 @@ async function main(): Promise<void> {
 
   await writeManifest({
     generatedAt: new Date().toISOString(),
-    entries: newEntries.sort((a, b) => a.path.localeCompare(b.path))
+    entries: newEntries.toSorted((a, b) => a.path.localeCompare(b.path))
   });
 
   console.log(

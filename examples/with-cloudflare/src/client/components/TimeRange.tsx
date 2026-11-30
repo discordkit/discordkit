@@ -215,7 +215,7 @@ export const TimeRange = ({
       if (lane.buckets[index] > lane.peak) lane.peak = lane.buckets[index];
     }
     // Busiest first, so the lanes that matter are visible before scrolling.
-    return [...byType.values()].sort((a, b) => b.count - a.count);
+    return [...byType.values()].toSorted((a, b) => b.count - a.count);
   }, [events, start, span, windowStart, windowSpan]);
 
   /**

@@ -243,7 +243,7 @@ function buildStandaloneReplacement(
   const subEdits: Array<{ s: number; e: number; r: string }> = [
     { s: labelStart - offset, e: labelEnd - offset, r: newLabel },
     { s: safeCallStart - offset, e: safeCallEnd - offset, r: newCall }
-  ].sort((a, b) => b.s - a.s);
+  ].toSorted((a, b) => b.s - a.s);
 
   let updated = original;
   for (const se of subEdits) {
@@ -407,7 +407,7 @@ function computeImportEdits(sf: ts.SourceFile, source: string): Edit[] {
 }
 
 function applyEdits(source: string, edits: Edit[]): string {
-  const sorted = [...edits].sort((a, b) => b.start - a.start);
+  const sorted = [...edits].toSorted((a, b) => b.start - a.start);
   let result = source;
   for (const e of sorted) {
     result = result.slice(0, e.start) + e.replacement + result.slice(e.end);

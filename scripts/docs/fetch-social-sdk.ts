@@ -144,7 +144,7 @@ async function discoverGuides(): Promise<
       out.push({ url, lastmod: lastmod ?? `` });
     }
   }
-  return out.sort((a, b) => a.url.localeCompare(b.url));
+  return out.toSorted((a, b) => a.url.localeCompare(b.url));
 }
 
 async function discoverApiPages(): Promise<string[]> {
@@ -157,7 +157,7 @@ async function discoverApiPages(): Promise<string[]> {
   // belong to any class — the enums especially matter (their int32 values are
   // what the FFI bindings encode).
   pages.add(`${API_BASE}/namespacediscordpp.html`);
-  return [...pages].sort();
+  return [...pages].toSorted();
 }
 
 /** Output file stem for a Doxygen page URL (class name, or `namespace`). */
@@ -616,7 +616,7 @@ async function main(): Promise<void> {
 
   await writeManifest({
     generatedAt: new Date().toISOString(),
-    entries: next.sort((a, b) => a.path.localeCompare(b.path))
+    entries: next.toSorted((a, b) => a.path.localeCompare(b.path))
   });
 
   console.log(

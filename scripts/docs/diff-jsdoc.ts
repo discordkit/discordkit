@@ -267,7 +267,7 @@ function preserveCrossRefs(oldBlock: string, newBody: string): string {
       const display = key.slice(name.length + 1);
       return { name, display, count };
     })
-    .sort((a, b) => b.display.length - a.display.length);
+    .toSorted((a, b) => b.display.length - a.display.length);
 
   // For each phrase, walk the body looking for matches OUTSIDE protected
   // regions (URLs, code spans, existing `{@link …}` blocks). The protected

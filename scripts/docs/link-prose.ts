@@ -266,7 +266,7 @@ function buildRegistry(files: string[]): Map<string, string> {
   // resolved by alphabetical Name (deterministic).
   const registry = new Map<string, string>();
   for (const [phrase, byName] of counts) {
-    const top = [...byName.entries()].sort((a, b) => {
+    const top = [...byName.entries()].toSorted((a, b) => {
       if (b[1] !== a[1]) return b[1] - a[1];
       return a[0].localeCompare(b[0]);
     })[0];
@@ -327,7 +327,7 @@ function main(): void {
   const registry = buildRegistry(allFiles);
   // Sort phrases longest-first so "guild member object" matches before
   // "guild member" / "member".
-  const phrases = [...registry.keys()].sort((a, b) => b.length - a.length);
+  const phrases = [...registry.keys()].toSorted((a, b) => b.length - a.length);
 
   const scope = folderArg ? join(CLIENT_SRC, folderArg) : CLIENT_SRC;
   const files = walkTsFiles(scope);
