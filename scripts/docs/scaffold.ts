@@ -405,7 +405,7 @@ function renderEndpoint(
   if (hasInputs || valibotImports.length > 0) {
     importLines.push(`import * as v from "valibot";`);
   }
-  const coreList = [...coreImports].sort((a, b) => {
+  const coreList = [...coreImports].toSorted((a, b) => {
     // Put runtime helpers (post/get/etc.) first, then types, then primitives.
     const av = a.startsWith(`type `) ? 2 : a === methodFn ? 0 : 1;
     const bv = b.startsWith(`type `) ? 2 : b === methodFn ? 0 : 1;
@@ -439,7 +439,11 @@ function renderEndpoint(
   return lines.join(`\n`);
 }
 
-function renderSpec(folder: string, filename: string, ep: DocEndpoint): string {
+function renderSpec(
+  _folder: string,
+  filename: string,
+  ep: DocEndpoint
+): string {
   const schemaName = `${filename}Schema`;
   const hasInputs =
     ep.jsonParams.length > 0 ||
