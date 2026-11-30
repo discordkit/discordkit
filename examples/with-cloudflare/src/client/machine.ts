@@ -188,6 +188,7 @@ export const inspectorMachine = setup({
               case `error`: {
                 return { ...context, error: message.message };
               }
+              // no default
             }
           })
         }

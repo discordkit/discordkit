@@ -709,6 +709,7 @@ export class GatewayConnection implements ConnectionLike, Disposable {
       case GatewayOpcode.REQUEST_CHANNEL_INFO: {
         break;
       }
+      // no default
     }
   };
 

@@ -165,5 +165,6 @@ const errorCopy = (
         retryLabel: `Try again`
       };
     }
+    // no default
   }
 };

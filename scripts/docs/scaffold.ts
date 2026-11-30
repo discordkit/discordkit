@@ -413,6 +413,7 @@ function renderFieldType(t: DocFieldType, coreImports: Set<string>): string {
     case `raw`: {
       return `/* TODO: ${t.raw} */ v.unknown()`;
     }
+    // no default
   }
 }
 

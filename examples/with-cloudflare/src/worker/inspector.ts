@@ -320,6 +320,7 @@ export class GatewayInspector extends DurableObject<Env> {
         this.#broadcast({ type: `status`, status: this.#status() });
         break;
       }
+      // no default
     }
   }
 
