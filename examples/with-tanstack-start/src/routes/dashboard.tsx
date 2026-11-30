@@ -1,4 +1,4 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import {
   userAvatar,
@@ -70,27 +70,13 @@ const initials = (name: string): string =>
     .join(``)
     .toUpperCase();
 
-export const Route = createFileRoute(`/dashboard`)({
-  // Typed search params: the refresh button reloads to `/dashboard?refreshed`,
-  // and reading it via the router (not window.location) renders the
-  // confirmation on the server too, surviving the reload. Only emit the key
-  // when actually present, so a plain login navigation to /dashboard doesn't
-  // get a spurious `?refreshed` (and a false "Token refreshed" message).
-  validateSearch: (search: Record<string, unknown>): { refreshed?: true } =>
-    search.refreshed === undefined ? {} : { refreshed: true },
-  // Page guard: redirect unauthenticated visitors to the public landing.
-  beforeLoad: async () => {
-    if (!hasUsableSession(await getValidSession())) {
-      throw redirect({ to: `/` });
-    }
-  },
-  loader: async () => ({ data: await loadDashboard() }),
-  component: Dashboard
-});
+// The component reads its route through getRouteApi() rather than `Route`, so
+// it can be declared before the `Route` that renders it.
+const routeApi = getRouteApi(`/dashboard`);
 
-function Dashboard(): React.ReactNode {
-  const { data } = Route.useLoaderData();
-  const { refreshed: justRefreshed } = Route.useSearch();
+const Dashboard = (): React.ReactNode => {
+  const { data } = routeApi.useLoaderData();
+  const { refreshed: justRefreshed } = routeApi.useSearch();
   if (data === null) {
     return null;
   }
@@ -168,4 +154,22 @@ function Dashboard(): React.ReactNode {
       </div>
     </div>
   );
-}
+};
+
+export const Route = createFileRoute(`/dashboard`)({
+  // Typed search params: the refresh button reloads to `/dashboard?refreshed`,
+  // and reading it via the router (not window.location) renders the
+  // confirmation on the server too, surviving the reload. Only emit the key
+  // when actually present, so a plain login navigation to /dashboard doesn't
+  // get a spurious `?refreshed` (and a false "Token refreshed" message).
+  validateSearch: (search: Record<string, unknown>): { refreshed?: true } =>
+    search.refreshed === undefined ? {} : { refreshed: true },
+  // Page guard: redirect unauthenticated visitors to the public landing.
+  beforeLoad: async () => {
+    if (!hasUsableSession(await getValidSession())) {
+      throw redirect({ to: `/` });
+    }
+  },
+  loader: async () => ({ data: await loadDashboard() }),
+  component: Dashboard
+});

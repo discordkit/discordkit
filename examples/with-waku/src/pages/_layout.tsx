@@ -5,19 +5,14 @@ import type { ReactNode } from "react";
 // Waku also injects its own charset/head management). Instead we render the
 // page chrome plus React 19 "hoistable" head elements (<title>, <meta>,
 // <style>), which React lifts into the document <head> automatically.
-export default function RootLayout({
-  children
-}: {
-  children: ReactNode;
-}): ReactNode {
-  return (
-    <>
-      <title>discordkit — Waku OAuth2 example</title>
-      <meta name="viewport" content="width=device-width, initial-scale=1" />
-      {/* React 19 hoists <style> to <head>; `href` + `precedence` make it a
+const RootLayout = ({ children }: { children: ReactNode }): ReactNode => (
+  <>
+    <title>discordkit — Waku OAuth2 example</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {/* React 19 hoists <style> to <head>; `href` + `precedence` make it a
           deduped, managed stylesheet rather than an inline tag that reorders
           on hydration. */}
-      <style href="discordkit-example" precedence="default">{`
+    <style href="discordkit-example" precedence="default">{`
         :root { color-scheme: light dark; }
         body { font-family: system-ui, sans-serif; max-width: 42rem; margin: 0 auto; padding: 4rem 1.5rem; line-height: 1.5; }
         .card { border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 0.5rem; padding: 1.25rem; }
@@ -30,15 +25,16 @@ export default function RootLayout({
         .row { display: flex; gap: 0.75rem; align-items: center; margin-top: 1.5rem; }
         .muted { opacity: 0.6; }
       `}</style>
-      <header>
-        <h1>discordkit</h1>
-        <p className="muted">
-          {`Discord OAuth2 with @discordkit/oauth + @discordkit/client (Waku)`}
-        </p>
-      </header>
-      {children}
-    </>
-  );
-}
+    <header>
+      <h1>discordkit</h1>
+      <p className="muted">
+        {`Discord OAuth2 with @discordkit/oauth + @discordkit/client (Waku)`}
+      </p>
+    </header>
+    {children}
+  </>
+);
+
+export default RootLayout;
 
 export const getConfig = () => ({ render: `dynamic` }) as const;

@@ -6,12 +6,11 @@ import {
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-function RootComponent(): ReactNode {
-  return (
-    <html lang="en">
-      <head>
-        <HeadContent />
-        <style>{`
+const RootComponent = (): ReactNode => (
+  <html lang="en">
+    <head>
+      <HeadContent />
+      <style>{`
           :root { color-scheme: light dark; }
           body { font-family: system-ui, sans-serif; max-width: 42rem; margin: 0 auto; padding: 4rem 1.5rem; line-height: 1.5; }
           .card { border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 0.5rem; padding: 1.25rem; }
@@ -24,20 +23,19 @@ function RootComponent(): ReactNode {
           .row { display: flex; gap: 0.75rem; align-items: center; margin-top: 1.5rem; }
           .muted { opacity: 0.6; }
         `}</style>
-      </head>
-      <body>
-        <header>
-          <h1>discordkit</h1>
-          <p className="muted">
-            {`Discord OAuth2 with @discordkit/oauth + @discordkit/client (TanStack Start)`}
-          </p>
-        </header>
-        <Outlet />
-        <Scripts />
-      </body>
-    </html>
-  );
-}
+    </head>
+    <body>
+      <header>
+        <h1>discordkit</h1>
+        <p className="muted">
+          {`Discord OAuth2 with @discordkit/oauth + @discordkit/client (TanStack Start)`}
+        </p>
+      </header>
+      <Outlet />
+      <Scripts />
+    </body>
+  </html>
+);
 
 /** The root route: the HTML shell every page renders inside. */
 export const Route = createRootRoute({
