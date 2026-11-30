@@ -86,9 +86,12 @@ async function fetchSitemap(): Promise<SitemapEntry[]> {
   const xml = await res.text();
   const entries: SitemapEntry[] = [];
   const urlRegex =
-    /<url>\s*<loc>([^<]+)<\/loc>\s*(?:<lastmod>([^<]+)<\/lastmod>\s*)?<\/url>/g;
+    /<url>\s*<loc>(?<url>[^<]+)<\/loc>\s*(?:<lastmod>(?<lastmod>[^<]+)<\/lastmod>\s*)?<\/url>/g;
   for (const match of xml.matchAll(urlRegex)) {
-    entries.push({ url: match[1], lastmod: match[2] ?? `` });
+    entries.push({
+      url: match.groups!.url,
+      lastmod: match.groups!.lastmod ?? ``
+    });
   }
   return entries;
 }

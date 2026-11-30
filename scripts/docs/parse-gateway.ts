@@ -187,7 +187,7 @@ function tableAfterHeading(
 /** Strip markdown links/inline-code down to their display text. */
 const plainText = (value: string): string =>
   value
-    .replaceAll(/\[([^\]]+)\]\([^)]*\)/g, `$1`)
+    .replaceAll(/\[(?<text>[^\]]+)\]\([^)]*\)/g, `$<text>`)
     .replaceAll(/\s+/g, ` `)
     .trim();
 
@@ -245,31 +245,38 @@ export function parseIntents(markdown: string): GatewayIntent[] {
   // The fence info string is arbitrary text, not just a language tag —
   // Mintlify emits ```` ```json theme={"system"} ````. Consume to end of line
   // or the trailing attributes get captured as the block's first content line.
-  const blocks = markdown.matchAll(/```[^\n]*\n([\s\S]*?)```/g);
+  const blocks = markdown.matchAll(/```[^\n]*\n(?<body>[\s\S]*?)```/g);
   const intents: GatewayIntent[] = [];
 
-  for (const [, body] of blocks) {
+  for (const { groups } of blocks) {
+    const { body } = groups!;
     // Only blocks whose first meaningful line looks like `NAME (1 << n)`.
     if (!/^\s*[A-Z_]+\s*\(1 <<\s*\d+\s*\)/m.test(body)) continue;
 
     let current: GatewayIntent | null = null;
     for (const line of body.split(/\r?\n/)) {
-      const header = /^([A-Z_]+)\s*\(1 <<\s*(\d+)\s*\)/.exec(line.trim());
+      const header = /^(?<name>[A-Z_]+)\s*\(1 <<\s*(?<shift>\d+)\s*\)/.exec(
+        line.trim()
+      );
       if (header) {
         current = {
-          name: header[1],
-          shift: Number(header[2]),
-          value: 1 << Number(header[2]),
+          name: header.groups!.name,
+          shift: Number(header.groups!.shift),
+          value: 1 << Number(header.groups!.shift),
           events: [],
           privilegedEvents: []
         };
         intents.push(current);
         continue;
       }
-      const event = /^-\s*([A-Z_]+)(\s*\*)?/.exec(line.trim());
+      const event = /^-\s*(?<name>[A-Z_]+)(?<privileged>\s*\*)?/.exec(
+        line.trim()
+      );
       if (event && current) {
-        current.events.push(event[1]);
-        if (event[2]) current.privilegedEvents.push(event[1]);
+        current.events.push(event.groups!.name);
+        if (event.groups!.privileged) {
+          current.privilegedEvents.push(event.groups!.name);
+        }
       }
     }
   }
@@ -311,9 +318,9 @@ export function parseEvents(markdown: string): GatewayEvent[] {
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    const h2 = /^##\s+(.+)$/.exec(line);
+    const h2 = /^##\s+(?<title>.+)$/.exec(line);
     if (h2) {
-      const title = h2[1].trim();
+      const title = h2.groups!.title.trim();
       direction =
         title === `Send Events`
           ? `send`
@@ -324,9 +331,9 @@ export function parseEvents(markdown: string): GatewayEvent[] {
     }
     if (direction === null) continue;
 
-    const h4 = /^####\s+(.+)$/.exec(line);
+    const h4 = /^####\s+(?<name>.+)$/.exec(line);
     if (!h4) continue;
-    const name = h4[1].trim();
+    const name = h4.groups!.name.trim();
 
     // First non-empty line after the heading that is prose (not another
     // heading, table, MDX component, or fence) is the description.

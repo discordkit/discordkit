@@ -22,8 +22,8 @@ for (const rel of targetFiles) {
   // Match: leading `* ` indent (any spaces), `**`, METHOD, `*` (single), space, backtick.
   // Replace the trailing single `*` with `**`.
   const next = source.replaceAll(
-    /^(\s+\*\s+\*\*(?:GET|POST|PUT|PATCH|DELETE))\*(\s+`)/gm,
-    `$1**$2`
+    /^(?<head>\s+\*\s+\*\*(?:GET|POST|PUT|PATCH|DELETE))\*(?<tail>\s+`)/gm,
+    `$<head>**$<tail>`
   );
   if (next !== source) {
     writeFileSync(file, next, `utf8`);

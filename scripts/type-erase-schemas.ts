@@ -74,10 +74,10 @@ function transform(source: string): TransformResult | null {
   // Optional JSDoc block immediately above `export const xxxSchema`.
 
   const interfaceRe =
-    /export interface ([A-Z]\w*) extends v\.InferOutput<\s*typeof (\w+Schema)\s*>\s*\{\}/g;
+    /export interface (?<ifaceName>[A-Z]\w*) extends v\.InferOutput<\s*typeof (?<schemaName>\w+Schema)\s*>\s*\{\}/g;
   const interfaceMatches = [...source.matchAll(interfaceRe)];
   if (interfaceMatches.length !== 1) return null;
-  const [, ifaceName, schemaName] = interfaceMatches[0];
+  const { ifaceName, schemaName } = interfaceMatches[0].groups!;
 
   // Find the schema declaration. We allow either `v.object({...})`,
   // `v.partial(v.object({...}))`, or `v.union([...])` at the top level.
@@ -168,10 +168,10 @@ function transform(source: string): TransformResult | null {
   // Add `schema` to the @discordkit/core import.
   let output = lines.join(`\n`);
   const coreImportRe =
-    /import\s*\{([^}]+)\}\s*from\s*["']@discordkit\/core["']/;
+    /import\s*\{(?<body>[^}]+)\}\s*from\s*["']@discordkit\/core["']/;
   const m = coreImportRe.exec(output);
   if (m) {
-    const importBody = m[1];
+    const importBody = m.groups!.body;
     if (!/\bschema\b/.test(importBody)) {
       const newBody = importBody.includes(`\n`)
         ? `${importBody.replace(/^\s*\n/, ``).trimEnd()},\n  schema\n`

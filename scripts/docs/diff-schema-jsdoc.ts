@@ -226,8 +226,8 @@ function derivedNamesFor(
   // Convert camelCase / PascalCase to space-separated PascalCase words.
   const display = stem
     .replace(/^[a-z]/, (c) => c.toUpperCase())
-    .replaceAll(/([a-z])([A-Z])/g, `$1 $2`)
-    .replaceAll(/([A-Z]+)([A-Z][a-z])/g, `$1 $2`)
+    .replaceAll(/(?<lower>[a-z])(?<upper>[A-Z])/g, `$<lower> $<upper>`)
+    .replaceAll(/(?<acronym>[A-Z]+)(?<word>[A-Z][a-z])/g, `$<acronym> $<word>`)
     .replaceAll(/\s+/g, ` `)
     .trim();
   return { displayName: display, docName: display };
@@ -244,13 +244,12 @@ function findSchemaExports(source: string): SchemaExport[] {
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    const objMatch = /^export\s+const\s+([a-zA-Z_$][\w$]*Schema)\s*=/.exec(
-      line
-    );
-    const enumMatch = /^export\s+enum\s+([A-Z][\w$]*)/.exec(line);
+    const objMatch =
+      /^export\s+const\s+(?<identifier>[a-zA-Z_$][\w$]*Schema)\s*=/.exec(line);
+    const enumMatch = /^export\s+enum\s+(?<identifier>[A-Z][\w$]*)/.exec(line);
     if (!objMatch && !enumMatch) continue;
 
-    const identifier = (objMatch ?? enumMatch)![1];
+    const identifier = (objMatch ?? enumMatch)!.groups!.identifier;
     const kind: SchemaExport[`kind`] = objMatch ? `object` : `enum`;
     const { displayName, docName } = derivedNamesFor(identifier, kind);
 
@@ -384,7 +383,7 @@ function nameVariants(name: string): string[] {
 }
 
 function stripSuffixes(name: string): string {
-  return name.replace(/\s+(Object|Structure|Enum)\s*$/i, ``).trim();
+  return name.replace(/\s+(?:Object|Structure|Enum)\s*$/i, ``).trim();
 }
 function findObjectByName(
   objects: PageObject[],
@@ -487,14 +486,14 @@ function extractExistingBlockDescription(
   // Preserve paragraph breaks: a line of just ` *` is a paragraph separator.
   const stripped = blockLines.map((line) => {
     // Single-line block /** … */
-    const single = /\/\*\*\s*(.*?)\s*\*\//.exec(line);
-    if (single) return single[1];
+    const single = /\/\*\*\s*(?<text>.*?)\s*\*\//.exec(line);
+    if (single) return single.groups!.text;
     // Opening /** or closing */
     if (/^\s*\/\*\*\s*$/.test(line)) return null;
     if (/^\s*\*\/\s*$/.test(line)) return null;
     // Interior ` * text` or ` *` (blank)
-    const interior = /^\s*\*\s?(.*?)\s*$/.exec(line);
-    if (interior) return interior[1];
+    const interior = /^\s*\*\s?(?<text>.*?)\s*$/.exec(line);
+    if (interior) return interior.groups!.text;
     return line.trim();
   });
   const paragraphs: string[] = [];
@@ -545,14 +544,14 @@ function extractExistingBlockDescription(
  */
 function extractCommentText(blockLines: string[]): string {
   if (blockLines.length === 1) {
-    const single = /\/\*\*\s*(.*?)\s*\*\//.exec(blockLines[0]);
-    return single ? single[1].trim() : ``;
+    const single = /\/\*\*\s*(?<text>.*?)\s*\*\//.exec(blockLines[0]);
+    return single ? single.groups!.text.trim() : ``;
   }
   const parts: string[] = [];
   for (const line of blockLines) {
-    const m = /^\s*\*?\/?\*?\*?\s?(.*?)\s*$/.exec(line);
+    const m = /^\s*\*?\/?\*?\*?\s?(?<text>.*?)\s*$/.exec(line);
     if (!m) continue;
-    let text = m[1];
+    let text = m.groups!.text;
     // Strip leading ` * `.
     text = text.replace(/^\*\s?/, ``);
     if (text === `/`) continue; // closing `*/`
@@ -578,13 +577,13 @@ function transformDocDescription(input: string): string {
   let out = input.trim();
   // Flatten internal markdown links: [text](/developers/...) → text
   out = out.replaceAll(
-    /\[([^\]]+)\]\(\/developers\/[^)]+\)/g,
+    /\[(?<text>[^\]]+)\]\(\/developers\/[^)]+\)/g,
     (_, text: string) => text
   );
   // CamelCase snake_case identifiers inside backticks.
-  out = out.replaceAll(/`([a-z][a-z0-9_]+)`/g, (m, ident: string) => {
+  out = out.replaceAll(/`(?<ident>[a-z][a-z0-9_]+)`/g, (m, ident: string) => {
     if (!ident.includes(`_`)) return m;
-    const camel = ident.replaceAll(/_([a-z0-9])/g, (_, c: string) =>
+    const camel = ident.replaceAll(/_(?<char>[a-z0-9])/g, (_, c: string) =>
       c.toUpperCase()
     );
     return `\`${camel}\``;
@@ -613,7 +612,7 @@ function decideMerge(existing: string | null, desired: string): MergeDecision {
   // If existing carries JSDoc directives, don't touch it — that prose
   // was hand-curated.
   if (
-    /@(deprecated|see|example|remarks|default|param|returns)/i.test(existing)
+    /@(?:deprecated|see|example|remarks|default|param|returns)/i.test(existing)
   ) {
     return { kind: `skip` };
   }
@@ -712,9 +711,11 @@ function refreshSchemaFieldComments(
     // or `  fieldName?: ...`. There may be inline `/** ... */` on the
     // same line preceding the field.
     const inlineMatch =
-      /^(\s*)(?:\/\*\*\s*(.*?)\s*\*\/\s*)?([a-zA-Z_$][\w$]*)\s*:/.exec(line);
+      /^(?<indent>\s*)(?:\/\*\*\s*(?<comment>.*?)\s*\*\/\s*)?(?<fieldName>[a-zA-Z_$][\w$]*)\s*:/.exec(
+        line
+      );
     if (!inlineMatch) continue;
-    const fieldName = inlineMatch[3];
+    const fieldName = inlineMatch.groups!.fieldName;
     const docField = fieldByName.get(fieldName);
     if (!docField) continue;
 
@@ -724,7 +725,7 @@ function refreshSchemaFieldComments(
     let existingLineStart = i;
     let existingLineCount = 0;
 
-    if (inlineMatch[2] === undefined) {
+    if (inlineMatch.groups!.comment === undefined) {
       // Walk backwards for a preceding `/** */` block.
       let j = i - 1;
       while (j >= 0 && lines[j].trim().length === 0) j--;
@@ -740,7 +741,7 @@ function refreshSchemaFieldComments(
       }
     } else {
       // Single-line inline block: `  /** text */ fieldName: ...`
-      existingComment = inlineMatch[2];
+      existingComment = inlineMatch.groups!.comment;
       // We won't rewrite same-line inline comments — they're idiomatic
       // and rare. If we need to update, leave a TODO for the human.
       // Skip the no-op update path; only emit when meaningfully different.
@@ -759,7 +760,7 @@ function refreshSchemaFieldComments(
     }
 
     // decision.kind === "replace" or "add"
-    const indent = inlineMatch[1];
+    const indent = inlineMatch.groups!.indent;
     const newComment = renderFieldComment(desired, indent);
     if (existingLineCount > 0) {
       updates.push({
@@ -852,9 +853,11 @@ function refreshEnumMemberComments(
     if (braceDepth === 0) break;
     if (braceDepth !== 1) continue;
 
-    const memberMatch = /^(\s*)([A-Z][\w$]*)\s*=/.exec(line);
+    const memberMatch = /^(?<indent>\s*)(?<memberName>[A-Z][\w$]*)\s*=/.exec(
+      line
+    );
     if (!memberMatch) continue;
-    const memberName = memberMatch[2];
+    const memberName = memberMatch.groups!.memberName;
     const desc =
       rowByName.get(normalizeEnumMember(memberName)) ??
       rowByName.get(memberName);
@@ -887,7 +890,7 @@ function refreshEnumMemberComments(
       );
       continue;
     }
-    const indent = memberMatch[1];
+    const indent = memberMatch.groups!.indent;
     const newComment = renderFieldComment(desired, indent);
     updates.push({
       line: existingLineCount > 0 ? existingLineStart : i,
@@ -958,9 +961,11 @@ function refreshNestedFieldComments(
     if (beforeDepth !== 1) continue; // only direct fields
 
     const inlineMatch =
-      /^(\s*)(?:\/\*\*\s*(.*?)\s*\*\/\s*)?([a-zA-Z_$][\w$]*)\s*:/.exec(line);
+      /^(?<indent>\s*)(?:\/\*\*\s*(?<comment>.*?)\s*\*\/\s*)?(?<fieldName>[a-zA-Z_$][\w$]*)\s*:/.exec(
+        line
+      );
     if (!inlineMatch) continue;
-    const fieldName = inlineMatch[3];
+    const fieldName = inlineMatch.groups!.fieldName;
     const docField = fieldByName.get(fieldName);
     if (!docField) continue;
 
@@ -968,7 +973,7 @@ function refreshNestedFieldComments(
     let existingLineStart = i;
     let existingLineCount = 0;
 
-    if (inlineMatch[2] === undefined) {
+    if (inlineMatch.groups!.comment === undefined) {
       let j = i - 1;
       while (j >= 0 && lines[j].trim().length === 0) j--;
       if (j >= 0 && lines[j].includes("*/")) {
@@ -982,7 +987,7 @@ function refreshNestedFieldComments(
         }
       }
     } else {
-      existingComment = inlineMatch[2];
+      existingComment = inlineMatch.groups!.comment;
     }
 
     const desired = transformDocDescription(docField.description);
@@ -995,7 +1000,7 @@ function refreshNestedFieldComments(
       );
       continue;
     }
-    const indent = inlineMatch[1];
+    const indent = inlineMatch.groups!.indent;
     const newComment = renderFieldComment(desired, indent);
     updates.push({
       line: existingLineCount > 0 ? existingLineStart : i,
@@ -1030,9 +1035,9 @@ function refreshEndpointParamSchemas(
   // Identify the endpoint by the top JSDoc heading title (same trick as
   // diff-jsdoc.ts). We tolerate the case where there's no JSDoc match —
   // a file without a recognizable heading is left untouched.
-  const topHeadingMatch = /\*\s+###\s+\[([^\]]+)\]/.exec(source);
+  const topHeadingMatch = /\*\s+###\s+\[(?<title>[^\]]+)\]/.exec(source);
   if (!topHeadingMatch) return source;
-  const title = topHeadingMatch[1].trim();
+  const title = topHeadingMatch.groups!.title.trim();
   const endpoint = endpoints.find((ep) => ep.name === title);
   if (!endpoint) return source;
 
@@ -1063,9 +1068,9 @@ function refreshEndpointParamSchemas(
 
     // Detect a top-level field key on this line before consuming braces.
     if (inSchemaBody && braceDepth === 1) {
-      const keyMatch = /^\s*(body|params|form)\s*:/.exec(line);
+      const keyMatch = /^\s*(?<key>body|params|form)\s*:/.exec(line);
       if (keyMatch) {
-        pendingFieldKey = keyMatch[1] as `body` | `params` | `form`;
+        pendingFieldKey = keyMatch.groups!.key as `body` | `params` | `form`;
         pendingDepth = braceDepth;
       }
     }

@@ -131,16 +131,16 @@ function extractRouteFromJsdoc(
 ): { method: string; path: string } | null {
   // Matches lines like:
   //   * **GET** `/users/@me`
-  const m = /\*\s+\*\*([A-Z]+)\*\*\s+`([^`]+)`/.exec(source);
+  const m = /\*\s+\*\*(?<method>[A-Z]+)\*\*\s+`(?<path>[^`]+)`/.exec(source);
   if (!m) return null;
-  return { method: m[1], path: m[2] };
+  return { method: m.groups!.method, path: m.groups!.path };
 }
 
 function extractTitleLink(source: string): string | null {
   // Matches lines like:
   //   * ### [Get Current User](https://...)
-  const m = /\*\s+###\s+\[([^\]]+)\]/.exec(source);
-  return m ? m[1].trim() : null;
+  const m = /\*\s+###\s+\[(?<title>[^\]]+)\]/.exec(source);
+  return m ? m.groups!.title.trim() : null;
 }
 function listRepoEndpoints(folder: string): RepoEndpoint[] {
   const folderPath = join(CLIENT_SRC, folder);

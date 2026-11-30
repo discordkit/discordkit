@@ -137,10 +137,11 @@ async function discoverGuides(): Promise<
   const xml = await fetchText(SITEMAP_URL);
   const out: Array<{ url: string; lastmod: string }> = [];
   const re =
-    /<url>\s*<loc>([^<]+)<\/loc>\s*(?:<lastmod>([^<]+)<\/lastmod>\s*)?<\/url>/g;
+    /<url>\s*<loc>(?<url>[^<]+)<\/loc>\s*(?:<lastmod>(?<lastmod>[^<]+)<\/lastmod>\s*)?<\/url>/g;
   for (const m of xml.matchAll(re)) {
-    if (m[1].includes(GUIDE_PREFIX)) {
-      out.push({ url: m[1], lastmod: m[2] ?? `` });
+    const { url, lastmod } = m.groups!;
+    if (url.includes(GUIDE_PREFIX)) {
+      out.push({ url, lastmod: lastmod ?? `` });
     }
   }
   return out.sort((a, b) => a.url.localeCompare(b.url));
@@ -149,8 +150,8 @@ async function discoverGuides(): Promise<
 async function discoverApiPages(): Promise<string[]> {
   const html = await fetchText(API_ANNOTATED);
   const pages = new Set<string>();
-  for (const m of html.matchAll(/class(discordpp_1_1\w+)\.html/g)) {
-    pages.add(`${API_BASE}/class${m[1]}.html`);
+  for (const m of html.matchAll(/class(?<name>discordpp_1_1\w+)\.html/g)) {
+    pages.add(`${API_BASE}/class${m.groups!.name}.html`);
   }
   // The namespace page holds the free functions, enums, and typedefs that don't
   // belong to any class — the enums especially matter (their int32 values are
@@ -162,7 +163,9 @@ async function discoverApiPages(): Promise<string[]> {
 /** Output file stem for a Doxygen page URL (class name, or `namespace`). */
 function pageName(url: string): string {
   if (url.includes(`namespacediscordpp`)) return `namespace`;
-  return /classdiscordpp_1_1(\w+)\.html/.exec(url)?.[1] ?? `unknown`;
+  return (
+    /classdiscordpp_1_1(?<name>\w+)\.html/.exec(url)?.groups?.name ?? `unknown`
+  );
 }
 
 /**
@@ -189,8 +192,9 @@ async function findSdk(): Promise<
       if (existsSync(header)) {
         // Version = the path segment that looks like a semver-ish build id.
         const version =
-          /discord-social-sdk[/\\]([^/\\]+)/.exec(header)?.[1] ??
-          /(\d+\.\d+\.\d+)/.exec(header)?.[1] ??
+          /discord-social-sdk[/\\](?<version>[^/\\]+)/.exec(header)?.groups
+            ?.version ??
+          /(?<version>\d+\.\d+\.\d+)/.exec(header)?.groups?.version ??
           `unknown`;
         return { version, header };
       }
@@ -210,9 +214,14 @@ function splitParams(raw: string): string[] {
 
 /** Split a C parameter into its type and name (name = last identifier). */
 function parseParam(param: string): { type: string; name: string } {
-  const m = /^(.*?)([A-Za-z_]\w*)$/.exec(param.replaceAll(`*`, `* `).trim());
+  const m = /^(?<type>.*?)(?<name>[A-Za-z_]\w*)$/.exec(
+    param.replaceAll(`*`, `* `).trim()
+  );
   if (!m) return { type: param, name: `` };
-  return { type: m[1].replaceAll(/\s+/g, ` `).trim(), name: m[2] };
+  return {
+    type: m.groups!.type.replaceAll(/\s+/g, ` `).trim(),
+    name: m.groups!.name
+  };
 }
 
 /**
@@ -226,11 +235,11 @@ async function parseCHeader(
     .replaceAll(/\/\/[^\n]*/g, ``);
   const index = new Map<string, CSignature>();
   const re =
-    /([A-Za-z_][\w:<>,\s*]*?)\s+DISCORD_API\s+(Discord_\w+)\s*\(([\s\S]*?)\)\s*;/g;
+    /(?<returnType>[A-Za-z_][\w:<>,\s*]*?)\s+DISCORD_API\s+(?<name>Discord_\w+)\s*\((?<params>[\s\S]*?)\)\s*;/g;
   for (const m of src.matchAll(re)) {
-    const returnType = m[1].replaceAll(/\s+/g, ` `).trim();
-    const name = m[2];
-    const params = splitParams(m[3]).map(parseParam);
+    const returnType = m.groups!.returnType.replaceAll(/\s+/g, ` `).trim();
+    const name = m.groups!.name;
+    const params = splitParams(m.groups!.params).map(parseParam);
     index.set(name, { name, returnType, params });
   }
   return index;

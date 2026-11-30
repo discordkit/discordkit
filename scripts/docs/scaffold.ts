@@ -198,9 +198,9 @@ function renderFieldLine(field: DocField, coreImports: Set<string>): string {
 
 function extractPathParams(path: string): Array<{ name: string }> {
   const out: Array<{ name: string }> = [];
-  const regex = /:([a-zA-Z_]\w*)/g;
+  const regex = /:(?<name>[a-zA-Z_]\w*)/g;
   for (const m of path.matchAll(regex)) {
-    out.push({ name: m[1] });
+    out.push({ name: m.groups!.name });
   }
   return out;
 }
@@ -259,17 +259,15 @@ function inferReturnType(ep: DocEndpoint): string {
   const desc = ep.description;
   if (!desc) return `void`;
 
-  const arrayMatch = /Returns a list of(?:\s+partial)?\s+\[([^\]]+)\]/i.exec(
-    desc
-  );
+  const arrayMatch =
+    /Returns a list of(?:\s+partial)?\s+\[(?<type>[^\]]+)\]/i.exec(desc);
   if (arrayMatch) {
-    return `${pascalCase(arrayMatch[1])}[] /* TODO: confirm type */`;
+    return `${pascalCase(arrayMatch.groups!.type)}[] /* TODO: confirm type */`;
   }
-  const singleMatch = /Returns(?:\s+a|\s+the|\s+an)?\s+\[([^\]]+)\]/i.exec(
-    desc
-  );
+  const singleMatch =
+    /Returns(?:\s+a|\s+the|\s+an)?\s+\[(?<type>[^\]]+)\]/i.exec(desc);
   if (singleMatch) {
-    return `${pascalCase(singleMatch[1])} /* TODO: confirm type */`;
+    return `${pascalCase(singleMatch.groups!.type)} /* TODO: confirm type */`;
   }
   if (/Returns a 204|empty response|no content/i.test(desc)) return `void`;
   return `unknown /* TODO: infer return type */`;

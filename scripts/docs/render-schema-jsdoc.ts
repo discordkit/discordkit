@@ -51,7 +51,7 @@ export interface SchemaRenderOptions {
  * `Activity Flags`.
  */
 function stripSuffixes(name: string): string {
-  return name.replace(/\s+(Object|Structure|Enum)\s*$/i, ``).trim();
+  return name.replace(/\s+(?:Object|Structure|Enum)\s*$/i, ``).trim();
 }
 
 /**
@@ -79,9 +79,8 @@ export function renderObjectJsDoc(
   if (existingDesc) {
     const normExisting = existingDesc.toLowerCase().replaceAll(/\s+/g, ` `);
     const normDocs = docsDesc.toLowerCase().replaceAll(/\s+/g, ` `);
-    const hasAdmonition = />\s*\[!(NOTE|WARNING|TIP|CAUTION|IMPORTANT)\]/i.test(
-      existingDesc
-    );
+    const hasAdmonition =
+      />\s*\[!(?:NOTE|WARNING|TIP|CAUTION|IMPORTANT)\]/i.test(existingDesc);
     if (!docsDesc) description = existingDesc;
     else if (normExisting.includes(normDocs)) description = existingDesc;
     else if (hasAdmonition) description = existingDesc;

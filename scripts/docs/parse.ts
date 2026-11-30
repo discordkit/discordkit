@@ -205,7 +205,7 @@ const ALERT_ELEMENTS = {
 export function normalizeRender(markdown: string): string {
   return markdown
     .replaceAll(
-      /^(GET|POST|PUT|PATCH|DELETE)\r?\n(\/\S.*)$/gm,
+      /^(?<method>GET|POST|PUT|PATCH|DELETE)\r?\n(?<path>\/\S.*)$/gm,
       // remark-mdx reads a bare `{channel.id}` as a JS expression, not text,
       // so the path params must be escaped the way the old render had them.
       (_match, method: string, path: string) =>
@@ -213,12 +213,12 @@ export function normalizeRender(markdown: string): string {
     )
     .replaceAll(
       // `.md` is optional: a minority of links in the render omit it.
-      /\]\(https:\/\/docs\.discord\.com(\/developers\/[^)#\s]*?)(?:\.md)?(#[^)\s]*)?\)/g,
+      /\]\(https:\/\/docs\.discord\.com(?<page>\/developers\/[^)#\s]*?)(?:\.md)?(?<hash>#[^)\s]*)?\)/g,
       (_match, page: string, hash: string | undefined) =>
         `](${page}${hash ?? ``})`
     )
     .replaceAll(
-      /^> \[!(NOTE|WARNING|CAUTION|TIP)\]\r?\n((?:>.*(?:\r?\n|$))*)/gm,
+      /^> \[!(?<alert>NOTE|WARNING|CAUTION|TIP)\]\r?\n(?<quoted>(?:>.*(?:\r?\n|$))*)/gm,
       (_match, alert: keyof typeof ALERT_ELEMENTS, quoted: string) => {
         const element = ALERT_ELEMENTS[alert];
         const body = quoted
@@ -314,7 +314,7 @@ function nodesToText(nodes: RootContent[]): string {
 }
 
 function snakeToCamel(name: string): string {
-  return name.replaceAll(/_([a-zA-Z])/g, (_, ch) => ch.toUpperCase());
+  return name.replaceAll(/_(?<ch>[a-zA-Z])/g, (_, ch) => ch.toUpperCase());
 }
 
 function normalizePath(rawPath: string): string {
@@ -327,7 +327,7 @@ function normalizePath(rawPath: string): string {
   // converted to `:instanceId` (camelCase, matching repo convention).
   return rawPath
     .replaceAll(
-      /\[\\?\{([^.}]+)\.([^}]+)\}\]\([^)]+\)/g,
+      /\[\\?\{(?<prefix>[^.}]+)\.(?<suffix>[^}]+)\}\]\([^)]+\)/g,
       (_, prefix: string, suffix: string) => {
         const cleanSuffix = suffix.replaceAll(`\\_`, `_`);
         return cleanSuffix === `id`
@@ -336,11 +336,11 @@ function normalizePath(rawPath: string): string {
       }
     )
     .replaceAll(
-      /\[\\?\{([^}]+)\}\]\([^)]+\)/g,
+      /\[\\?\{(?<raw>[^}]+)\}\]\([^)]+\)/g,
       (_, raw: string) => `:${snakeToCamel(raw.replaceAll(`\\_`, `_`))}`
     )
     .replaceAll(
-      /\\?\{([^.}]+)\.([^}]+)\}/g,
+      /\\?\{(?<prefix>[^.}]+)\.(?<suffix>[^}]+)\}/g,
       (_, prefix: string, suffix: string) => {
         const cleanSuffix = suffix.replaceAll(`\\_`, `_`);
         return cleanSuffix === `id`
@@ -349,7 +349,7 @@ function normalizePath(rawPath: string): string {
       }
     )
     .replaceAll(
-      /\\?\{([^}]+)\}/g,
+      /\\?\{(?<raw>[^}]+)\}/g,
       (_, raw: string) => `:${snakeToCamel(raw.replaceAll(`\\_`, `_`))}`
     );
 }
@@ -363,8 +363,8 @@ function slugify(heading: string): string {
 }
 
 function extractVariantLabel(headingText: string): string {
-  const m = /\(([^)]+)\)\s*$/.exec(headingText);
-  return m ? m[1].trim() : ``;
+  const m = /\((?<label>[^)]+)\)\s*$/.exec(headingText);
+  return m ? m.groups!.label.trim() : ``;
 }
 
 function stripObjectSuffix(text: string): string {
@@ -467,7 +467,7 @@ function nodeContainsRoute(node: RootContent): boolean {
  * {@link DocExample}.
  */
 const STRUCTURAL_HEADING_PATTERNS: RegExp[] = [
-  /\b(json|form|query(?:\s*string)?|url)\s*params?\b/i,
+  /\b(?:json|form|query(?:\s*string)?|url)\s*params?\b/i,
   /\bresponse\s*(?:body|structure)\b/i,
   /\bheaders?\b/i,
   /\bparameters?\b/i
@@ -723,16 +723,18 @@ function parseTypeCell(cell: RootContent | undefined): DocFieldType {
     objectSuffix = true;
   }
 
-  const arrayMatch = /^array(?:\s+of\s+(.+))?$/i.exec(text);
+  const arrayMatch = /^array(?:\s+of\s+(?<element>.+))?$/i.exec(text);
   if (arrayMatch) {
-    if (!arrayMatch[1]) {
+    if (!arrayMatch.groups!.element) {
       return {
         kind: `array`,
         element: { kind: `raw`, raw: `unknown`, nullable: false },
         nullable
       };
     }
-    let elementText = arrayMatch[1].replace(/^partial\s+/i, ``).trim();
+    let elementText = arrayMatch
+      .groups!.element.replace(/^partial\s+/i, ``)
+      .trim();
     if (/^strings?$/i.test(elementText)) elementText = `string`;
     else if (/^snowflakes?$/i.test(elementText)) elementText = `snowflake`;
     else if (/^integers?$/i.test(elementText)) elementText = `integer`;
@@ -744,12 +746,14 @@ function parseTypeCell(cell: RootContent | undefined): DocFieldType {
     return { kind: `array`, element: parseTypeCell(wrapped), nullable };
   }
 
-  const linkMatch = /^\[([^\]]+)\]\(([^)]+)\)\s*$/.exec(text);
+  const linkMatch = /^\[(?<refName>[^\]]+)\]\((?<refUrl>[^)]+)\)\s*$/.exec(
+    text
+  );
   if (linkMatch) {
     return {
       kind: `ref`,
-      refName: linkMatch[1].trim(),
-      refUrl: linkMatch[2].trim(),
+      refName: linkMatch.groups!.refName.trim(),
+      refUrl: linkMatch.groups!.refUrl.trim(),
       nullable,
       objectSuffix
     };

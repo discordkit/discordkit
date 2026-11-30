@@ -248,10 +248,10 @@ function preserveCrossRefs(oldBlock: string, newBody: string): string {
   // Capture: link-with-display `{@link Name | display}` (group1=Name, group2=display)
   //          link-bare        `{@link Name}` (group3=Name)
   const counts = new Map<string, { name: string; count: number }>();
-  const re = /\{@link\s+([^\s|}]+)(?:\s*\|\s*([^}]+))?\}/g;
+  const re = /\{@link\s+(?<name>[^\s|}]+)(?:\s*\|\s*(?<display>[^}]+))?\}/g;
   for (const m of oldBlock.matchAll(re)) {
-    const name = m[1];
-    const display = (m[2] ?? name).trim();
+    const name = m.groups!.name;
+    const display = (m.groups!.display ?? name).trim();
     const key = `${name}|${display}`;
     const entry = counts.get(key);
     if (entry) entry.count++;
@@ -305,22 +305,22 @@ function preserveCrossRefs(oldBlock: string, newBody: string): string {
  * makes the structural change visible.
  */
 function preserveUrlPlaceholders(oldBlock: string, newBody: string): string {
-  const oldLine = /\*\*[A-Z]+\*\*\s+`([^`]+)`/.exec(oldBlock);
-  const newLine = /\*\*[A-Z]+\*\*\s+`([^`]+)`/.exec(newBody);
+  const oldLine = /\*\*[A-Z]+\*\*\s+`(?<path>[^`]+)`/.exec(oldBlock);
+  const newLine = /\*\*[A-Z]+\*\*\s+`(?<path>[^`]+)`/.exec(newBody);
   if (!oldLine || !newLine) return newBody;
 
-  const oldNames = [...oldLine[1].matchAll(/:([a-zA-Z_][a-zA-Z0-9_]*)/g)].map(
-    (m) => m[1]
-  );
-  const newPath = newLine[1];
-  const newNames = [...newPath.matchAll(/:([a-zA-Z_][a-zA-Z0-9_]*)/g)].map(
-    (m) => m[1]
-  );
+  const oldNames = [
+    ...oldLine.groups!.path.matchAll(/:(?<name>[a-zA-Z_][a-zA-Z0-9_]*)/g)
+  ].map((m) => m.groups!.name);
+  const newPath = newLine.groups!.path;
+  const newNames = [
+    ...newPath.matchAll(/:(?<name>[a-zA-Z_][a-zA-Z0-9_]*)/g)
+  ].map((m) => m.groups!.name);
   if (oldNames.length !== newNames.length) return newBody;
 
   let i = 0;
   const rewrittenPath = newPath.replaceAll(
-    /:([a-zA-Z_][a-zA-Z0-9_]*)/g,
+    /:(?:[a-zA-Z_][a-zA-Z0-9_]*)/g,
     () => `:${oldNames[i++]}`
   );
   return newBody.replace(
@@ -351,7 +351,7 @@ function appendCuratedDirectives(oldBlock: string, newBody: string): string {
   const directives: string[] = [];
   let current: string[] | null = null;
   for (const line of rawLines) {
-    if (/^(@example|@deprecated|@see|@remarks)\b/.test(line)) {
+    if (/^(?:@example|@deprecated|@see|@remarks)\b/.test(line)) {
       if (current) directives.push(current.join(`\n`).trimEnd());
       current = [line];
     } else if (current) {
@@ -398,17 +398,16 @@ function matchEndpoint(
   // Messages" as its title). Refuse to refresh in that case — better to
   // skip and let a human fix the mismatch than silently replace the file
   // with content for the wrong endpoint.
-  const titleMatch = /\*\s+###\s+\[([^\]]+)\]/.exec(oldBlockText);
+  const titleMatch = /\*\s+###\s+\[(?<title>[^\]]+)\]/.exec(oldBlockText);
   if (!titleMatch) return null;
-  const title = titleMatch[1].trim();
+  const title = titleMatch.groups!.title.trim();
   const byTitle = candidates.find((ep) => ep.name === title);
   if (!byTitle) return null;
 
-  const methodPathMatch = /\*\s+\*\*([A-Z]+)\*\*\s+`([^`]+)`/.exec(
-    oldBlockText
-  );
+  const methodPathMatch =
+    /\*\s+\*\*(?<method>[A-Z]+)\*\*\s+`(?<oldPath>[^`]+)`/.exec(oldBlockText);
   if (methodPathMatch) {
-    const [, method, oldPath] = methodPathMatch;
+    const { method, oldPath } = methodPathMatch.groups!;
     if (
       byTitle.method !== method ||
       !pathsAreCompatible(oldPath, byTitle.path)

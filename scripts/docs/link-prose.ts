@@ -249,12 +249,12 @@ function linkProseInFile(
  */
 function buildRegistry(files: string[]): Map<string, string> {
   const counts = new Map<string, Map<string, number>>();
-  const re = /\{@link\s+([A-Z][\w$]*)\s*\|\s*([^}]+?)\s*\}/g;
+  const re = /\{@link\s+(?<name>[A-Z][\w$]*)\s*\|\s*(?<display>[^}]+?)\s*\}/g;
   for (const file of files) {
     const source = readFileSync(file, `utf8`);
     for (const m of source.matchAll(re)) {
-      const name = m[1];
-      const rawDisplay = m[2].trim();
+      const name = m.groups!.name;
+      const rawDisplay = m.groups!.display.trim();
       const key = normalizePhrase(rawDisplay);
       if (!key) continue;
       const byName = counts.get(key) ?? new Map<string, number>();
