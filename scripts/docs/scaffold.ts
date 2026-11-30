@@ -117,7 +117,7 @@ const PRESERVE_CASE = new Set([
 
 const args = process.argv.slice(2);
 const positional = args.filter((a) => !a.startsWith(`--`));
-const write = args.includes(`--write`);
+const writeFlag = args.includes(`--write`);
 
 if (positional.length < 2) {
   console.error(
@@ -126,8 +126,8 @@ if (positional.length < 2) {
   process.exit(1);
 }
 
-const [folder, slug] = positional;
-main(folder, slug, write);
+const [folderArg, slugArg] = positional;
+main(folderArg, slugArg, writeFlag);
 
 function main(folder: string, slug: string, write: boolean): void {
   const pages = FOLDER_MAP[folder];

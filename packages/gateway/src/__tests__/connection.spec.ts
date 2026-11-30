@@ -158,10 +158,10 @@ const ready = (sessionId = `session-abc`): string =>
     }
   });
 
-let harness: Harness | null = null;
-let connection: GatewayConnection | null = null;
-
 describe(`gateway connection`, () => {
+  let harness: Harness | null = null;
+  let connection: GatewayConnection | null = null;
+
   afterEach(() => {
     connection?.close();
     connection = null;

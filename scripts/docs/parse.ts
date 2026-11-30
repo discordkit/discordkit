@@ -355,11 +355,11 @@ export function parseResource(markdown: string): DocResource {
   }> = [];
 
   for (const entry of indexed) {
-    const { node, stack } = entry;
+    const { node, stack: entryStack } = entry;
     // Find the closest endpoint among ancestors at depths 2 or 3.
     let endpointSeed: EndpointSeed | undefined;
     for (let d = 6; d >= 2; d--) {
-      const t = stack[d];
+      const t = entryStack[d];
       if (!t) continue;
       const s = endpointByKey.get(headingKey(d, t));
       if (s) {
@@ -406,7 +406,10 @@ export function parseResource(markdown: string): DocResource {
     // already represented as `jsonParams`/`queryParams`/`formParams`.
     if (node.type === `code` && endpointSeed) {
       const codeNode = node;
-      const subHeading = closestSubHeading(stack, endpointSeed.headingDepth);
+      const subHeading = closestSubHeading(
+        entryStack,
+        endpointSeed.headingDepth
+      );
       if (!subHeading || !isStructuralHeading(subHeading)) {
         endpointSeed.examples.push({
           headingText: subHeading,
@@ -501,11 +504,11 @@ export function parseResource(markdown: string): DocResource {
   }
   const groups: TableGroup[] = [];
   for (const { entry, table } of tableCandidates) {
-    const { stack } = entry;
+    const { stack: entryStack } = entry;
     // Identify the OBJECT-level heading: deepest of H2/H3 in stack.
     let objectHeading: { depth: number; text: string } | null = null;
     for (const d of [3, 2]) {
-      const t = stack[d];
+      const t = entryStack[d];
       if (t) {
         objectHeading = { depth: d, text: t };
         break;
@@ -515,7 +518,7 @@ export function parseResource(markdown: string): DocResource {
     // The SUB-heading that wraps the table (H4–H6), if any.
     let deeperHeading: { depth: number; text: string } | null = null;
     for (let d = 6; d >= 4; d--) {
-      const t = stack[d];
+      const t = entryStack[d];
       if (t) {
         deeperHeading = { depth: d, text: t };
         break;
@@ -596,7 +599,7 @@ export function parseResource(markdown: string): DocResource {
       // table: any paragraphs/lists whose deepest heading is the object
       // heading (or a non-structural sub-heading like "Limits") and that
       // come before the structure table itself.
-      const description = extractObjectDescription(
+      const objectDescription = extractObjectDescription(
         structureGroup.headingDepth,
         structureGroup.headingText,
         structureGroup.table
@@ -605,7 +608,7 @@ export function parseResource(markdown: string): DocResource {
         name: structureGroup.headingText,
         anchor: slugify(structureGroup.headingText),
         structureAnchor: null,
-        description,
+        description: objectDescription,
         fields
       });
       // Other tables in this group → potential nested enums.

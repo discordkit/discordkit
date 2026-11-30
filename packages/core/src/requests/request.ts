@@ -81,8 +81,8 @@ export const request = async <T>(
   if (!res.ok) {
     // Not every error body is Discord's JSON (a Cloudflare page, an empty
     // body). A parse failure must not replace the error that says what failed.
-    const body: unknown = await res.json().catch(() => undefined);
-    throw new DiscordAPIError(resource, res, body);
+    const errorBody: unknown = await res.json().catch(() => undefined);
+    throw new DiscordAPIError(resource, res, errorBody);
   }
 
   // Return `void` on `204 No Content` responses
