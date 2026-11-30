@@ -13,6 +13,7 @@ export class AuthorizeError extends Error {
   readonly reason: AuthorizeErrorReason;
   constructor(reason: AuthorizeErrorReason, message: string) {
     super(message);
+    // oxlint-disable-next-line unicorn/custom-error-definition -- false positive: the name is set, as a template literal, which the rule does not read.
     this.name = `AuthorizeError`;
     this.reason = reason;
   }

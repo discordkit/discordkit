@@ -78,6 +78,7 @@ export class SidecarStartupError extends Error {
   readonly stderr: string;
   constructor(message: string, stderr: string) {
     super(stderr.trim() ? `${message}\n\n${stderr.trim()}` : message);
+    // oxlint-disable-next-line unicorn/custom-error-definition -- false positive: the name is set, as a template literal, which the rule does not read.
     this.name = `SidecarStartupError`;
     this.stderr = stderr;
   }

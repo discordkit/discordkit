@@ -666,10 +666,10 @@ function tableAsEnum(group: {
   if (!header) return null;
   if (isStructureHeader(header)) return null;
 
-  const descIdx = header.findIndex((c) => c === `description`);
-  let valueIdx = header.findIndex((c) => c === `value`);
-  if (valueIdx === -1) valueIdx = header.findIndex((c) => c === `id`);
-  let labelIdx = header.findIndex((c) => c === `name`);
+  const descIdx = header.indexOf(`description`);
+  let valueIdx = header.indexOf(`value`);
+  if (valueIdx === -1) valueIdx = header.indexOf(`id`);
+  let labelIdx = header.indexOf(`name`);
   if (labelIdx === -1) {
     labelIdx = header.findIndex(
       (c, i) => i !== valueIdx && c !== `description`
@@ -771,10 +771,10 @@ function parseFieldsTable(table: Table): DocField[] {
   const header = parseTableHeader(table);
   if (!header) return [];
   const fieldIdx = header.findIndex((c) => c === `field` || c === `name`);
-  const typeIdx = header.findIndex((c) => c === `type`);
-  const descIdx = header.findIndex((c) => c === `description`);
-  const reqIdx = header.findIndex((c) => c === `required`);
-  const defaultIdx = header.findIndex((c) => c === `default`);
+  const typeIdx = header.indexOf(`type`);
+  const descIdx = header.indexOf(`description`);
+  const reqIdx = header.indexOf(`required`);
+  const defaultIdx = header.indexOf(`default`);
   if (fieldIdx === -1 || typeIdx === -1) return [];
 
   const fields: DocField[] = [];
