@@ -39,7 +39,8 @@ const rateLimited = (retryAfter: number, scope: `user` | `global`) =>
 
 /** A promise the test resolves by hand, to mark or hold a moment. */
 const signal = (): { promise: Promise<void>; resolve: () => void } => {
-  const { promise, resolve } = Promise.withResolvers<void>();
+  const { promise, resolve }: PromiseWithResolvers<void> =
+    Promise.withResolvers();
   return { promise, resolve };
 };
 
@@ -930,8 +931,10 @@ describe(`discordSession`, () => {
       // Gate that keeps an "intruder" request's `request()` scope OPEN — i.e.
       // holds `#activeToken` set to the intruder's token — across the window in
       // which the first request's retry fires.
-      const { promise: intruderGate, resolve: releaseIntruder } =
-        Promise.withResolvers<void>();
+      const {
+        promise: intruderGate,
+        resolve: releaseIntruder
+      }: PromiseWithResolvers<void> = Promise.withResolvers();
 
       server.use(
         http.get(`https://discord.com/api/v10/users/@me`, ({ request }) => {
