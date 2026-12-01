@@ -184,6 +184,7 @@ const outputPaths = (
     return resolve(directory, `${name}${extension}`);
   });
   const seen = new Map<string, string>();
+  // oxlint-disable-next-line array-callback-return -- false positive: the callback returns nothing; the rule misreads the `throw` inside it.
   paths.forEach((path, index) => {
     const earlier = seen.get(path);
     if (earlier !== undefined) {

@@ -29,9 +29,9 @@ const index = (scene: SceneData): Map<object, string> => {
   const ids = new Map<object, string>();
   const walk = (value: unknown, path: string): void => {
     if (Array.isArray(value)) {
-      value.forEach((item: unknown, position) =>
-        walk(item, `${path}.${String(position)}`)
-      );
+      value.forEach((item: unknown, position) => {
+        walk(item, `${path}.${String(position)}`);
+      });
     } else if (isObject(value)) {
       ids.set(value, path);
       for (const [key, item] of Object.entries(value)) {

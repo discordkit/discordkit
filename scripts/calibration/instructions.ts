@@ -89,14 +89,16 @@ const heading = (platform: CapturePlatform, tier: CaptureTier): string =>
 
 /** A tier's checklists, one per platform it asks screenshots on, under level-four headings. */
 export const renderTierChecklists = (tier: CaptureTier): string[] =>
-  ([`desktop`, `ios`] as const)
-    .filter((platform) => totalScreenshots(platform, tier) > 0)
-    .flatMap((platform) => [
-      `#### ${heading(platform, tier)}`,
-      ``,
-      ...checklist(platform, tier),
-      ``
-    ]);
+  ([`desktop`, `ios`] as const).flatMap((platform) =>
+    totalScreenshots(platform, tier) > 0
+      ? [
+          `#### ${heading(platform, tier)}`,
+          ``,
+          ...checklist(platform, tier),
+          ``
+        ]
+      : []
+  );
 
 const settlesList = (tier: CaptureTier): string[] =>
   tierFixtures(tier).flatMap((fixture) => [

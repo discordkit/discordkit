@@ -191,6 +191,7 @@ export const planRequests = (
         files: []
       });
     }
+    // oxlint-disable-next-line array-callback-return -- false positive: the callback returns nothing; the rule misreads the `throw` inside it.
     fixture.messages.forEach((message, index) => {
       const first = message.before ?? message.payload;
       const files = attachmentNames(first).map((name) =>

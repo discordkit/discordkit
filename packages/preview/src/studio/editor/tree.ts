@@ -211,9 +211,9 @@ const componentNode = (
     component.type === ComponentType.ActionRow ||
     component.type === ComponentType.Section
   ) {
-    asList(component.components).forEach((child, index) =>
-      children.push(componentNode(child, [...path, `components`, index]))
-    );
+    asList(component.components).forEach((child, index) => {
+      children.push(componentNode(child, [...path, `components`, index]));
+    });
   }
   if (
     component.type === ComponentType.Section &&
@@ -231,6 +231,7 @@ const componentNode = (
     id: pathKey(path),
     path,
     kind,
+    // oxlint-disable-next-line typescript/no-unsafe-enum-assignment -- the payload is unchecked JSON; the node keeps whatever number it holds, including types the enum does not name yet.
     ...(typeof component.type === `number` ? { type: component.type } : {}),
     name:
       kind === `accessory`
@@ -288,11 +289,11 @@ export const buildTree = (scene: Scene): TreeNode[] => [
         });
       });
     }
-    asList(payload.components).forEach((component, position) =>
+    asList(payload.components).forEach((component, position) => {
       children.push(
         componentNode(component, [...path, `payload`, `components`, position])
-      )
-    );
+      );
+    });
     const author =
       message.author === undefined
         ? undefined

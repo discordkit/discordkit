@@ -118,9 +118,9 @@ export const contextUsage = (scene: Scene): ContextReport => {
       return;
     }
     if (Array.isArray(value)) {
-      value.forEach((item: unknown, index) =>
-        files(item, [...path, index], how)
-      );
+      value.forEach((item: unknown, index) => {
+        files(item, [...path, index], how);
+      });
       return;
     }
     const object = record(value);
@@ -153,14 +153,14 @@ export const contextUsage = (scene: Scene): ContextReport => {
         break;
       }
       case ComponentType.StringSelect: {
-        list(node.options).forEach((option, index) =>
+        list(node.options).forEach((option, index) => {
           partialEmoji(record(option)?.emoji, [
             ...path,
             `options`,
             index,
             `emoji`
-          ])
-        );
+          ]);
+        });
         break;
       }
       case ComponentType.UserSelect:
@@ -189,9 +189,9 @@ export const contextUsage = (scene: Scene): ContextReport => {
         break;
       }
     }
-    list(node.components).forEach((child, index) =>
-      component(child, [...path, `components`, index])
-    );
+    list(node.components).forEach((child, index) => {
+      component(child, [...path, `components`, index]);
+    });
     if (node.accessory !== undefined) {
       component(node.accessory, [...path, `accessory`]);
     }
@@ -214,17 +214,17 @@ export const contextUsage = (scene: Scene): ContextReport => {
         [...embedPath, `description`],
         `embedDescription`
       );
-      list(embed.fields).forEach((field, fieldIndex) =>
+      list(embed.fields).forEach((field, fieldIndex) => {
         text(
           record(field)?.value,
           [...embedPath, `fields`, fieldIndex, `value`],
           `embedFieldValue`
-        )
-      );
+        );
+      });
     });
-    list(payload.components).forEach((value, position) =>
-      component(value, [...at, `components`, position])
-    );
+    list(payload.components).forEach((value, position) => {
+      component(value, [...at, `components`, position]);
+    });
     files(payload, at, `image`);
   });
 

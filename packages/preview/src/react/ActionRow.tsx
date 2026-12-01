@@ -41,10 +41,12 @@ export const ActionRow = ({ component }: ActionRowProps): ReactElement => {
               return <MessageSelect key={index} select={child} />;
             }
             // A text input belongs in a modal, though the schema admits it here; a payload built without the schema can hold anything.
+            /* oxlint-disable unicorn/no-useless-switch-case -- listed so switch-exhaustiveness-check sees every type; it falls through to default on purpose. */
             case ComponentType.TextInput:
             default: {
               throw unsupportedComponent(child.type, `an Action Row`);
             }
+            /* oxlint-enable unicorn/no-useless-switch-case */
           }
           /* oxlint-enable react/no-array-index-key */
         })}

@@ -1,3 +1,5 @@
+import { ButtonStyle } from "@discordkit/client/components/types/ButtonStyle";
+import { ComponentType } from "@discordkit/client/components/types/ComponentType";
 import { get } from "react-hook-form";
 import { describe, expect, it } from "vite-plus/test";
 import { lint } from "../../lint/index.js";
@@ -14,10 +16,17 @@ const scene: Scene = {
       payload: {
         flags: 32_768,
         components: [
-          { type: 10, content: `-#Small print` },
+          { type: ComponentType.TextDisplay, content: `-#Small print` },
           {
-            type: 1,
-            components: [{ type: 2, style: 5, label: `Link`, customId: `x` }]
+            type: ComponentType.ActionRow,
+            components: [
+              {
+                type: ComponentType.Button,
+                style: ButtonStyle.Link,
+                label: `Link`,
+                customId: `x`
+              }
+            ]
           }
         ]
       }

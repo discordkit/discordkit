@@ -50,9 +50,9 @@ const countStyles = (
   counts: { snake: number; camel: number }
 ): void => {
   if (Array.isArray(value)) {
-    value.forEach((item: unknown, index) =>
-      countStyles(item, [...path, index], counts)
-    );
+    value.forEach((item: unknown, index) => {
+      countStyles(item, [...path, index], counts);
+    });
     return;
   }
   if (!isObject(value)) return;
