@@ -28,11 +28,12 @@ export const resolveClock = ({
 }: Pick<Scene, `now` | `timeZone` | `locale`>): Clock => {
   const ms = Date.parse(now);
   if (Number.isNaN(ms)) {
-    throw new Error(
+    throw new TypeError(
       `@discordkit/preview could not read the scene's \`now\` (${JSON.stringify(now)}) as a date. It is the clock that relative timestamps and the day in each message header are measured from, so it has to be an ISO 8601 date-time. Write it like "2026-11-25T16:05:00Z".`
     );
   }
   try {
+    // oxlint-disable-next-line no-new -- constructing the formatter is the check: it throws for a time zone the runtime does not know.
     new Intl.DateTimeFormat(defaultLocale, { timeZone });
   } catch (error) {
     throw new Error(
@@ -140,6 +141,25 @@ const dayNumber = (ms: number, timeZone: string): number => {
 };
 
 /**
+ * The time in an embed's footer: "Today at 4:05 PM", "Yesterday at 4:05 PM", or the date and time for anything older or newer. None of these has been seen in a capture. The words are English whatever the locale, which is only right for English locales; the time and date follow the locale.
+ */
+export const formatMessageTime = (ms: number, clock: Clock): string => {
+  const time = new Intl.DateTimeFormat(clock.locale, {
+    ...timeOptions.short,
+    timeZone: clock.timeZone
+  }).format(ms);
+  const days =
+    dayNumber(clock.now, clock.timeZone) - dayNumber(ms, clock.timeZone);
+  if (days === 0) return `Today at ${time}`;
+  if (days === 1) return `Yesterday at ${time}`;
+  const date = new Intl.DateTimeFormat(clock.locale, {
+    ...shortDate,
+    timeZone: clock.timeZone
+  }).format(ms);
+  return `${date} ${time}`;
+};
+
+/**
  * The time in a message header, as the desktop client writes it.
  *
  * - Sent on the viewer's current day: the time alone, "4:05 PM". Seen in every desktop capture of a header (spec §7b).
@@ -157,23 +177,4 @@ export const formatHeaderTime = (ms: number, clock: Clock): string => {
     timeStyle: `short`,
     timeZone: clock.timeZone
   }).format(ms);
-};
-
-/**
- * The time in an embed's footer: "Today at 4:05 PM", "Yesterday at 4:05 PM", or the date and time for anything older or newer. None of these has been seen in a capture. The words are English whatever the locale, which is only right for English locales; the time and date follow the locale.
- */
-export const formatMessageTime = (ms: number, clock: Clock): string => {
-  const time = new Intl.DateTimeFormat(clock.locale, {
-    ...timeOptions.short,
-    timeZone: clock.timeZone
-  }).format(ms);
-  const days =
-    dayNumber(clock.now, clock.timeZone) - dayNumber(ms, clock.timeZone);
-  if (days === 0) return `Today at ${time}`;
-  if (days === 1) return `Yesterday at ${time}`;
-  const date = new Intl.DateTimeFormat(clock.locale, {
-    ...shortDate,
-    timeZone: clock.timeZone
-  }).format(ms);
-  return `${date} ${time}`;
 };

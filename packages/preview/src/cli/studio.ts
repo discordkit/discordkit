@@ -110,7 +110,7 @@ export const runStudio = async (args: readonly string[]): Promise<number> => {
       `${program} studio was given both --open and --no-open. Pass one of them, or neither to open a browser only when run in a terminal.`
     );
   }
-  const port = integerOption(`port`, values.port, { min: 0, max: 65535 });
+  const port = integerOption(`port`, values.port, { min: 0, max: 65_535 });
   const named = positionals.at(0);
   const file = named === undefined ? undefined : resolvePath(named);
 

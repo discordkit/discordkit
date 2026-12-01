@@ -90,8 +90,9 @@ type View = Partial<Pick<Scene, (typeof viewFields)[number]>> & {
 const viewOf = (scene: Scene): View => {
   const view: View = {};
   for (const field of viewFields) {
-    if (scene[field] !== undefined)
+    if (scene[field] !== undefined) {
       Object.assign(view, { [field]: scene[field] });
+    }
   }
   const open = openSelectValue(scene);
   return open === noOpenSelect ? view : { ...view, openSelect: open };
@@ -203,8 +204,9 @@ const syncStatus = (
   ) {
     return { tone: `attention`, text: `Not saved: the JSON does not parse.` };
   }
-  if (state.saving !== null || doc.unsaved)
+  if (state.saving !== null || doc.unsaved) {
     return { tone: `quiet`, text: `Saving…` };
+  }
   const problem = backend.storageProblem?.();
   if (problem !== undefined) return { tone: `attention`, text: problem };
   const { last } = state;
@@ -245,6 +247,7 @@ const download = (text: string, name: string): void => {
 /** Studio itself, on whichever backend holds the document. */
 export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
   const doc = useDocument(backend);
+  const { loadFile, keepMine } = doc;
   const { edit } = doc;
   const form = useForm<Scene>({
     resolver: lintResolver,
@@ -360,8 +363,9 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
     ) {
       return { state: `undrawable` };
     }
-    if (errorCount > 0)
+    if (errorCount > 0) {
       return { state: `errors`, errors: errorCount, warnings: warningCount };
+    }
     if (warningCount > 0) return { state: `warnings`, warnings: warningCount };
     return { state: `valid` };
   }, [current, drawProblem, findings]);
@@ -400,24 +404,24 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
 
   const paneProblem = doc.paneError !== undefined && !fileIsEmpty;
   const sceneFile = shape?.kind === `scene`;
-  const disabledReason = !sceneFile
-    ? undefined
-    : doc.state.conflict
+  const disabledReason = sceneFile
+    ? doc.state.conflict
       ? `Settle the conflict first: these settings are written to the file.`
       : paneProblem
         ? `Fix the JSON first: these settings are written to the file, which would replace the text that does not parse.`
-        : undefined;
+        : undefined
+    : undefined;
 
   // Why the structured editor cannot write now. Each case would otherwise overwrite something the person has not chosen to lose.
-  const editDisabledReason = !loaded
-    ? `Loading the file…`
-    : doc.state.conflict
+  const editDisabledReason = loaded
+    ? doc.state.conflict
       ? `The file changed on disk while you had unsaved edits. The forms show the file's version and are paused until you choose a version in the banner above.`
       : paneProblem
         ? `The JSON pane holds text that does not parse. Fix it there first: an edit here would replace it.`
         : current?.scene === undefined
           ? `The file is not a scene, a message or components Studio can read. Fix it in the JSON pane.`
-          : undefined;
+          : undefined
+    : `Loading the file…`;
 
   // The latest pane text, shape and editability, for the writer, which runs from event handlers after the render that set them.
   const latest = useRef({
@@ -457,28 +461,34 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
     (change: ViewChange): void => {
       const before = viewOf(form.getValues());
       switch (change.field) {
-        case `theme`:
+        case `theme`: {
           form.setValue(`theme`, change.value);
           break;
-        case `viewports`:
+        }
+        case `viewports`: {
           form.setValue(`viewports`, change.value);
           // The viewports say which views to draw, so a width beside them would be unused (lint says so); it is replaced by them.
           form.setValue(`width`, undefined);
           break;
-        case `revealSpoilers`:
+        }
+        case `revealSpoilers`: {
           form.setValue(`revealSpoilers`, change.value);
           break;
-        case `openSelect`:
+        }
+        case `openSelect`: {
           form.setValue(
             `messages`,
             withOpenSelect(form.getValues(), change.value)
           );
           break;
+        }
         case `locale`:
         case `timeZone`:
-        case `now`:
+        case `now`: {
           form.setValue(change.field, change.value);
           break;
+        }
+        // no default
       }
       const label = viewLabels[change.field];
       // A bare payload has no place for these, so nothing changes in its text and nothing is written; the history keeps them instead, so undo covers them too.
@@ -640,11 +650,11 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
   const setContext = useCallback(
     (
       change: (context: SceneContext | undefined) => SceneContext | undefined,
-      step: StepInfo = { label: `Edit the surroundings` }
+      step?: StepInfo
     ): void => {
       if (latest.current.blocked) return;
       form.setValue(`context`, change(prune(form.getValues()).context));
-      write(step);
+      write(step ?? { label: `Edit the surroundings` });
     },
     [form, write]
   );
@@ -828,22 +838,23 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
     ? `Settle the conflict first: the export draws the file as it is saved.`
     : doc.unsaved || doc.state.saving !== null
       ? `Waiting for the file to be saved: the export draws it as it is on disk.`
-      : !hasScene
-        ? `There is nothing to draw yet.`
-        : undefined;
+      : hasScene
+        ? undefined
+        : `There is nothing to draw yet.`;
   const exportRequest = useMemo((): RenderRequest | undefined => {
     if (diskVersion === undefined || exportWaitingFor !== undefined) {
       return undefined;
     }
-    const sceneFile = shape?.kind === `scene`;
+    const exportsScene = shape?.kind === `scene`;
     const viewports =
-      sceneFile && (scene.viewports !== undefined || scene.width !== undefined)
+      exportsScene &&
+      (scene.viewports !== undefined || scene.width !== undefined)
         ? undefined
         : sceneViewports(scene, defaultViewports);
     return {
       baseVersion: diskVersion,
       ...(viewports === undefined ? {} : { viewports }),
-      ...(sceneFile
+      ...(exportsScene
         ? {}
         : Object.fromEntries(
             ([`theme`, `now`, `timeZone`, `locale`] as const).flatMap((field) =>
@@ -943,8 +954,8 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
             <div className={styles.banner}>
               <ConflictBanner
                 fileName={doc.file?.name ?? `The file`}
-                onLoadFile={doc.loadFile}
-                onKeepMine={doc.keepMine}
+                onLoadFile={loadFile}
+                onKeepMine={keepMine}
                 canKeepMine={doc.paneError === undefined}
               />
             </div>

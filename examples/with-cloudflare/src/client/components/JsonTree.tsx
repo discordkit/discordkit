@@ -115,9 +115,9 @@ const ago = (at: Date): string => {
       ? [abs, `s`]
       : abs < 3600
         ? [Math.round(abs / 60), `m`]
-        : abs < 86400
+        : abs < 86_400
           ? [Math.round(abs / 3600), `h`]
-          : [Math.round(abs / 86400), `d`];
+          : [Math.round(abs / 86_400), `d`];
   return future ? `in ${value}${unit}` : `${value}${unit} ago`;
 };
 
@@ -329,6 +329,7 @@ const Row = ({ node }: { node: Node }): React.JSX.Element => {
       </TreeItemContent>
 
       {branch ? (
+        // oxlint-disable-next-line no-use-before-define -- Row and renderNode are mutually recursive (a branch renders its children as Rows).
         <Collection items={node.children}>{renderNode}</Collection>
       ) : null}
     </TreeItem>

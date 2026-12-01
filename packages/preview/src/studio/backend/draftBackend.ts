@@ -6,11 +6,11 @@ export const draftKey = `@discordkit/preview:studio:draft`;
 /** What a new draft starts as: a small Components V2 card, so the preview shows something worth changing. */
 export const starterDraft = `${JSON.stringify(
   {
-    flags: 32768,
+    flags: 32_768,
     components: [
       {
         type: 17,
-        accent_color: 5793266,
+        accent_color: 5_793_266,
         components: [
           {
             type: 10,
@@ -43,10 +43,10 @@ export const starterDraft = `${JSON.stringify(
 
 /** A content version for a draft, as the bridge uses a hash of the file: the same text is always the same version. FNV-1a is enough here, since nothing else writes the draft. */
 const versionOf = (text: string): string => {
-  let hash = 0x811c9dc5;
+  let hash = 0x81_1c_9d_c5;
   for (let index = 0; index < text.length; index++) {
     hash ^= text.charCodeAt(index);
-    hash = Math.imul(hash, 0x01000193);
+    hash = Math.imul(hash, 0x01_00_01_93);
   }
   return (hash >>> 0).toString(16).padStart(8, `0`);
 };

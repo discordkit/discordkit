@@ -26,14 +26,13 @@
  */
 
 import { readFileSync, existsSync } from "node:fs";
-import { resolve, dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve, join } from "node:path";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 import remarkMdx from "remark-mdx";
 import { toString as mdToString } from "mdast-util-to-string";
-import type { Root, RootContent, Table, PhrasingContent } from "mdast";
+import type { RootContent, Table, PhrasingContent } from "mdast";
 
 // MDX AST node interfaces.
 interface MdxJsxElement {
@@ -205,21 +204,21 @@ const ALERT_ELEMENTS = {
  */
 export function normalizeRender(markdown: string): string {
   return markdown
-    .replace(
-      /^(GET|POST|PUT|PATCH|DELETE)\r?\n(\/\S.*)$/gm,
+    .replaceAll(
+      /^(?<method>GET|POST|PUT|PATCH|DELETE)\r?\n(?<path>\/\S.*)$/gm,
       // remark-mdx reads a bare `{channel.id}` as a JS expression, not text,
       // so the path params must be escaped the way the old render had them.
       (_match, method: string, path: string) =>
-        `<Route method="${method}">${path.replace(/(?<!\\)\{/g, `\\{`)}</Route>`
+        `<Route method="${method}">${path.replaceAll(/(?<!\\)\{/g, `\\{`)}</Route>`
     )
-    .replace(
+    .replaceAll(
       // `.md` is optional: a minority of links in the render omit it.
-      /\]\(https:\/\/docs\.discord\.com(\/developers\/[^)#\s]*?)(?:\.md)?(#[^)\s]*)?\)/g,
+      /\]\(https:\/\/docs\.discord\.com(?<page>\/developers\/[^)#\s]*?)(?:\.md)?(?<hash>#[^)\s]*)?\)/g,
       (_match, page: string, hash: string | undefined) =>
         `](${page}${hash ?? ``})`
     )
-    .replace(
-      /^> \[!(NOTE|WARNING|CAUTION|TIP)\]\r?\n((?:>.*(?:\r?\n|$))*)/gm,
+    .replaceAll(
+      /^> \[!(?<alert>NOTE|WARNING|CAUTION|TIP)\]\r?\n(?<quoted>(?:>.*(?:\r?\n|$))*)/gm,
       (_match, alert: keyof typeof ALERT_ELEMENTS, quoted: string) => {
         const element = ALERT_ELEMENTS[alert];
         const body = quoted
@@ -231,6 +230,600 @@ export function normalizeRender(markdown: string): string {
       }
     );
 }
+
+// ─── misc helpers ──────────────────────────────────────────────────────────
+
+/**
+ * Like {@link phrasingToMarkdown}, but tailored for JSDoc prose:
+ * Discord-internal links (`/developers/...`) are flattened to their display
+ * text. External links are preserved as full markdown so the JSDoc can show
+ * a clickable URL.
+ */
+function phrasingForJsDoc(node: PhrasingContent): string {
+  if (node.type === `link`) {
+    const display = node.children.map(phrasingForJsDoc).join(``);
+    if (node.url.startsWith(`/developers/`)) return display;
+    return `[${display}](${node.url})`;
+  }
+  if (node.type === `text`) return node.value;
+  if (node.type === `inlineCode`) return `\`${node.value}\``;
+  if (node.type === `strong`) {
+    return `**${node.children.map(phrasingForJsDoc).join(``)}**`;
+  }
+  if (node.type === `emphasis`) {
+    return `*${node.children.map(phrasingForJsDoc).join(``)}*`;
+  }
+  if (node.type === `html`) return node.value;
+  if (node.type === `break`) return `\n`;
+  const maybeChildren = (node as { children?: PhrasingContent[] }).children;
+  if (maybeChildren) return maybeChildren.map(phrasingForJsDoc).join(``);
+  return mdToString(node);
+}
+
+/**
+ * Markdown-preserving stringifier for top-level nodes (paragraphs, lists,
+ * etc.). Unlike `mdToString` from `mdast-util-to-string` — which strips all
+ * markdown to plain text — this keeps `` `code` ``, `**bold**`, `*italics*`,
+ * and *external* `[text](url)` links intact. Discord-internal cross-doc
+ * links (e.g. `/developers/resources/channel#channel-object`) are flattened
+ * to their display text so a downstream pass can re-link them as
+ * `{@link Name | display}` references against the local type registry.
+ *
+ * Other block types fall back to plain text.
+ */
+function nodeToMarkdown(node: RootContent): string {
+  // mdast's RootContent union has ~25 members; see the matching
+  // suppression on `phrasingToMarkdown` above for the same rationale.
+  // oxlint-disable-next-line typescript/switch-exhaustiveness-check
+  switch (node.type) {
+    case `paragraph`: {
+      // Collapse soft line breaks (hard-wrapped MDX source) to single spaces
+      // so each paragraph renders as one logical line. Hard breaks (markdown
+      // `\` + newline) are emitted as `\n` by `phrasingForJsDoc` for the
+      // `break` node, but those are rare in Discord's docs.
+      return node.children
+        .map(phrasingForJsDoc)
+        .join(``)
+        .replaceAll(/[ \t]*\n[ \t]*/g, ` `);
+    }
+    case `list`: {
+      const marker = node.ordered ? `1.` : `-`;
+      return node.children
+        .map((item) => {
+          const text = (item.children as RootContent[])
+            .map((c) => nodeToMarkdown(c))
+            .join(`\n\n`);
+          return `${marker} ${text}`;
+        })
+        .join(`\n`);
+    }
+    default: {
+      return mdToString(node);
+    }
+  }
+}
+function nodesToText(nodes: RootContent[]): string {
+  return nodes
+    .filter(
+      (n) =>
+        n.type !== `html` || !(n as { value: string }).value.startsWith(`<!--`)
+    )
+    .map((n) => nodeToMarkdown(n))
+    .join(`\n\n`)
+    .replaceAll(/\n{3,}/g, `\n\n`);
+}
+
+function snakeToCamel(name: string): string {
+  return name.replaceAll(/_(?<ch>[a-zA-Z])/g, (_, ch) => ch.toUpperCase());
+}
+
+function normalizePath(rawPath: string): string {
+  // Discord placeholders look like `[\{webhook.id}](url)` or `[\{user.id}](url)`.
+  // The repo convention uses the SUFFIX as the param name (so `webhook.token`
+  // becomes `:token`, `user.id` becomes `:user`), with a fallback to the
+  // PREFIX when only a single placeholder uses that prefix.
+  //
+  // Standalone placeholders like `{instance_id}` (no dot prefix) get
+  // converted to `:instanceId` (camelCase, matching repo convention).
+  return rawPath
+    .replaceAll(
+      /\[\\?\{(?<prefix>[^.}]+)\.(?<suffix>[^}]+)\}\]\([^)]+\)/g,
+      (_, prefix: string, suffix: string) => {
+        const cleanSuffix = suffix.replaceAll(`\\_`, `_`);
+        return cleanSuffix === `id`
+          ? `:${prefix}`
+          : `:${snakeToCamel(cleanSuffix)}`;
+      }
+    )
+    .replaceAll(
+      /\[\\?\{(?<raw>[^}]+)\}\]\([^)]+\)/g,
+      (_, raw: string) => `:${snakeToCamel(raw.replaceAll(`\\_`, `_`))}`
+    )
+    .replaceAll(
+      /\\?\{(?<prefix>[^.}]+)\.(?<suffix>[^}]+)\}/g,
+      (_, prefix: string, suffix: string) => {
+        const cleanSuffix = suffix.replaceAll(`\\_`, `_`);
+        return cleanSuffix === `id`
+          ? `:${prefix}`
+          : `:${snakeToCamel(cleanSuffix)}`;
+      }
+    )
+    .replaceAll(
+      /\\?\{(?<raw>[^}]+)\}/g,
+      (_, raw: string) => `:${snakeToCamel(raw.replaceAll(`\\_`, `_`))}`
+    );
+}
+
+function slugify(heading: string): string {
+  return heading
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9\s-]/g, ``)
+    .trim()
+    .replaceAll(/\s+/g, `-`);
+}
+
+function extractVariantLabel(headingText: string): string {
+  const m = /\((?<label>[^)]+)\)\s*$/.exec(headingText);
+  return m ? m.groups!.label.trim() : ``;
+}
+
+function stripObjectSuffix(text: string): string {
+  return text
+    .replace(/\s+Object$/i, ``)
+    .replace(/\s+Structure$/i, ``)
+    .trim();
+}
+
+// ─── helpers ───────────────────────────────────────────────────────────────
+
+function extractHeader(children: RootContent[]): {
+  title: string;
+  description: string;
+  bodyStart: number;
+} {
+  let title = ``;
+  let description = ``;
+  let i = 0;
+  for (; i < children.length; i++) {
+    const node = children[i];
+    if (node.type === `heading` && node.depth === 1) {
+      title = mdToString(node).trim();
+      i++;
+      break;
+    }
+  }
+  for (; i < children.length; i++) {
+    const node = children[i];
+    if (node.type === `heading`) break;
+    if (node.type === `blockquote`) {
+      const text = mdToString(node).trim();
+      // Skip the "Documentation Index" header bot every Discord page has.
+      if (text.startsWith(`## Documentation Index`)) continue;
+      description = text;
+      i++;
+      break;
+    }
+  }
+  return { title, description, bodyStart: i };
+}
+
+function nodeAsAdmonition(node: RootContent): AdmonitionBlock | null {
+  if (node.type !== `mdxJsxFlowElement` && node.type !== `mdxJsxTextElement`) {
+    return null;
+  }
+  const el = node as unknown as MdxJsxElement;
+  if (!el.name) return null;
+  if (!ADMONITION_NAMES.has(el.name as AdmonitionBlock[`kind`])) return null;
+  // Preserve markdown inside the admonition (backticks, bold, etc.) using
+  // the same JSDoc-aware stringifier we use for description paragraphs.
+  // Collapse all whitespace (including newlines from hard-wrapped source MDX)
+  // to single spaces so the admonition body renders as one logical line.
+  const content = el.children
+    .map((c) => nodeToMarkdown(c))
+    .join(` `)
+    .replaceAll(/\s+/g, ` `)
+    .trim();
+  return { kind: el.name as AdmonitionBlock[`kind`], content };
+}
+
+function isMdxElement(
+  node: RootContent,
+  name: string
+): node is RootContent & MdxJsxElement {
+  return (
+    (node.type === `mdxJsxFlowElement` || node.type === `mdxJsxTextElement`) &&
+    (node as unknown as MdxJsxElement).name === name
+  );
+}
+
+function findRouteMdx(node: RootContent): MdxJsxElement | null {
+  if (isMdxElement(node, `Route`)) return node;
+  if (node.type === `paragraph`) {
+    for (const c of node.children) {
+      // Inside a paragraph, only inline MDX elements (mdxJsxTextElement) appear.
+      // Flow-level mdxJsxFlowElement can't nest under phrasing content.
+      if (c.type === `mdxJsxTextElement`) {
+        const cAny = c as unknown as MdxJsxElement;
+        if (cAny.name === `Route`) return cAny;
+      }
+    }
+  }
+  return null;
+}
+
+function nodeContainsRoute(node: RootContent): boolean {
+  return findRouteMdx(node) !== null;
+}
+
+/**
+ * Headings that introduce structured content already captured elsewhere on
+ * the endpoint (parameter tables, response shape). Code blocks sitting
+ * under these are skipped to avoid duplicating data we already encode as
+ * `jsonParams`/`queryParams`/`formParams`.
+ *
+ * Match is case-insensitive and tolerant to minor wording shifts ("JSON
+ * Params" vs. "JSON/Form Params"). Anything else — `Example Response`,
+ * `Example Partial Guild`, etc. — falls through and is captured as a
+ * {@link DocExample}.
+ */
+const STRUCTURAL_HEADING_PATTERNS: RegExp[] = [
+  /\b(?:json|form|query(?:\s*string)?|url)\s*params?\b/i,
+  /\bresponse\s*(?:body|structure)\b/i,
+  /\bheaders?\b/i,
+  /\bparameters?\b/i
+];
+
+function isStructuralHeading(heading: string): boolean {
+  return STRUCTURAL_HEADING_PATTERNS.some((re) => re.test(heading));
+}
+
+/**
+ * Given the heading stack for a node and the depth of the owning endpoint,
+ * return the text of the deepest sub-heading strictly *below* the endpoint
+ * (or `null` if the node sits directly under the endpoint heading).
+ */
+function closestSubHeading(
+  stack: Array<string | null>,
+  endpointDepth: number
+): string | null {
+  for (let d = 6; d > endpointDepth; d--) {
+    const t = stack[d];
+    if (t) return t;
+  }
+  return null;
+}
+
+/**
+ * Build a synthetic mdast `paragraph` node containing a single `strong`
+ * child holding the supplied text. Used to inject sub-section titles
+ * (e.g. "Caveats", "Limitations") into the description stream so they
+ * render as `**Caveats**` when the description is stringified.
+ */
+function synthBoldParagraph(text: string): RootContent {
+  return {
+    type: `paragraph`,
+    children: [
+      {
+        type: `strong`,
+        children: [{ type: `text`, value: text }]
+      }
+    ]
+  } as unknown as RootContent;
+}
+
+function getMdxAttribute(el: MdxJsxElement, attrName: string): string | null {
+  for (const attr of el.attributes) {
+    if (attr.type !== `mdxJsxAttribute`) continue;
+    if (attr.name !== attrName) continue;
+    if (typeof attr.value === `string`) return attr.value;
+    if (attr.value && typeof attr.value === `object` && `value` in attr.value) {
+      return attr.value.value;
+    }
+  }
+  return null;
+}
+
+function mdxElementText(el: MdxJsxElement): string {
+  return el.children.map((c) => mdToString(c)).join(``);
+}
+
+// ─── table classification ──────────────────────────────────────────────────
+
+interface IndexedNodeView {
+  stack: Array<string | null>;
+  deepestHeading: { depth: number; text: string } | null;
+}
+
+function classifyTable(
+  header: string[] | null,
+  entry: IndexedNodeView
+): {
+  kind: `param`;
+  paramKind: `json` | `query` | `form`;
+  variant: string;
+  headingText: string;
+} | null {
+  if (!header) return null;
+  // Param tables sit under a heading whose title starts with "JSON Params", "Query String Params", or "Form Params" (or JSON/Form Params).
+  // The heading is most often H6 but Discord also uses H3 in some places.
+  for (let d = 6; d >= 3; d--) {
+    const t = entry.stack[d];
+    if (!t) continue;
+    const baseTitle = t.replace(/\s*\([^)]*\)\s*$/, ``).trim();
+    if (/^JSON Params$/i.test(baseTitle)) {
+      return {
+        kind: `param`,
+        paramKind: `json`,
+        variant: extractVariantLabel(t),
+        headingText: t
+      };
+    }
+    if (/^Query String Params$/i.test(baseTitle)) {
+      return {
+        kind: `param`,
+        paramKind: `query`,
+        variant: extractVariantLabel(t),
+        headingText: t
+      };
+    }
+    if (/^Form Params$|^JSON\/Form Params$/i.test(baseTitle)) {
+      return {
+        kind: `param`,
+        paramKind: `form`,
+        variant: extractVariantLabel(t),
+        headingText: t
+      };
+    }
+    // Only check the deepest heading that's set — anything above is irrelevant.
+    break;
+  }
+  return null;
+}
+
+function isStructureHeader(header: string[]): boolean {
+  // First column is Field or Name, second is Type.
+  return (
+    (header[0] === `field` || header[0] === `name`) && header[1] === `type`
+  );
+}
+
+function parseTableHeader(table: Table): string[] | null {
+  const headerRow = table.children[0];
+  if (!headerRow || headerRow.type !== `tableRow`) return null;
+  return headerRow.children.map((cell) =>
+    mdToString(cell).trim().toLowerCase()
+  );
+}
+
+function phrasingToMarkdown(node: PhrasingContent): string {
+  // mdast's PhrasingContent union has ~25 members; we only handle the ones
+  // Discord's docs actually emit. The `default` branch falls back to mdast's
+  // own to-string for anything unexpected, so missing cases degrade
+  // gracefully rather than crash.
+  // oxlint-disable-next-line typescript/switch-exhaustiveness-check
+  switch (node.type) {
+    case `text`: {
+      return node.value;
+    }
+    case `inlineCode`: {
+      return `\`${node.value}\``;
+    }
+    case `strong`: {
+      return `**${node.children.map(phrasingToMarkdown).join(``)}**`;
+    }
+    case `emphasis`: {
+      return `*${node.children.map(phrasingToMarkdown).join(``)}*`;
+    }
+    case `link`: {
+      return `[${node.children.map(phrasingToMarkdown).join(``)}](${node.url})`;
+    }
+    case `html`: {
+      return node.value;
+    }
+    case `break`: {
+      return `\n`;
+    }
+    default: {
+      const maybeChildren = (node as { children?: PhrasingContent[] }).children;
+      if (maybeChildren) return maybeChildren.map(phrasingToMarkdown).join(``);
+      return mdToString(node);
+    }
+  }
+}
+
+function cellToMarkdown(cell: RootContent | PhrasingContent): string {
+  if (cell.type === `tableCell`) {
+    return cell.children.map(phrasingToMarkdown).join(``);
+  }
+  return mdToString(cell);
+}
+
+function parseTableRowsAsRecord(
+  table: Table,
+  header: string[]
+): Array<Record<string, string>> {
+  const rows: Array<Record<string, string>> = [];
+  for (let i = 1; i < table.children.length; i++) {
+    const row = table.children[i];
+    if (row.type !== `tableRow`) continue;
+    const record: Record<string, string> = {};
+    for (let c = 0; c < header.length; c++) {
+      const cell = row.children[c];
+      record[header[c]] = cell ? cellToMarkdown(cell) : ``;
+    }
+    rows.push(record);
+  }
+  return rows;
+}
+
+function tableAsEnum(group: {
+  headingText: string;
+  deeperHeading: { depth: number; text: string } | null;
+  table: Table;
+}): DocEnum | null {
+  const table = group.table;
+  const header = parseTableHeader(table);
+  if (!header) return null;
+  if (isStructureHeader(header)) return null;
+
+  const descIdx = header.indexOf(`description`);
+  let valueIdx = header.indexOf(`value`);
+  if (valueIdx === -1) valueIdx = header.indexOf(`id`);
+  let labelIdx = header.indexOf(`name`);
+  if (labelIdx === -1) {
+    labelIdx = header.findIndex(
+      (c, i) => i !== valueIdx && c !== `description`
+    );
+  }
+  if (valueIdx === -1) {
+    if (header.length < 2) return null;
+    valueIdx = header.findIndex(
+      (c, i) => i !== labelIdx && c !== `description`
+    );
+  }
+  if (valueIdx === -1 || labelIdx === -1) return null;
+
+  const rows = parseTableRowsAsRecord(table, header).map((row) => ({
+    value: row[header[valueIdx]] ?? ``,
+    name: row[header[labelIdx]] ?? ``,
+    description: descIdx >= 0 ? (row[header[descIdx]] ?? null) : null
+  }));
+  if (rows.length === 0) return null;
+
+  // Enum name: if there's a deeper-heading (level 4-6), use it. Otherwise use the object-level heading.
+  const name = group.deeperHeading
+    ? group.deeperHeading.text
+    : stripObjectSuffix(group.headingText);
+  // Discord nests enum tables inside their parent object's section.
+  // The anchor convention is `<parent slug>-<enum slug>` for nested enums
+  // and just `<slug>` for top-level enums. Mirror that.
+  const anchor = group.deeperHeading
+    ? `${slugify(group.headingText)}-${slugify(group.deeperHeading.text)}`
+    : slugify(name);
+  return { name, anchor, rows };
+}
+
+function parseTypeCell(cell: RootContent | undefined): DocFieldType {
+  if (!cell) return { kind: `raw`, raw: ``, nullable: false };
+  let text =
+    cell.type === `tableCell`
+      ? cell.children.map(phrasingToMarkdown).join(``).trim()
+      : mdToString(cell).trim();
+
+  let nullable = false;
+  if (text.startsWith(`?`)) {
+    nullable = true;
+    text = text.slice(1).trim();
+  }
+
+  let objectSuffix = false;
+  const objectMatch = /\s+objects?\s*$/i.exec(text);
+  if (objectMatch) {
+    text = text.slice(0, objectMatch.index).trim();
+    objectSuffix = true;
+  }
+
+  const arrayMatch = /^array(?:\s+of\s+(?<element>.+))?$/i.exec(text);
+  if (arrayMatch) {
+    if (!arrayMatch.groups!.element) {
+      return {
+        kind: `array`,
+        element: { kind: `raw`, raw: `unknown`, nullable: false },
+        nullable
+      };
+    }
+    let elementText = arrayMatch
+      .groups!.element.replace(/^partial\s+/i, ``)
+      .trim();
+    if (/^strings?$/i.test(elementText)) elementText = `string`;
+    else if (/^snowflakes?$/i.test(elementText)) elementText = `snowflake`;
+    else if (/^integers?$/i.test(elementText)) elementText = `integer`;
+    const fakeCell: PhrasingContent = { type: `text`, value: elementText };
+    const wrapped: RootContent = {
+      type: `tableCell`,
+      children: [fakeCell]
+    };
+    return { kind: `array`, element: parseTypeCell(wrapped), nullable };
+  }
+
+  const linkMatch = /^\[(?<refName>[^\]]+)\]\((?<refUrl>[^)]+)\)\s*$/.exec(
+    text
+  );
+  if (linkMatch) {
+    return {
+      kind: `ref`,
+      refName: linkMatch.groups!.refName.trim(),
+      refUrl: linkMatch.groups!.refUrl.trim(),
+      nullable,
+      objectSuffix
+    };
+  }
+
+  const lower = text.toLowerCase();
+  if (PRIMITIVE_TYPES.has(lower)) {
+    return { kind: `primitive`, name: lower, nullable };
+  }
+
+  return { kind: `raw`, raw: text, nullable };
+}
+
+function parseFieldsTable(table: Table): DocField[] {
+  const header = parseTableHeader(table);
+  if (!header) return [];
+  const fieldIdx = header.findIndex((c) => c === `field` || c === `name`);
+  const typeIdx = header.indexOf(`type`);
+  const descIdx = header.indexOf(`description`);
+  const reqIdx = header.indexOf(`required`);
+  const defaultIdx = header.indexOf(`default`);
+  if (fieldIdx === -1 || typeIdx === -1) return [];
+
+  const fields: DocField[] = [];
+  for (let i = 1; i < table.children.length; i++) {
+    const row = table.children[i];
+    if (row.type !== `tableRow`) continue;
+    const cells = row.children;
+    const fieldText = (
+      cells[fieldIdx] ? mdToString(cells[fieldIdx]) : ``
+    ).trim();
+    const typeCell = cells[typeIdx];
+    const descText =
+      descIdx >= 0 && cells[descIdx] ? cellToMarkdown(cells[descIdx]) : ``;
+    const reqText =
+      reqIdx >= 0 && cells[reqIdx]
+        ? mdToString(cells[reqIdx]).trim().toLowerCase()
+        : ``;
+    const defaultText =
+      defaultIdx >= 0 && cells[defaultIdx]
+        ? mdToString(cells[defaultIdx]).trim()
+        : ``;
+
+    let optional = false;
+    let rawName = fieldText;
+    if (rawName.endsWith(`?`)) {
+      optional = true;
+      rawName = rawName.slice(0, -1);
+    }
+
+    fields.push({
+      rawName,
+      name: snakeToCamel(rawName),
+      optional,
+      type: parseTypeCell(typeCell),
+      description: descText,
+      required:
+        reqIdx >= 0
+          ? reqText === `true`
+            ? true
+            : reqText === `false`
+              ? false
+              : null
+          : null,
+      default: defaultIdx >= 0 ? defaultText || null : null
+    });
+  }
+  return fields;
+}
+const headingKey = (depth: number, text: string): string => `${depth}::${text}`;
 
 // ─── public entry point ────────────────────────────────────────────────────
 
@@ -313,8 +906,6 @@ export function parseResource(markdown: string): DocResource {
   const endpointSeeds: EndpointSeed[] = [];
   /** Map from heading text + depth to seed (so we can attach later-found content). */
   const endpointByKey = new Map<string, EndpointSeed>();
-  const headingKey = (depth: number, text: string): string =>
-    `${depth}::${text}`;
 
   for (const entry of indexed) {
     const route = findRouteMdx(entry.node);
@@ -356,11 +947,11 @@ export function parseResource(markdown: string): DocResource {
   }> = [];
 
   for (const entry of indexed) {
-    const { node, stack } = entry;
+    const { node, stack: entryStack } = entry;
     // Find the closest endpoint among ancestors at depths 2 or 3.
     let endpointSeed: EndpointSeed | undefined;
     for (let d = 6; d >= 2; d--) {
-      const t = stack[d];
+      const t = entryStack[d];
       if (!t) continue;
       const s = endpointByKey.get(headingKey(d, t));
       if (s) {
@@ -407,7 +998,10 @@ export function parseResource(markdown: string): DocResource {
     // already represented as `jsonParams`/`queryParams`/`formParams`.
     if (node.type === `code` && endpointSeed) {
       const codeNode = node;
-      const subHeading = closestSubHeading(stack, endpointSeed.headingDepth);
+      const subHeading = closestSubHeading(
+        entryStack,
+        endpointSeed.headingDepth
+      );
       if (!subHeading || !isStructuralHeading(subHeading)) {
         endpointSeed.examples.push({
           headingText: subHeading,
@@ -502,11 +1096,11 @@ export function parseResource(markdown: string): DocResource {
   }
   const groups: TableGroup[] = [];
   for (const { entry, table } of tableCandidates) {
-    const { stack } = entry;
+    const { stack: entryStack } = entry;
     // Identify the OBJECT-level heading: deepest of H2/H3 in stack.
     let objectHeading: { depth: number; text: string } | null = null;
     for (const d of [3, 2]) {
-      const t = stack[d];
+      const t = entryStack[d];
       if (t) {
         objectHeading = { depth: d, text: t };
         break;
@@ -516,7 +1110,7 @@ export function parseResource(markdown: string): DocResource {
     // The SUB-heading that wraps the table (H4–H6), if any.
     let deeperHeading: { depth: number; text: string } | null = null;
     for (let d = 6; d >= 4; d--) {
-      const t = stack[d];
+      const t = entryStack[d];
       if (t) {
         deeperHeading = { depth: d, text: t };
         break;
@@ -597,7 +1191,7 @@ export function parseResource(markdown: string): DocResource {
       // table: any paragraphs/lists whose deepest heading is the object
       // heading (or a non-structural sub-heading like "Limits") and that
       // come before the structure table itself.
-      const description = extractObjectDescription(
+      const objectDescription = extractObjectDescription(
         structureGroup.headingDepth,
         structureGroup.headingText,
         structureGroup.table
@@ -606,7 +1200,7 @@ export function parseResource(markdown: string): DocResource {
         name: structureGroup.headingText,
         anchor: slugify(structureGroup.headingText),
         structureAnchor: null,
-        description,
+        description: objectDescription,
         fields
       });
       // Other tables in this group → potential nested enums.
@@ -638,8 +1232,9 @@ export function parseResource(markdown: string): DocResource {
       if (
         seenAsObject.has(`${text} Object`) ||
         seenAsObject.has(`${text} Structure`)
-      )
+      ) {
         continue;
+      }
       unparsedSections.push(text);
     }
   }
@@ -647,614 +1242,11 @@ export function parseResource(markdown: string): DocResource {
   return { title, description, objects, enums, endpoints, unparsedSections };
 }
 
-// ─── helpers ───────────────────────────────────────────────────────────────
-
-function extractHeader(children: RootContent[]): {
-  title: string;
-  description: string;
-  bodyStart: number;
-} {
-  let title = ``;
-  let description = ``;
-  let i = 0;
-  for (; i < children.length; i++) {
-    const node = children[i];
-    if (node.type === `heading` && node.depth === 1) {
-      title = mdToString(node).trim();
-      i++;
-      break;
-    }
-  }
-  for (; i < children.length; i++) {
-    const node = children[i];
-    if (node.type === `heading`) break;
-    if (node.type === `blockquote`) {
-      const text = mdToString(node).trim();
-      // Skip the "Documentation Index" header bot every Discord page has.
-      if (text.startsWith(`## Documentation Index`)) continue;
-      description = text;
-      i++;
-      break;
-    }
-  }
-  return { title, description, bodyStart: i };
-}
-
-function nodeAsAdmonition(node: RootContent): AdmonitionBlock | null {
-  if (node.type !== `mdxJsxFlowElement` && node.type !== `mdxJsxTextElement`)
-    return null;
-  const el = node as unknown as MdxJsxElement;
-  if (!el.name) return null;
-  if (!ADMONITION_NAMES.has(el.name as AdmonitionBlock[`kind`])) return null;
-  // Preserve markdown inside the admonition (backticks, bold, etc.) using
-  // the same JSDoc-aware stringifier we use for description paragraphs.
-  // Collapse all whitespace (including newlines from hard-wrapped source MDX)
-  // to single spaces so the admonition body renders as one logical line.
-  const content = el.children
-    .map((c) => nodeToMarkdown(c))
-    .join(` `)
-    .replace(/\s+/g, ` `)
-    .trim();
-  return { kind: el.name as AdmonitionBlock[`kind`], content };
-}
-
-function nodeContainsRoute(node: RootContent): boolean {
-  return findRouteMdx(node) !== null;
-}
-
-/**
- * Headings that introduce structured content already captured elsewhere on
- * the endpoint (parameter tables, response shape). Code blocks sitting
- * under these are skipped to avoid duplicating data we already encode as
- * `jsonParams`/`queryParams`/`formParams`.
- *
- * Match is case-insensitive and tolerant to minor wording shifts ("JSON
- * Params" vs. "JSON/Form Params"). Anything else — `Example Response`,
- * `Example Partial Guild`, etc. — falls through and is captured as a
- * {@link DocExample}.
- */
-const STRUCTURAL_HEADING_PATTERNS: RegExp[] = [
-  /\b(json|form|query(?:\s*string)?|url)\s*params?\b/i,
-  /\bresponse\s*(?:body|structure)\b/i,
-  /\bheaders?\b/i,
-  /\bparameters?\b/i
-];
-
-function isStructuralHeading(heading: string): boolean {
-  return STRUCTURAL_HEADING_PATTERNS.some((re) => re.test(heading));
-}
-
-/**
- * Given the heading stack for a node and the depth of the owning endpoint,
- * return the text of the deepest sub-heading strictly *below* the endpoint
- * (or `null` if the node sits directly under the endpoint heading).
- */
-function closestSubHeading(
-  stack: Array<string | null>,
-  endpointDepth: number
-): string | null {
-  for (let d = 6; d > endpointDepth; d--) {
-    const t = stack[d];
-    if (t) return t;
-  }
-  return null;
-}
-
-/**
- * Build a synthetic mdast `paragraph` node containing a single `strong`
- * child holding the supplied text. Used to inject sub-section titles
- * (e.g. "Caveats", "Limitations") into the description stream so they
- * render as `**Caveats**` when the description is stringified.
- */
-function synthBoldParagraph(text: string): RootContent {
-  return {
-    type: `paragraph`,
-    children: [
-      {
-        type: `strong`,
-        children: [{ type: `text`, value: text }]
-      }
-    ]
-  } as unknown as RootContent;
-}
-
-function findRouteMdx(node: RootContent): MdxJsxElement | null {
-  if (isMdxElement(node, `Route`)) return node;
-  if (node.type === `paragraph`) {
-    for (const c of node.children) {
-      // Inside a paragraph, only inline MDX elements (mdxJsxTextElement) appear.
-      // Flow-level mdxJsxFlowElement can't nest under phrasing content.
-      if (c.type === `mdxJsxTextElement`) {
-        const cAny = c as unknown as MdxJsxElement;
-        if (cAny.name === `Route`) return cAny;
-      }
-    }
-  }
-  return null;
-}
-
-function isMdxElement(
-  node: RootContent,
-  name: string
-): node is RootContent & MdxJsxElement {
-  return (
-    (node.type === `mdxJsxFlowElement` || node.type === `mdxJsxTextElement`) &&
-    (node as unknown as MdxJsxElement).name === name
-  );
-}
-
-function getMdxAttribute(el: MdxJsxElement, attrName: string): string | null {
-  for (const attr of el.attributes) {
-    if (attr.type !== `mdxJsxAttribute`) continue;
-    if (attr.name !== attrName) continue;
-    if (typeof attr.value === `string`) return attr.value;
-    if (attr.value && typeof attr.value === `object` && `value` in attr.value) {
-      return attr.value.value;
-    }
-  }
-  return null;
-}
-
-function mdxElementText(el: MdxJsxElement): string {
-  return el.children.map((c) => mdToString(c)).join(``);
-}
-
-// ─── table classification ──────────────────────────────────────────────────
-
-interface IndexedNodeView {
-  stack: Array<string | null>;
-  deepestHeading: { depth: number; text: string } | null;
-}
-
-function classifyTable(
-  header: string[] | null,
-  entry: IndexedNodeView
-): {
-  kind: `param`;
-  paramKind: `json` | `query` | `form`;
-  variant: string;
-  headingText: string;
-} | null {
-  if (!header) return null;
-  // Param tables sit under a heading whose title starts with "JSON Params", "Query String Params", or "Form Params" (or JSON/Form Params).
-  // The heading is most often H6 but Discord also uses H3 in some places.
-  for (let d = 6; d >= 3; d--) {
-    const t = entry.stack[d];
-    if (!t) continue;
-    const baseTitle = t.replace(/\s*\([^)]*\)\s*$/, ``).trim();
-    if (/^JSON Params$/i.test(baseTitle)) {
-      return {
-        kind: `param`,
-        paramKind: `json`,
-        variant: extractVariantLabel(t),
-        headingText: t
-      };
-    }
-    if (/^Query String Params$/i.test(baseTitle)) {
-      return {
-        kind: `param`,
-        paramKind: `query`,
-        variant: extractVariantLabel(t),
-        headingText: t
-      };
-    }
-    if (/^Form Params$|^JSON\/Form Params$/i.test(baseTitle)) {
-      return {
-        kind: `param`,
-        paramKind: `form`,
-        variant: extractVariantLabel(t),
-        headingText: t
-      };
-    }
-    // Only check the deepest heading that's set — anything above is irrelevant.
-    break;
-  }
-  return null;
-}
-
-function isStructureHeader(header: string[]): boolean {
-  // First column is Field or Name, second is Type.
-  return (
-    (header[0] === `field` || header[0] === `name`) && header[1] === `type`
-  );
-}
-
-function tableAsEnum(group: {
-  headingText: string;
-  deeperHeading: { depth: number; text: string } | null;
-  table: Table;
-}): DocEnum | null {
-  const table = group.table;
-  const header = parseTableHeader(table);
-  if (!header) return null;
-  if (isStructureHeader(header)) return null;
-
-  const descIdx = header.findIndex((c) => c === `description`);
-  let valueIdx = header.findIndex((c) => c === `value`);
-  if (valueIdx === -1) valueIdx = header.findIndex((c) => c === `id`);
-  let labelIdx = header.findIndex((c) => c === `name`);
-  if (labelIdx === -1) {
-    labelIdx = header.findIndex(
-      (c, i) => i !== valueIdx && c !== `description`
-    );
-  }
-  if (valueIdx === -1) {
-    if (header.length < 2) return null;
-    valueIdx = header.findIndex(
-      (c, i) => i !== labelIdx && c !== `description`
-    );
-  }
-  if (valueIdx === -1 || labelIdx === -1) return null;
-
-  const rows = parseTableRowsAsRecord(table, header).map((row) => ({
-    value: row[header[valueIdx]] ?? ``,
-    name: row[header[labelIdx]] ?? ``,
-    description: descIdx >= 0 ? (row[header[descIdx]] ?? null) : null
-  }));
-  if (rows.length === 0) return null;
-
-  // Enum name: if there's a deeper-heading (level 4-6), use it. Otherwise use the object-level heading.
-  const name = group.deeperHeading
-    ? group.deeperHeading.text
-    : stripObjectSuffix(group.headingText);
-  // Discord nests enum tables inside their parent object's section.
-  // The anchor convention is `<parent slug>-<enum slug>` for nested enums
-  // and just `<slug>` for top-level enums. Mirror that.
-  const anchor = group.deeperHeading
-    ? `${slugify(group.headingText)}-${slugify(group.deeperHeading.text)}`
-    : slugify(name);
-  return { name, anchor, rows };
-}
-
-function parseTableHeader(table: Table): string[] | null {
-  const headerRow = table.children[0];
-  if (!headerRow || headerRow.type !== `tableRow`) return null;
-  return headerRow.children.map((cell) =>
-    mdToString(cell).trim().toLowerCase()
-  );
-}
-
-function parseTableRowsAsRecord(
-  table: Table,
-  header: string[]
-): Array<Record<string, string>> {
-  const rows: Array<Record<string, string>> = [];
-  for (let i = 1; i < table.children.length; i++) {
-    const row = table.children[i];
-    if (row.type !== `tableRow`) continue;
-    const record: Record<string, string> = {};
-    for (let c = 0; c < header.length; c++) {
-      const cell = row.children[c];
-      record[header[c]] = cell ? cellToMarkdown(cell) : ``;
-    }
-    rows.push(record);
-  }
-  return rows;
-}
-
-function parseFieldsTable(table: Table): DocField[] {
-  const header = parseTableHeader(table);
-  if (!header) return [];
-  const fieldIdx = header.findIndex((c) => c === `field` || c === `name`);
-  const typeIdx = header.findIndex((c) => c === `type`);
-  const descIdx = header.findIndex((c) => c === `description`);
-  const reqIdx = header.findIndex((c) => c === `required`);
-  const defaultIdx = header.findIndex((c) => c === `default`);
-  if (fieldIdx === -1 || typeIdx === -1) return [];
-
-  const fields: DocField[] = [];
-  for (let i = 1; i < table.children.length; i++) {
-    const row = table.children[i];
-    if (row.type !== `tableRow`) continue;
-    const cells = row.children;
-    const fieldText = (
-      cells[fieldIdx] ? mdToString(cells[fieldIdx]) : ``
-    ).trim();
-    const typeCell = cells[typeIdx];
-    const descText =
-      descIdx >= 0 && cells[descIdx] ? cellToMarkdown(cells[descIdx]) : ``;
-    const reqText =
-      reqIdx >= 0 && cells[reqIdx]
-        ? mdToString(cells[reqIdx]).trim().toLowerCase()
-        : ``;
-    const defaultText =
-      defaultIdx >= 0 && cells[defaultIdx]
-        ? mdToString(cells[defaultIdx]).trim()
-        : ``;
-
-    let optional = false;
-    let rawName = fieldText;
-    if (rawName.endsWith(`?`)) {
-      optional = true;
-      rawName = rawName.slice(0, -1);
-    }
-
-    fields.push({
-      rawName,
-      name: snakeToCamel(rawName),
-      optional,
-      type: parseTypeCell(typeCell),
-      description: descText,
-      required:
-        reqIdx >= 0
-          ? reqText === `true`
-            ? true
-            : reqText === `false`
-              ? false
-              : null
-          : null,
-      default: defaultIdx >= 0 ? defaultText || null : null
-    });
-  }
-  return fields;
-}
-
-function cellToMarkdown(cell: RootContent | PhrasingContent): string {
-  if (cell.type === `tableCell`) {
-    return cell.children.map(phrasingToMarkdown).join(``);
-  }
-  return mdToString(cell);
-}
-
-function phrasingToMarkdown(node: PhrasingContent): string {
-  // mdast's PhrasingContent union has ~25 members; we only handle the ones
-  // Discord's docs actually emit. The `default` branch falls back to mdast's
-  // own to-string for anything unexpected, so missing cases degrade
-  // gracefully rather than crash.
-  // oxlint-disable-next-line typescript/switch-exhaustiveness-check
-  switch (node.type) {
-    case `text`:
-      return node.value;
-    case `inlineCode`:
-      return `\`${node.value}\``;
-    case `strong`:
-      return `**${node.children.map(phrasingToMarkdown).join(``)}**`;
-    case `emphasis`:
-      return `*${node.children.map(phrasingToMarkdown).join(``)}*`;
-    case `link`:
-      return `[${node.children.map(phrasingToMarkdown).join(``)}](${node.url})`;
-    case `html`:
-      return node.value;
-    case `break`:
-      return `\n`;
-    default: {
-      const maybeChildren = (node as { children?: PhrasingContent[] }).children;
-      if (maybeChildren) return maybeChildren.map(phrasingToMarkdown).join(``);
-      return mdToString(node);
-    }
-  }
-}
-
-function parseTypeCell(cell: RootContent | undefined): DocFieldType {
-  if (!cell) return { kind: `raw`, raw: ``, nullable: false };
-  let text =
-    cell.type === `tableCell`
-      ? cell.children.map(phrasingToMarkdown).join(``).trim()
-      : mdToString(cell).trim();
-
-  let nullable = false;
-  if (text.startsWith(`?`)) {
-    nullable = true;
-    text = text.slice(1).trim();
-  }
-
-  let objectSuffix = false;
-  const objectMatch = /\s+objects?\s*$/i.exec(text);
-  if (objectMatch) {
-    text = text.slice(0, objectMatch.index).trim();
-    objectSuffix = true;
-  }
-
-  const arrayMatch = /^array(?:\s+of\s+(.+))?$/i.exec(text);
-  if (arrayMatch) {
-    if (!arrayMatch[1]) {
-      return {
-        kind: `array`,
-        element: { kind: `raw`, raw: `unknown`, nullable: false },
-        nullable
-      };
-    }
-    let elementText = arrayMatch[1].replace(/^partial\s+/i, ``).trim();
-    if (/^strings?$/i.test(elementText)) elementText = `string`;
-    else if (/^snowflakes?$/i.test(elementText)) elementText = `snowflake`;
-    else if (/^integers?$/i.test(elementText)) elementText = `integer`;
-    const fakeCell: PhrasingContent = { type: `text`, value: elementText };
-    const wrapped: RootContent = {
-      type: `tableCell`,
-      children: [fakeCell]
-    };
-    return { kind: `array`, element: parseTypeCell(wrapped), nullable };
-  }
-
-  const linkMatch = /^\[([^\]]+)\]\(([^)]+)\)\s*$/.exec(text);
-  if (linkMatch) {
-    return {
-      kind: `ref`,
-      refName: linkMatch[1].trim(),
-      refUrl: linkMatch[2].trim(),
-      nullable,
-      objectSuffix
-    };
-  }
-
-  const lower = text.toLowerCase();
-  if (PRIMITIVE_TYPES.has(lower)) {
-    return { kind: `primitive`, name: lower, nullable };
-  }
-
-  return { kind: `raw`, raw: text, nullable };
-}
-
-// ─── misc helpers ──────────────────────────────────────────────────────────
-
-function nodesToText(nodes: RootContent[]): string {
-  return nodes
-    .filter(
-      (n) =>
-        n.type !== `html` || !(n as { value: string }).value.startsWith(`<!--`)
-    )
-    .map((n) => nodeToMarkdown(n))
-    .join(`\n\n`)
-    .replace(/\n{3,}/g, `\n\n`);
-}
-
-/**
- * Markdown-preserving stringifier for top-level nodes (paragraphs, lists,
- * etc.). Unlike `mdToString` from `mdast-util-to-string` — which strips all
- * markdown to plain text — this keeps `` `code` ``, `**bold**`, `*italics*`,
- * and *external* `[text](url)` links intact. Discord-internal cross-doc
- * links (e.g. `/developers/resources/channel#channel-object`) are flattened
- * to their display text so a downstream pass can re-link them as
- * `{@link Name | display}` references against the local type registry.
- *
- * Other block types fall back to plain text.
- */
-function nodeToMarkdown(node: RootContent): string {
-  // mdast's RootContent union has ~25 members; see the matching
-  // suppression on `phrasingToMarkdown` above for the same rationale.
-  // oxlint-disable-next-line typescript/switch-exhaustiveness-check
-  switch (node.type) {
-    case `paragraph`:
-      // Collapse soft line breaks (hard-wrapped MDX source) to single spaces
-      // so each paragraph renders as one logical line. Hard breaks (markdown
-      // `\` + newline) are emitted as `\n` by `phrasingForJsDoc` for the
-      // `break` node, but those are rare in Discord's docs.
-      return node.children
-        .map(phrasingForJsDoc)
-        .join(``)
-        .replace(/[ \t]*\n[ \t]*/g, ` `);
-    case `list`: {
-      const marker = node.ordered ? `1.` : `-`;
-      return node.children
-        .map((item) => {
-          const text = (item.children as RootContent[])
-            .map((c) => nodeToMarkdown(c))
-            .join(`\n\n`);
-          return `${marker} ${text}`;
-        })
-        .join(`\n`);
-    }
-    default:
-      return mdToString(node);
-  }
-}
-
-/**
- * Like {@link phrasingToMarkdown}, but tailored for JSDoc prose:
- * Discord-internal links (`/developers/...`) are flattened to their display
- * text. External links are preserved as full markdown so the JSDoc can show
- * a clickable URL.
- */
-function phrasingForJsDoc(node: PhrasingContent): string {
-  if (node.type === `link`) {
-    const display = node.children.map(phrasingForJsDoc).join(``);
-    if (node.url.startsWith(`/developers/`)) return display;
-    return `[${display}](${node.url})`;
-  }
-  if (node.type === `text`) return node.value;
-  if (node.type === `inlineCode`) return `\`${node.value}\``;
-  if (node.type === `strong`)
-    return `**${node.children.map(phrasingForJsDoc).join(``)}**`;
-  if (node.type === `emphasis`)
-    return `*${node.children.map(phrasingForJsDoc).join(``)}*`;
-  if (node.type === `html`) return node.value;
-  if (node.type === `break`) return `\n`;
-  const maybeChildren = (node as { children?: PhrasingContent[] }).children;
-  if (maybeChildren) return maybeChildren.map(phrasingForJsDoc).join(``);
-  return mdToString(node);
-}
-
-function normalizePath(rawPath: string): string {
-  // Discord placeholders look like `[\{webhook.id}](url)` or `[\{user.id}](url)`.
-  // The repo convention uses the SUFFIX as the param name (so `webhook.token`
-  // becomes `:token`, `user.id` becomes `:user`), with a fallback to the
-  // PREFIX when only a single placeholder uses that prefix.
-  //
-  // Standalone placeholders like `{instance_id}` (no dot prefix) get
-  // converted to `:instanceId` (camelCase, matching repo convention).
-  return rawPath
-    .replace(
-      /\[\\?\{([^.}]+)\.([^}]+)\}\]\([^)]+\)/g,
-      (_, prefix: string, suffix: string) => {
-        const cleanSuffix = suffix.replace(/\\_/g, `_`);
-        return cleanSuffix === `id`
-          ? `:${prefix}`
-          : `:${snakeToCamel(cleanSuffix)}`;
-      }
-    )
-    .replace(
-      /\[\\?\{([^}]+)\}\]\([^)]+\)/g,
-      (_, raw: string) => `:${snakeToCamel(raw.replace(/\\_/g, `_`))}`
-    )
-    .replace(
-      /\\?\{([^.}]+)\.([^}]+)\}/g,
-      (_, prefix: string, suffix: string) => {
-        const cleanSuffix = suffix.replace(/\\_/g, `_`);
-        return cleanSuffix === `id`
-          ? `:${prefix}`
-          : `:${snakeToCamel(cleanSuffix)}`;
-      }
-    )
-    .replace(
-      /\\?\{([^}]+)\}/g,
-      (_, raw: string) => `:${snakeToCamel(raw.replace(/\\_/g, `_`))}`
-    );
-}
-
-function slugify(heading: string): string {
-  return heading
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, ``)
-    .trim()
-    .replace(/\s+/g, `-`);
-}
-
-function snakeToCamel(name: string): string {
-  return name.replace(/_([a-zA-Z])/g, (_, ch) => ch.toUpperCase());
-}
-
-function extractVariantLabel(headingText: string): string {
-  const m = /\(([^)]+)\)\s*$/.exec(headingText);
-  return m ? m[1].trim() : ``;
-}
-
-function stripObjectSuffix(text: string): string {
-  return text
-    .replace(/\s+Object$/i, ``)
-    .replace(/\s+Structure$/i, ``)
-    .trim();
-}
-
 // ─── CLI ───────────────────────────────────────────────────────────────────
 
 const invokedDirectly = process.argv[1]
-  ?.replace(/\\/g, `/`)
+  ?.replaceAll(`\\`, `/`)
   .endsWith(`scripts/docs/parse.ts`);
-
-if (invokedDirectly) {
-  const args = process.argv.slice(2);
-  const jsonMode = args.includes(`--json`);
-  const target = args.find((a) => !a.startsWith(`--`));
-  if (!target) {
-    console.error(
-      `usage: node --experimental-strip-types scripts/docs/parse.ts [--json] <relative-path-under-.discord-docs>`
-    );
-    process.exit(1);
-  }
-  const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), `../..`);
-  const filePath = join(projectRoot, `.discord-docs`, target);
-  if (!existsSync(filePath)) {
-    console.error(`not found: ${filePath}`);
-    process.exit(1);
-  }
-  const md = readFileSync(filePath, `utf8`);
-  const result = parseResource(md);
-  if (jsonMode) {
-    console.log(JSON.stringify(result, null, 2));
-  } else {
-    summarize(result);
-  }
-}
 
 function summarize(r: DocResource): void {
   console.log(`# ${r.title}`);
@@ -1292,5 +1284,30 @@ function summarize(r: DocResource): void {
   if (r.unparsedSections.length > 0) {
     console.log(`\nUnparsed sections (${r.unparsedSections.length}):`);
     for (const s of r.unparsedSections) console.log(`  - ${s}`);
+  }
+}
+
+if (invokedDirectly) {
+  const args = process.argv.slice(2);
+  const jsonMode = args.includes(`--json`);
+  const target = args.find((a) => !a.startsWith(`--`));
+  if (!target) {
+    console.error(
+      `usage: node --experimental-strip-types scripts/docs/parse.ts [--json] <relative-path-under-.discord-docs>`
+    );
+    process.exit(1);
+  }
+  const projectRoot = resolve(import.meta.dirname, `../..`);
+  const filePath = join(projectRoot, `.discord-docs`, target);
+  if (!existsSync(filePath)) {
+    console.error(`not found: ${filePath}`);
+    process.exit(1);
+  }
+  const md = readFileSync(filePath, `utf8`);
+  const result = parseResource(md);
+  if (jsonMode) {
+    console.log(JSON.stringify(result, null, 2));
+  } else {
+    summarize(result);
   }
 }

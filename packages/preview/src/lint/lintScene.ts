@@ -132,10 +132,11 @@ const visitComponents = (
       visits.push({ node: item, path: at, position, insideUnsupported });
       const inside = insideUnsupported || !isSupported(position, item.type);
       switch (item.type) {
-        case ComponentType.Container:
+        case ComponentType.Container: {
           walk(item.components, [...at, `components`], `container`, inside);
           break;
-        case ComponentType.ActionRow:
+        }
+        case ComponentType.ActionRow: {
           walk(
             item.components,
             [...at, `components`],
@@ -143,15 +144,19 @@ const visitComponents = (
             inside
           );
           break;
-        case ComponentType.Section:
+        }
+        case ComponentType.Section: {
           walk(item.components, [...at, `components`], `section`, inside);
           walk(item.accessory, [...at, `accessory`], `accessory`, inside);
           break;
-        case ComponentType.Label:
+        }
+        case ComponentType.Label: {
           walk(item.component, [...at, `component`], `label`, inside);
           break;
-        default:
+        }
+        default: {
           break;
+        }
       }
     }
   };
@@ -551,25 +556,29 @@ export const lintScene = (scene: Scene): LintSceneResult => {
 
       findings.push(...fieldFindings(node, path, surface));
 
-      if (type === ComponentType.TextInput && position === `label`) {
-        if (node.label !== undefined) {
-          add(
-            `text-input-label`,
-            `warning`,
-            [...path, `label`],
-            `This text input sits in a Label and also has a \`label\` of its own, which Discord's reference calls deprecated in favour of the Label's \`label\` and \`description\`; the client shows the Label's. Remove the text input's \`label\`.`
-          );
-        }
+      if (
+        type === ComponentType.TextInput &&
+        position === `label` &&
+        node.label !== undefined
+      ) {
+        add(
+          `text-input-label`,
+          `warning`,
+          [...path, `label`],
+          `This text input sits in a Label and also has a \`label\` of its own, which Discord's reference calls deprecated in favour of the Label's \`label\` and \`description\`; the client shows the Label's. Remove the text input's \`label\`.`
+        );
       }
-      if (position === `modalActionRow` && type === ComponentType.TextInput) {
-        if (node.label === undefined) {
-          add(
-            `text-input-label`,
-            `error`,
-            [...path, `label`],
-            `This text input sits directly in an Action Row, the older form of a modal, where its own \`label\` is the only title it has, and Discord requires one there. Better, move it into a Label (\`{ "type": 18, "label": "…", "component": <this> }\`); otherwise give it a \`label\`.`
-          );
-        }
+      if (
+        position === `modalActionRow` &&
+        type === ComponentType.TextInput &&
+        node.label === undefined
+      ) {
+        add(
+          `text-input-label`,
+          `error`,
+          [...path, `label`],
+          `This text input sits directly in an Action Row, the older form of a modal, where its own \`label\` is the only title it has, and Discord requires one there. Better, move it into a Label (\`{ "type": 18, "label": "…", "component": <this> }\`); otherwise give it a \`label\`.`
+        );
       }
       if (type === ComponentType.ActionRow && surface === `modal`) {
         const children = Array.isArray(node.components)

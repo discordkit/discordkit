@@ -58,6 +58,7 @@ describe(`statusSignal`, () => {
     const status = statusSignal(bridge);
 
     const seen: string[] = [];
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _off = subscribe(status, (s) => seen.push(s));
 
     t.emit(CORE_CHANNELS.status, `ready`);
@@ -183,7 +184,7 @@ describe(`lobbySignal`, () => {
 describe(`asyncSignal`, () => {
   it(`tracks loading → data and reloads on demand`, async () => {
     let count = 0;
-    const read = async (): Promise<number> => Promise.resolve(++count);
+    const read = async (): Promise<number> => ++count;
     const resource = asyncSignal(read);
 
     // Starts loading, no data yet.
@@ -216,7 +217,9 @@ describe(`asyncSignal`, () => {
   it(`ignores a stale run's late result (newer reload wins)`, async () => {
     const deferreds: ((v: string) => void)[] = [];
     const read = async (): Promise<string> =>
-      new Promise((resolve) => deferreds.push(resolve));
+      new Promise((resolve) => {
+        deferreds.push(resolve);
+      });
     const resource = asyncSignal(read); // run 1 (pending)
     void resource.reload(); // run 2 (pending)
 

@@ -49,6 +49,16 @@ const premultiplied = (bitmap: Bitmap, x: number, y: number): number[] => {
 
 const inside = (bitmap: Bitmap, x: number, y: number): boolean =>
   x < bitmap.width && y < bitmap.height;
+const decode = (file: Buffer, which: string): Bitmap => {
+  try {
+    return decodePng(file);
+  } catch (error) {
+    throw new Error(
+      `@discordkit/preview could not read the ${which} image as a PNG, because ${error instanceof Error ? error.message : String(error)}. Both images must be PNG files. Check that the right file was given; an image in another format has to be converted to PNG first.`,
+      { cause: error }
+    );
+  }
+};
 
 /**
  * Compares two PNGs pixel by pixel, aligned at their top-left corners, and draws where they differ. Takes any PNG, not only this package's renders: a screenshot of the Discord client taken by another tool compares the same way. Throws when either is not a PNG, with a message that says which.
@@ -67,16 +77,6 @@ export const diffImages = (
       `@discordkit/preview cannot compare with a tolerance of ${String(tolerance)}. The tolerance is how far apart two pixels' colour channels may be and still match, on the 0 to 255 scale of an 8-bit channel. Give a number from 0 to 255, such as 8.`
     );
   }
-  const decode = (file: Buffer, which: string): Bitmap => {
-    try {
-      return decodePng(file);
-    } catch (error) {
-      throw new Error(
-        `@discordkit/preview could not read the ${which} image as a PNG, because ${error instanceof Error ? error.message : String(error)}. Both images must be PNG files. Check that the right file was given; an image in another format has to be converted to PNG first.`,
-        { cause: error }
-      );
-    }
-  };
   const first = decode(a, `first`);
   const second = decode(b, `second`);
   const width = Math.max(first.width, second.width);
@@ -109,10 +109,10 @@ export const diffImages = (
         out.set([255, 0, 0, 255], offset);
       } else {
         // The first image's luminance over white, faded towards white so red stands out on light and dark themes alike.
-        const [r, g, b, alpha] = inFirst
+        const [r, g, blue, alpha] = inFirst
           ? premultiplied(first, x, y)
           : [0, 0, 0, 0];
-        const grey = 0.299 * r + 0.587 * g + 0.114 * b + (255 - alpha);
+        const grey = 0.299 * r + 0.587 * g + 0.114 * blue + (255 - alpha);
         const faded = Math.round(255 - (255 - grey) * 0.25);
         out.set([faded, faded, faded, 255], offset);
       }

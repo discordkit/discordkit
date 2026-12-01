@@ -30,7 +30,8 @@ import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
 const { name, version } = JSON.parse(readFileSync(`package.json`, `utf8`));
-const [, scope, pkg] = /^@([^/]+)\/(.+)$/.exec(name) ?? [];
+const { scope, pkg } =
+  /^@(?<scope>[^/]+)\/(?<pkg>.+)$/.exec(name)?.groups ?? {};
 
 /**
  * Packages whose public API is dominated by valibot schemas, where explicit

@@ -62,5 +62,6 @@ if (NODE_BUILTIN_WARNING.test(output)) {
   process.exit(1);
 }
 
-const size = /Total Upload: (.+)$/m.exec(output)?.[1] ?? `unknown`;
+const size =
+  /Total Upload: (?<size>.+)$/m.exec(output)?.groups?.size ?? `unknown`;
 console.log(`Worker bundle is Node-free. ${size}`);

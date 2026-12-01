@@ -35,7 +35,7 @@ const byFamily = (fonts: readonly FontUse[]): FontUse[] => {
     if (entry) entry.glyphs += font.glyphs;
     else merged.set(key, { ...font });
   }
-  return [...merged.values()].sort(
+  return [...merged.values()].toSorted(
     (a, b) =>
       b.glyphs - a.glyphs ||
       a.family.localeCompare(b.family, `en`) ||

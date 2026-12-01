@@ -93,36 +93,35 @@ describe(`createAuthHandler.login`, () => {
     expect(setCookies(res).some((c) => c.includes(`verifier`))).toBe(false);
   });
 });
+/** Build a callback request carrying a state cookie and matching query state. */
+const callbackRequest = ({
+  code,
+  state,
+  cookieState,
+  iss = DISCORD_ISSUER
+}: {
+  code?: string;
+  state?: string;
+  cookieState?: string;
+  /** Defaults to Discord's issuer, as on a real redirect. Pass `null` to omit it. */
+  iss?: string | null;
+}): Request => {
+  const url = new URL(`https://app.example.com/api/auth/callback`);
+  if (code !== undefined) url.searchParams.set(`code`, code);
+  if (state !== undefined) url.searchParams.set(`state`, state);
+  if (iss !== null) url.searchParams.set(`iss`, iss);
+  return new Request(url, {
+    headers:
+      cookieState === undefined
+        ? {}
+        : { cookie: `__Host-discord_oauth_state=${cookieState}` }
+  });
+};
 
 describe(`createAuthHandler.callback`, () => {
   beforeAll(() => server.listen({ onUnhandledFrame: `error` }));
   afterEach(() => server.resetHandlers());
   afterAll(() => server.close());
-
-  /** Build a callback request carrying a state cookie and matching query state. */
-  const callbackRequest = ({
-    code,
-    state,
-    cookieState,
-    iss = DISCORD_ISSUER
-  }: {
-    code?: string;
-    state?: string;
-    cookieState?: string;
-    /** Defaults to Discord's issuer, as on a real redirect. Pass `null` to omit it. */
-    iss?: string | null;
-  }): Request => {
-    const url = new URL(`https://app.example.com/api/auth/callback`);
-    if (code !== undefined) url.searchParams.set(`code`, code);
-    if (state !== undefined) url.searchParams.set(`state`, state);
-    if (iss !== null) url.searchParams.set(`iss`, iss);
-    return new Request(url, {
-      headers:
-        cookieState === undefined
-          ? {}
-          : { cookie: `__Host-discord_oauth_state=${cookieState}` }
-    });
-  };
 
   it(`rejects a state mismatch as CSRF without calling the token endpoint`, async () => {
     // WHY: the state check is the flow's CSRF defense. If state doesn't match
@@ -187,7 +186,7 @@ describe(`createAuthHandler.callback`, () => {
         HttpResponse.json({
           access_token: `t`,
           token_type: `Bearer`,
-          expires_in: 604800,
+          expires_in: 604_800,
           scope: `identify`
         })
       )
@@ -217,7 +216,7 @@ describe(`createAuthHandler.callback`, () => {
         HttpResponse.json({
           access_token: `t`,
           token_type: `Bearer`,
-          expires_in: 604800,
+          expires_in: 604_800,
           scope: `identify`
         })
       )
@@ -229,10 +228,7 @@ describe(`createAuthHandler.callback`, () => {
         // WHY: onSuccess is the consumer's session-persistence seam; returning
         // a Response must override the default redirect, yet our cookie
         // cleanup must still be merged in.
-        new Response(JSON.stringify({ token: tokens.accessToken }), {
-          status: 200,
-          headers: { "Content-Type": `application/json` }
-        })
+        Response.json({ token: tokens.accessToken })
     });
     const res = await handler.callback(
       callbackRequest({ code: `good`, state: `s`, cookieState: `s` })

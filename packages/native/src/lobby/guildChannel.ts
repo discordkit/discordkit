@@ -63,7 +63,7 @@ export const readGuildChannel = (
     position: Number(b.position(handle)),
     linkable: Boolean(b.isLinkable(handle)),
     viewableByAll: Boolean(b.viewableByAll(handle)),
-    ...(parentId !== undefined ? { parentId } : {}),
+    ...(parentId === undefined ? {} : { parentId }),
     ...(linkedLobby ? { linkedLobby } : {})
   };
 };

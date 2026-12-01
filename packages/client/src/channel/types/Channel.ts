@@ -34,7 +34,7 @@ const _commonChannelSchema = v.object({
   /** the id of the last message sent in this channel (may not point to an existing or valid message) */
   lastMessageId: v.nullish(snowflake),
   /** amount of seconds a user has to wait before sending another message (0-21600); bots, as well as users with the permission `manage_messages` or `manage_channel`, are unaffected */
-  rateLimitPerUser: v.exactOptional(boundedInteger({ max: 21600 })),
+  rateLimitPerUser: v.exactOptional(boundedInteger({ max: 21_600 })),
   /** when the last pinned message was pinned. This may be null in events such as `GUILD_CREATE` when a message is not pinned. */
   lastPinTimestamp: v.nullish(timestamp),
   /** computed permissions for the invoking user in the channel, including overwrites, only included when part of the resolved data received on a slash command interaction */

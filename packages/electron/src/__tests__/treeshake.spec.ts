@@ -1,8 +1,7 @@
 import { describe, it, expect, beforeAll } from "vite-plus/test";
 import { execFileSync } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
 /**
  * The reason this package is split per-domain: importing one domain's adapter
@@ -11,7 +10,7 @@ import { fileURLToPath } from "node:url";
  * `@discordkit/native/<domain>` subpath, so an app's main bundle contains exactly
  * the native code for the domains it wires.
  */
-const PKG = join(dirname(fileURLToPath(import.meta.url)), `..`, `..`);
+const PKG = join(import.meta.dirname, `..`, `..`);
 const DIST = join(PKG, `dist`);
 const read = (file: string): string => readFileSync(join(DIST, file), `utf8`);
 
@@ -19,10 +18,12 @@ const read = (file: string): string => readFileSync(join(DIST, file), `utf8`);
 const importsOf = (file: string): string[] => {
   const src = read(file);
   const binding = [
-    ...src.matchAll(/^\s*import\s[^;]*?from\s+["']([^"']+)["']/gm)
+    ...src.matchAll(/^\s*import\s[^;]*?from\s+["'](?<specifier>[^"']+)["']/gm)
   ];
-  const sideEffect = [...src.matchAll(/^\s*import\s+["']([^"']+)["']/gm)];
-  return [...binding, ...sideEffect].map((m) => m[1] ?? ``);
+  const sideEffect = [
+    ...src.matchAll(/^\s*import\s+["'](?<specifier>[^"']+)["']/gm)
+  ];
+  return [...binding, ...sideEffect].map((m) => m.groups?.specifier ?? ``);
 };
 
 /** Every native subpath a domain adapter must NOT import (besides its own). */
@@ -34,6 +35,26 @@ const NATIVE_DOMAINS = [
   `messaging`,
   `voice`
 ];
+/** Assert `main/<domain>.mjs` imports its OWN native subpath and no sibling. */
+const expectDomainIsolated = (domain: string, nativeSubpath: string): void => {
+  const imports = importsOf(join(`main`, `${domain}.mjs`));
+  const nativeImports = imports.filter((i) =>
+    i.startsWith(`@discordkit/native`)
+  );
+  // It imports its own subpath…
+  expect(
+    nativeImports,
+    `main/${domain} should import @discordkit/native/${nativeSubpath}`
+  ).toContain(`@discordkit/native/${nativeSubpath}`);
+  // …and NO other native domain subpath.
+  for (const other of NATIVE_DOMAINS) {
+    if (other === nativeSubpath) continue;
+    const leaked = nativeImports.filter((i) => i.endsWith(`/${other}`));
+    expect(leaked, `main/${domain} must not import native/${other}`).toEqual(
+      []
+    );
+  }
+};
 
 describe(`tree-shaking (built dist)`, () => {
   beforeAll(() => {
@@ -41,30 +62,6 @@ describe(`tree-shaking (built dist)`, () => {
       execFileSync(`vp`, [`pack`], { cwd: PKG, stdio: `ignore`, shell: true });
     }
   });
-
-  /** Assert `main/<domain>.mjs` imports its OWN native subpath and no sibling. */
-  const expectDomainIsolated = (
-    domain: string,
-    nativeSubpath: string
-  ): void => {
-    const imports = importsOf(join(`main`, `${domain}.mjs`));
-    const nativeImports = imports.filter((i) =>
-      i.startsWith(`@discordkit/native`)
-    );
-    // It imports its own subpath…
-    expect(
-      nativeImports,
-      `main/${domain} should import @discordkit/native/${nativeSubpath}`
-    ).toContain(`@discordkit/native/${nativeSubpath}`);
-    // …and NO other native domain subpath.
-    for (const other of NATIVE_DOMAINS) {
-      if (other === nativeSubpath) continue;
-      const leaked = nativeImports.filter((i) => i.endsWith(`/${other}`));
-      expect(leaked, `main/${domain} must not import native/${other}`).toEqual(
-        []
-      );
-    }
-  };
 
   it.each([
     [`users`, `users`],

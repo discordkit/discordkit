@@ -77,7 +77,7 @@ const pushNode = (nodes: MarkdownNode[], node: MarkdownNode): void => {
 const sortRules = (rules: readonly Rule[]): Rule[] =>
   rules
     .map((rule, index) => ({ rule, index }))
-    .sort(
+    .toSorted(
       (a, b) =>
         a.rule.order - b.rule.order ||
         (a.rule.quality ? 0 : 1) - (b.rule.quality ? 0 : 1) ||
@@ -90,6 +90,7 @@ export const createParser = (rules: readonly Rule[]): NestedParse => {
 
   const parse: NestedParse = (source, state, atLineStart = false) => {
     const nodes: MarkdownNode[] = [];
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- false positive: it recurses through `parse`, from createParser's scope two levels up.
     const nested: NestedParse = (content, nestedState, nestedLineStart) =>
       parse(
         content,

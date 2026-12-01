@@ -1,8 +1,7 @@
 import { describe, it, expect, beforeAll } from "vite-plus/test";
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
 /**
  * Assert the tree-shaking boundary against the ACTUAL published output
@@ -15,7 +14,7 @@ import { fileURLToPath } from "node:url";
  *  2. `signal-polyfill` ships external (a bare import), never inlined, so it's
  *     trivially droppable when language-native signals land.
  */
-const PKG = join(dirname(fileURLToPath(import.meta.url)), `..`, `..`);
+const PKG = join(import.meta.dirname, `..`, `..`);
 const DIST = join(PKG, `dist`);
 const read = (file: string): string => readFileSync(join(DIST, file), `utf8`);
 /**
@@ -26,10 +25,28 @@ const read = (file: string): string => readFileSync(join(DIST, file), `utf8`);
 const importsOf = (file: string): string[] => {
   const src = read(file);
   const binding = [
-    ...src.matchAll(/^\s*import\s[^;]*?from\s+["']([^"']+)["']/gm)
+    ...src.matchAll(/^\s*import\s[^;]*?from\s+["'](?<specifier>[^"']+)["']/gm)
   ];
-  const sideEffect = [...src.matchAll(/^\s*import\s+["']([^"']+)["']/gm)];
-  return [...binding, ...sideEffect].map((m) => m[1] ?? ``);
+  const sideEffect = [
+    ...src.matchAll(/^\s*import\s+["'](?<specifier>[^"']+)["']/gm)
+  ];
+  return [...binding, ...sideEffect].map((m) => m.groups?.specifier ?? ``);
+};
+/** Every built `.mjs` under a domain folder (the files a consumer's bundler
+ * would pull when importing that domain). */
+const domainFiles = (domain: string): string[] =>
+  readdirSync(join(DIST, domain))
+    .filter((f) => f.endsWith(`.mjs`))
+    .map((f) => join(domain, f));
+/** Assert no file in `domain` statically imports any path mentioning a
+ * forbidden domain segment (robust to file moves within a domain). */
+const expectNoCrossImport = (domain: string, forbidden: string[]): void => {
+  for (const file of domainFiles(domain)) {
+    for (const seg of forbidden) {
+      const hits = importsOf(file).filter((i) => i.includes(`${seg}/`));
+      expect(hits, `${file} must not import ${seg}/*`).toEqual([]);
+    }
+  }
 };
 
 describe(`tree-shaking (built dist)`, () => {
@@ -39,24 +56,6 @@ describe(`tree-shaking (built dist)`, () => {
       execFileSync(`vp`, [`pack`], { cwd: PKG, stdio: `ignore`, shell: true });
     }
   });
-
-  /** Every built `.mjs` under a domain folder (the files a consumer's bundler
-   * would pull when importing that domain). */
-  const domainFiles = (domain: string): string[] =>
-    readdirSync(join(DIST, domain))
-      .filter((f) => f.endsWith(`.mjs`))
-      .map((f) => join(domain, f));
-
-  /** Assert no file in `domain` statically imports any path mentioning a
-   * forbidden domain segment (robust to file moves within a domain). */
-  const expectNoCrossImport = (domain: string, forbidden: string[]): void => {
-    for (const file of domainFiles(domain)) {
-      for (const seg of forbidden) {
-        const hits = importsOf(file).filter((i) => i.includes(`${seg}/`));
-        expect(hits, `${file} must not import ${seg}/*`).toEqual([]);
-      }
-    }
-  };
 
   it(`presence imports no other feature domain`, () => {
     // Why: an ambient-presence app (our most footprint-sensitive audience) must

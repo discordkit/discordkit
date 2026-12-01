@@ -63,7 +63,9 @@ describe(`globalScheduler`, () => {
     const handle = globalScheduler.setTimeout(ran, 1);
     globalScheduler.clearTimeout(handle);
 
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
     // A `clearTimeout` that doesn't actually cancel is the documented failure
     // mode of a custom clock (XState's own docs call it out): a stale callback
     // fires against fresh state — here, a heartbeat onto a replaced socket.
@@ -180,54 +182,53 @@ describe(`gateway connection with a custom scheduler`, () => {
     expect(connection.state).toBe(`idle`);
   });
 });
+/**
+ * A connection whose socket is open but whose heartbeats go unanswered.
+ * Discord's docs prescribe closing and resuming rather than sending into the
+ * void — without it a bot looks connected forever while receiving nothing,
+ * the failure mode this package exists to make visible.
+ */
+const zombieHarness = async (): Promise<{
+  connection: GatewayConnection;
+  scheduler: ReturnType<typeof fakeScheduler>;
+  closeCodes: number[];
+  stop: () => void;
+}> => {
+  const scheduler = fakeScheduler();
+  const closeCodes: number[] = [];
+  const server = setupServer(
+    gateway.addEventListener(`connection`, ({ client }) => {
+      // Deliberately never ACK: this is what a zombied session looks like.
+      client.send(hello());
+    })
+  );
+  server.listen({ onUnhandledFrame: `error` });
+
+  const connection = new GatewayConnection({
+    token: `t`,
+    intents: [`GUILDS`],
+    scheduler
+  });
+  connection.onStateChange((state) => {
+    if (state === `closed`) closeCodes.push(1);
+  });
+  connection.connect();
+  await vi.waitFor(() => {
+    expect(scheduler.pending()).toBeGreaterThan(0);
+  });
+
+  return {
+    connection,
+    scheduler,
+    closeCodes,
+    stop: () => {
+      connection.close();
+      server.close();
+    }
+  };
+};
 
 describe(`zombie connection detection`, () => {
-  /**
-   * A connection whose socket is open but whose heartbeats go unanswered.
-   * Discord's docs prescribe closing and resuming rather than sending into the
-   * void — without it a bot looks connected forever while receiving nothing,
-   * the failure mode this package exists to make visible.
-   */
-  const zombieHarness = async (): Promise<{
-    connection: GatewayConnection;
-    scheduler: ReturnType<typeof fakeScheduler>;
-    closeCodes: number[];
-    stop: () => void;
-  }> => {
-    const scheduler = fakeScheduler();
-    const closeCodes: number[] = [];
-    const server = setupServer(
-      gateway.addEventListener(`connection`, ({ client }) => {
-        // Deliberately never ACK: this is what a zombied session looks like.
-        client.send(hello());
-      })
-    );
-    server.listen({ onUnhandledFrame: `error` });
-
-    const connection = new GatewayConnection({
-      token: `t`,
-      intents: [`GUILDS`],
-      scheduler
-    });
-    connection.onStateChange((state) => {
-      if (state === `closed`) closeCodes.push(1);
-    });
-    connection.connect();
-    await vi.waitFor(() => {
-      expect(scheduler.pending()).toBeGreaterThan(0);
-    });
-
-    return {
-      connection,
-      scheduler,
-      closeCodes,
-      stop: () => {
-        connection.close();
-        server.close();
-      }
-    };
-  };
-
   it(`closes the socket when a heartbeat goes unacknowledged`, async () => {
     const { scheduler, stop } = await zombieHarness();
 

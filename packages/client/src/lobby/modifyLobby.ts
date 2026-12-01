@@ -39,7 +39,7 @@ export const modifyLobbySchema = v.object({
         v.number(),
         v.integer(),
         v.minValue(5),
-        v.maxValue(604800)
+        v.maxValue(604_800)
       )
     })
   )

@@ -55,7 +55,7 @@ const byMessage = <T,>(
     groups.set(message, [...(groups.get(message) ?? []), item]);
   }
   return [...groups.entries()]
-    .sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))
+    .toSorted(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))
     .map(([message, grouped]) => ({ message, items: grouped }));
 };
 
@@ -156,106 +156,108 @@ const CountMeter = ({ count }: { count: Count }): ReactElement => {
     </Meter>
   );
 };
+const meters = (list: readonly ShownCount[]): ReactElement[] =>
+  list.map((count) => (
+    <CountMeter
+      key={`${count.metric}:${formatPath(count.path)}`}
+      count={count}
+    />
+  ));
 
 /** What `lint` says about the scene: the overall state, every finding with where it is in the file, and how much of each of Discord's limits is used. */
-export const FindingsPanel = memo(function FindingsPanel({
-  overall,
-  drawProblem,
-  findings,
-  counts,
-  onChoose,
-  canChoose,
-  messageCount = 1,
-  unknown = noReferences,
-  fileKind,
-  onDefine,
-  isDefineDisabled = false
-}: FindingsPanelProps): ReactElement {
-  const grouped = messageCount > 1;
-  const unknownId = useId();
-  const findingList = (
-    list: readonly ShownFinding[],
-    label: string
-  ): ReactElement => (
-    <ul className={styles.list} aria-label={label}>
-      {list.map((finding, index) => (
-        // oxlint-disable-next-line react/no-array-index-key -- two findings can share a code and path; their order is lint's.
-        <FindingItem
-          key={`${String(index)}:${finding.code}`}
-          finding={finding}
-          onChoose={canChoose?.(finding) === true ? onChoose : undefined}
-        />
-      ))}
-    </ul>
-  );
-  const meters = (list: readonly ShownCount[]): ReactElement[] =>
-    list.map((count) => (
-      <CountMeter
-        key={`${count.metric}:${formatPath(count.path)}`}
-        count={count}
-      />
-    ));
-  return (
-    <div className={styles.panel}>
-      <output className={styles.summary}>
-        <LintState overall={overall} />
-      </output>
-      {drawProblem === undefined ? null : (
-        <p className={styles.drawProblem}>
-          <strong>The renderer refused this scene.</strong> {drawProblem}
-        </p>
-      )}
-      {findings.length === 0 ? (
-        <p className={styles.none}>
-          No findings: Discord would accept this as written, and nothing in it
-          looks unintended.
-        </p>
-      ) : grouped ? (
-        byMessage(findings, (finding) => finding.path).map((group) => (
-          <div key={group.message ?? `scene`} className={styles.group}>
-            <h3 className={styles.groupName}>{groupName(group.message)}</h3>
-            {findingList(
-              group.items,
-              `Findings in ${groupName(group.message)}`
-            )}
-          </div>
-        ))
-      ) : (
-        findingList(findings, `Findings`)
-      )}
-      {unknown.length === 0 || onDefine === undefined ? null : (
-        <section className={styles.counts} aria-labelledby={unknownId}>
-          <h3 id={unknownId} className={styles.subheading}>
-            Not described in the scene
-          </h3>
-          <ul className={styles.unknownList}>
-            {unknown.map((reference) => (
-              <UnknownNote
-                key={`${reference.kind}:${reference.key}`}
-                reference={reference}
-                fileKind={fileKind}
-                onDefine={onDefine}
-                isDisabled={isDefineDisabled}
-              />
-            ))}
-          </ul>
-        </section>
-      )}
-      {counts.length === 0 ? null : (
-        <section className={styles.counts} aria-label="Limits">
-          <h3 className={styles.subheading}>Limits</h3>
-          {grouped
-            ? byMessage(counts, (count) => count.scenePath).map((group) => (
-                <div key={group.message ?? `scene`} className={styles.group}>
-                  <h4 className={styles.groupName}>
-                    {groupName(group.message)}
-                  </h4>
-                  {meters(group.items)}
-                </div>
-              ))
-            : meters(counts)}
-        </section>
-      )}
-    </div>
-  );
-});
+export const FindingsPanel = memo(
+  ({
+    overall,
+    drawProblem,
+    findings,
+    counts,
+    onChoose,
+    canChoose,
+    messageCount = 1,
+    unknown = noReferences,
+    fileKind,
+    onDefine,
+    isDefineDisabled = false
+  }: FindingsPanelProps): ReactElement => {
+    const grouped = messageCount > 1;
+    const unknownId = useId();
+    const findingList = (
+      list: readonly ShownFinding[],
+      label: string
+    ): ReactElement => (
+      <ul className={styles.list} aria-label={label}>
+        {list.map((finding, index) => (
+          // oxlint-disable-next-line react/no-array-index-key -- two findings can share a code and path; their order is lint's.
+          <FindingItem
+            key={`${String(index)}:${finding.code}`}
+            finding={finding}
+            onChoose={canChoose?.(finding) === true ? onChoose : undefined}
+          />
+        ))}
+      </ul>
+    );
+    return (
+      <div className={styles.panel}>
+        <output className={styles.summary}>
+          <LintState overall={overall} />
+        </output>
+        {drawProblem === undefined ? null : (
+          <p className={styles.drawProblem}>
+            <strong>The renderer refused this scene.</strong> {drawProblem}
+          </p>
+        )}
+        {findings.length === 0 ? (
+          <p className={styles.none}>
+            No findings: Discord would accept this as written, and nothing in it
+            looks unintended.
+          </p>
+        ) : grouped ? (
+          byMessage(findings, (finding) => finding.path).map((group) => (
+            <div key={group.message ?? `scene`} className={styles.group}>
+              <h3 className={styles.groupName}>{groupName(group.message)}</h3>
+              {findingList(
+                group.items,
+                `Findings in ${groupName(group.message)}`
+              )}
+            </div>
+          ))
+        ) : (
+          findingList(findings, `Findings`)
+        )}
+        {unknown.length === 0 || onDefine === undefined ? null : (
+          <section className={styles.counts} aria-labelledby={unknownId}>
+            <h3 id={unknownId} className={styles.subheading}>
+              Not described in the scene
+            </h3>
+            <ul className={styles.unknownList}>
+              {unknown.map((reference) => (
+                <UnknownNote
+                  key={`${reference.kind}:${reference.key}`}
+                  reference={reference}
+                  fileKind={fileKind}
+                  onDefine={onDefine}
+                  isDisabled={isDefineDisabled}
+                />
+              ))}
+            </ul>
+          </section>
+        )}
+        {counts.length === 0 ? null : (
+          <section className={styles.counts} aria-label="Limits">
+            <h3 className={styles.subheading}>Limits</h3>
+            {grouped
+              ? byMessage(counts, (count) => count.scenePath).map((group) => (
+                  <div key={group.message ?? `scene`} className={styles.group}>
+                    <h4 className={styles.groupName}>
+                      {groupName(group.message)}
+                    </h4>
+                    {meters(group.items)}
+                  </div>
+                ))
+              : meters(counts)}
+          </section>
+        )}
+      </div>
+    );
+  }
+);

@@ -93,6 +93,7 @@ export interface RenderResult {
 
 /** Thrown by {@link renderScene} when the scene itself cannot be drawn, such as a component the renderer does not support yet, as opposed to a browser or file that failed. Its message says what to change in the scene. */
 export class UndrawableSceneError extends Error {
+  // oxlint-disable-next-line unicorn/custom-error-definition -- false positive: the class sets `name` to its own name, through a class field the rule does not read.
   override name = `UndrawableSceneError`;
 }
 
@@ -488,8 +489,10 @@ export const renderScene = async (
       );
       // An open select's list hangs over what is below it, as the client's does, and can reach past the last message. The screenshot is of the scene's box, so grow the box's bottom padding until the list fits inside it with the usual space below.
       await page.evaluate(
-        ({ scene, overlay }) => {
-          for (const root of document.querySelectorAll<HTMLElement>(scene)) {
+        ({ scene: sceneQuery, overlay }) => {
+          for (const root of document.querySelectorAll<HTMLElement>(
+            sceneQuery
+          )) {
             const box = root.getBoundingClientRect();
             const padding = Number.parseFloat(
               getComputedStyle(root).paddingBottom
@@ -501,8 +504,9 @@ export const renderScene = async (
               )
             );
             const over = reach - (box.bottom - padding);
-            if (over > 0)
+            if (over > 0) {
               root.style.paddingBottom = `${String(padding + over)}px`;
+            }
             // A scene's height is rarely a whole number of pixels, since line heights are fractional, and where the fraction lands depends on the fonts a machine has. A screenshot of the scene alone takes the whole pixels that enclose it, while its place inside a sheet of viewports is measured and rounded, so the two could disagree by a row: on Linux a viewport cropped out of a sheet at its reported box was one row shorter than the same viewport drawn alone. Padding the scene to the next whole pixel makes its height the same number wherever it is drawn.
             const height = root.getBoundingClientRect().height;
             const short = Math.ceil(height) - height;
@@ -521,25 +525,34 @@ export const renderScene = async (
         viewports === undefined
           ? []
           : await page.evaluate(
-              ({ target, panel, scene, screen, fit, fold, scale, visible }) => {
+              ({
+                target: targetSelector,
+                panel,
+                scene: sceneQuery,
+                screen,
+                fit,
+                fold,
+                scale: scaleFactor,
+                visible
+              }) => {
                 const origin = document
-                  .querySelector(target)
+                  .querySelector(targetSelector)
                   ?.getBoundingClientRect() ?? { left: 0, top: 0 };
                 const box = (
                   rect: DOMRect
                 ): { x: number; y: number; width: number; height: number } => ({
-                  x: Math.round((rect.left - origin.left) * scale),
-                  y: Math.round((rect.top - origin.top) * scale),
-                  width: Math.round(rect.width * scale),
-                  height: Math.round(rect.height * scale)
+                  x: Math.round((rect.left - origin.left) * scaleFactor),
+                  y: Math.round((rect.top - origin.top) * scaleFactor),
+                  width: Math.round(rect.width * scaleFactor),
+                  height: Math.round(rect.height * scaleFactor)
                 });
                 // A bare drawing is its own one panel.
                 const panels = [
                   ...document.querySelectorAll<HTMLElement>(panel)
                 ].map((element, index) => {
-                  const content = element.matches(scene)
+                  const content = element.matches(sceneQuery)
                     ? element
-                    : element.querySelector<HTMLElement>(scene);
+                    : element.querySelector<HTMLElement>(sceneQuery);
                   // A framed screen is the drawing; whether the message fits is still the messages' own height, without the room a short one is given to fill the chat.
                   const drawn = element.querySelector(`[${screen}]`) ?? content;
                   const first = content?.firstElementChild;
@@ -571,8 +584,9 @@ export const renderScene = async (
                       : `Taller than one screen: about ${String(limit)} px of chat show at once (approximate); ${element.querySelector(`[${screen}]`) === null ? `the dashed line is where the screen ends` : `its top is cut off under the channel header, as the app shows the end of a channel`}.`;
                   }
                   // The line only means something when the drawing reaches it.
-                  if (fits === true)
+                  if (fits === true) {
                     element.querySelector(`[${fold}]`)?.remove();
+                  }
                 }
                 return panels.map(({ element, drawn, fits }) => {
                   const outer = element.getBoundingClientRect();

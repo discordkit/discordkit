@@ -17,6 +17,40 @@ import {
 import { sleep } from "../../utils/sleep.js";
 
 const server = setupServer();
+const api = (path: string): URL =>
+  new URL(`https://discord.com/api/v10${path}`);
+
+const rateLimited = (retryAfter: number, scope: `user` | `global`) =>
+  HttpResponse.json(
+    {
+      message: `You are being rate limited.`,
+      retry_after: retryAfter,
+      global: scope === `global`
+    },
+    {
+      status: 429,
+      headers: {
+        "Retry-After": String(retryAfter),
+        "X-RateLimit-Scope": scope,
+        ...(scope === `global` ? { "X-RateLimit-Global": `true` } : {})
+      }
+    }
+  );
+
+/** A promise the test resolves by hand, to mark or hold a moment. */
+const signal = (): { promise: Promise<void>; resolve: () => void } => {
+  const { promise, resolve }: PromiseWithResolvers<void> =
+    Promise.withResolvers();
+  return { promise, resolve };
+};
+
+const bucketHeaders = (bucket: string, remaining: number) => ({
+  "X-RateLimit-Bucket": bucket,
+  "X-RateLimit-Limit": `1`,
+  "X-RateLimit-Remaining": String(remaining),
+  "X-RateLimit-Reset": String(Date.now() / 1000 + 0.5),
+  "X-RateLimit-Reset-After": `0.5`
+});
 
 describe(`discordSession`, () => {
   beforeAll(() => server.listen({ onUnhandledFrame: `error` }));
@@ -190,7 +224,7 @@ describe(`discordSession`, () => {
       expect(requestCount).toBeGreaterThanOrEqual(7);
       // About 4s: the session waits out the reset the 5th response announces,
       // then this handler still answers the 6th request with a 429.
-    }, 10000);
+    }, 10_000);
 
     it(`handles global rate limits`, async () => {
       const guildId = `123456789`;
@@ -258,8 +292,8 @@ describe(`discordSession`, () => {
       server.use(
         http.post(
           `https://discord.com/api/v10/webhooks/${webhookId}/${webhookToken}`,
-          () => {
-            return HttpResponse.json(
+          () =>
+            HttpResponse.json(
               { id: `1`, channel_id: `2` },
               {
                 status: 204,
@@ -271,8 +305,7 @@ describe(`discordSession`, () => {
                   "X-RateLimit-Bucket": `webhook`
                 }
               }
-            );
-          }
+            )
         )
       );
 
@@ -360,35 +393,32 @@ describe(`discordSession`, () => {
       expect(response.status).toBe(200);
       expect(attemptCount).toBe(2);
       expect(elapsed).toBeGreaterThanOrEqual(400);
-    }, 10000);
+    }, 10_000);
 
     it(`handles shared scope 429s without counting as invalid requests`, async () => {
       const guildId = `123456789`;
 
       server.use(
-        http.get(
-          `https://discord.com/api/v10/guilds/${guildId}/channels`,
-          () => {
-            return HttpResponse.json(
-              {
-                message: `The resource is being rate limited.`,
-                retry_after: 0.1,
-                global: false
-              },
-              {
-                status: 429,
-                headers: {
-                  "Retry-After": `0.1`,
-                  "X-RateLimit-Limit": `10`,
-                  "X-RateLimit-Remaining": `9`,
-                  "X-RateLimit-Reset": String(Date.now() / 1000 + 0.1),
-                  "X-RateLimit-Reset-After": `0.1`,
-                  "X-RateLimit-Bucket": `guild-channels`,
-                  "X-RateLimit-Scope": `shared`
-                }
+        http.get(`https://discord.com/api/v10/guilds/${guildId}/channels`, () =>
+          HttpResponse.json(
+            {
+              message: `The resource is being rate limited.`,
+              retry_after: 0.1,
+              global: false
+            },
+            {
+              status: 429,
+              headers: {
+                "Retry-After": `0.1`,
+                "X-RateLimit-Limit": `10`,
+                "X-RateLimit-Remaining": `9`,
+                "X-RateLimit-Reset": String(Date.now() / 1000 + 0.1),
+                "X-RateLimit-Reset-After": `0.1`,
+                "X-RateLimit-Bucket": `guild-channels`,
+                "X-RateLimit-Scope": `shared`
               }
-            );
-          }
+            }
+          )
         )
       );
 
@@ -403,7 +433,7 @@ describe(`discordSession`, () => {
       // After max retries, we get back the 429
       expect(response.status).toBe(429);
       // The important part: this didn't throw or hang
-    }, 10000);
+    }, 10_000);
 
     it(`processes requests in FIFO order`, async () => {
       const results: number[] = [];
@@ -445,29 +475,32 @@ describe(`discordSession`, () => {
     });
 
     it(`provides queue size monitoring`, async () => {
+      // oxlint-disable-next-line unicorn/consistent-function-scoping -- placeholder until the mocked request arrives and replaces it with its resolver.
       let resolveRequest: () => void = () => {};
 
       server.use(
-        http.get(`https://discord.com/api/v10/test`, async () => {
-          return new Promise((resolve) => {
-            resolveRequest = () => {
-              resolve(
-                HttpResponse.json(
-                  { success: true },
-                  {
-                    headers: {
-                      "X-RateLimit-Limit": `50`,
-                      "X-RateLimit-Remaining": `49`,
-                      "X-RateLimit-Reset": String(Date.now() / 1000 + 1),
-                      "X-RateLimit-Reset-After": `1`,
-                      "X-RateLimit-Bucket": `test`
+        http.get(
+          `https://discord.com/api/v10/test`,
+          async () =>
+            new Promise((resolve) => {
+              resolveRequest = () => {
+                resolve(
+                  HttpResponse.json(
+                    { success: true },
+                    {
+                      headers: {
+                        "X-RateLimit-Limit": `50`,
+                        "X-RateLimit-Remaining": `49`,
+                        "X-RateLimit-Reset": String(Date.now() / 1000 + 1),
+                        "X-RateLimit-Reset-After": `1`,
+                        "X-RateLimit-Bucket": `test`
+                      }
                     }
-                  }
-                )
-              );
-            };
-          });
-        })
+                  )
+                );
+              };
+            })
+        )
       );
 
       const session = new DiscordSession(`Bot test-token`);
@@ -481,7 +514,9 @@ describe(`discordSession`, () => {
       );
 
       // Give the queue processor time to pick up the first request
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 10);
+      });
 
       const promise2 = session.queueRequest(
         new URL(`https://discord.com/api/v10/test`),
@@ -500,17 +535,23 @@ describe(`discordSession`, () => {
       await promise1;
 
       // Give processor time to move to next request
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 10);
+      });
       expect(session.getQueueSize()).toBe(1);
 
       // Resolve remaining
       resolveRequest();
       await promise2;
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 10);
+      });
 
       resolveRequest();
       await promise3;
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 10);
+      });
 
       expect(session.getQueueSize()).toBe(0);
     });
@@ -522,8 +563,8 @@ describe(`discordSession`, () => {
       server.use(
         http.post(
           `https://discord.com/api/v10/webhooks/${webhookId}/${webhookToken}`,
-          () => {
-            return new HttpResponse(null, {
+          () =>
+            new HttpResponse(null, {
               status: 204,
               headers: {
                 "X-RateLimit-Limit": `5`,
@@ -532,8 +573,7 @@ describe(`discordSession`, () => {
                 "X-RateLimit-Reset-After": `1`,
                 "X-RateLimit-Bucket": `webhook`
               }
-            });
-          }
+            })
         )
       );
 
@@ -573,35 +613,6 @@ describe(`discordSession`, () => {
   // channel, guild and webhook separately. Interaction endpoints sit outside
   // the global limit. https://discord.com/developers/docs/topics/rate-limits
   describe(`rate limit buckets`, () => {
-    const api = (path: string): URL =>
-      new URL(`https://discord.com/api/v10${path}`);
-
-    const rateLimited = (retryAfter: number, scope: `user` | `global`) =>
-      HttpResponse.json(
-        {
-          message: `You are being rate limited.`,
-          retry_after: retryAfter,
-          global: scope === `global`
-        },
-        {
-          status: 429,
-          headers: {
-            "Retry-After": String(retryAfter),
-            "X-RateLimit-Scope": scope,
-            ...(scope === `global` ? { "X-RateLimit-Global": `true` } : {})
-          }
-        }
-      );
-
-    /** A promise the test resolves by hand, to mark or hold a moment. */
-    const signal = (): { promise: Promise<void>; resolve: () => void } => {
-      let settle: () => void = () => {};
-      const promise = new Promise<void>((resolve) => {
-        settle = resolve;
-      });
-      return { promise, resolve: settle };
-    };
-
     it(`answers an interaction while another route waits out a 429`, async () => {
       // WHY: Discord voids an interaction that is not answered within 3
       // seconds, and the user sees "This interaction failed". A 429 on some
@@ -643,7 +654,7 @@ describe(`discordSession`, () => {
       expect(reply.status).toBe(204);
       expect(messageSettled).toBe(false);
       await message;
-    }, 10000);
+    }, 10_000);
 
     it(`does not hold one channel's requests behind another channel's 429`, async () => {
       // WHY: `channel_id` is a major parameter, so Discord counts each
@@ -680,7 +691,7 @@ describe(`discordSession`, () => {
       expect(quiet.status).toBe(200);
       expect(busySettled).toBe(false);
       await busy;
-    }, 10000);
+    }, 10_000);
 
     it(`sends requests on one route one at a time, in the order they were made`, async () => {
       // WHY: two messages sent to one channel must post in the order the bot
@@ -765,7 +776,7 @@ describe(`discordSession`, () => {
       expect(otherHits).toBe(0);
       await Promise.all([me, other]);
       expect(otherHits).toBe(1);
-    }, 10000);
+    }, 10_000);
 
     it(`keeps to 50 requests a second when they are spread over many routes`, async () => {
       // WHY: the global limit counts every request the bot makes, whatever
@@ -823,14 +834,6 @@ describe(`discordSession`, () => {
     });
 
     describe(`known limits`, () => {
-      const bucketHeaders = (bucket: string, remaining: number) => ({
-        "X-RateLimit-Bucket": bucket,
-        "X-RateLimit-Limit": `1`,
-        "X-RateLimit-Remaining": String(remaining),
-        "X-RateLimit-Reset": String(Date.now() / 1000 + 0.5),
-        "X-RateLimit-Reset-After": `0.5`
-      });
-
       it(`waits for an empty bucket to reset rather than send into a 429`, async () => {
         // WHY: every 429 counts toward Discord's limit of 10,000 invalid
         // requests in 10 minutes, after which Cloudflare bans the bot's IP.
@@ -928,10 +931,10 @@ describe(`discordSession`, () => {
       // Gate that keeps an "intruder" request's `request()` scope OPEN — i.e.
       // holds `#activeToken` set to the intruder's token — across the window in
       // which the first request's retry fires.
-      let releaseIntruder: () => void = () => {};
-      const intruderGate = new Promise<void>((resolve) => {
-        releaseIntruder = resolve;
-      });
+      const {
+        promise: intruderGate,
+        resolve: releaseIntruder
+      }: PromiseWithResolvers<void> = Promise.withResolvers();
 
       server.use(
         http.get(`https://discord.com/api/v10/users/@me`, ({ request }) => {
@@ -1000,7 +1003,7 @@ describe(`discordSession`, () => {
         `Bearer user-access-token`,
         `Bearer user-access-token`
       ]);
-    }, 10000);
+    }, 10_000);
 
     it(`keeps each concurrent user's token isolated across the shared queue`, async () => {
       // Map the auth header each request arrived with, keyed by a per-user

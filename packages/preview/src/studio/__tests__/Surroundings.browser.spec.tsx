@@ -84,7 +84,7 @@ const mentioning = json({
   messages: [
     {
       payload: {
-        flags: 32768,
+        flags: 32_768,
         components: [{ type: 10, content: `Over to <@${snowflake}>.` }]
       }
     }
@@ -95,7 +95,7 @@ const mentioning = json({
 const textOf = (heading: string): string =>
   page
     .getByRole(`region`, {
-      name: new RegExp(`^${heading.replace(/\./g, `\\.`)}`)
+      name: new RegExp(`^${heading.replaceAll(`.`, `\\.`)}`)
     })
     .element().textContent;
 
@@ -166,7 +166,7 @@ describe(`the scene's surroundings`, () => {
         messages: [
           {
             payload: {
-              flags: 32768,
+              flags: 32_768,
               components: [
                 {
                   type: 12,
@@ -211,7 +211,7 @@ describe(`the scene's surroundings`, () => {
       })
     );
     await vi.waitFor(() =>
-      expect(textOf(`chart.png`)).toMatch(/Served as image\/png, 2(\.0)? kB/)
+      expect(textOf(`chart.png`)).toMatch(/Served as image\/png, 2(?:\.0)? kB/)
     );
     await vi.waitFor(() =>
       expect(textOf(`notes.png`)).toMatch(

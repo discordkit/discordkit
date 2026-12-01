@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { ChannelType } from "@discordkit/client/channel/types/ChannelType";
 import { ButtonStyle } from "@discordkit/client/components/types/ButtonStyle";
 import { ComponentType } from "@discordkit/client/components/types/ComponentType";
 import type { ActionRow } from "@discordkit/client/components/types/ActionRow";
@@ -860,7 +861,7 @@ export const inbouSettings: Scene = {
               selectRow({
                 type: ComponentType.ChannelSelect,
                 customId: `settings:channel`,
-                channelTypes: [0],
+                channelTypes: [ChannelType.GUILD_TEXT],
                 defaultValues: [{ id: channels.dailyQuiz, type: `channel` }]
               })
             ]

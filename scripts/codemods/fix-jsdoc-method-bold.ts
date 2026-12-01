@@ -7,10 +7,9 @@
  */
 
 import { readFileSync, writeFileSync, globSync } from "node:fs";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 
-const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), `../..`);
+const projectRoot = resolve(import.meta.dirname, `../..`);
 
 const targetFiles = globSync(`packages/client/src/**/*.ts`, {
   cwd: projectRoot
@@ -22,9 +21,9 @@ for (const rel of targetFiles) {
   const source = readFileSync(file, `utf8`);
   // Match: leading `* ` indent (any spaces), `**`, METHOD, `*` (single), space, backtick.
   // Replace the trailing single `*` with `**`.
-  const next = source.replace(
-    /^(\s+\*\s+\*\*(?:GET|POST|PUT|PATCH|DELETE))\*(\s+`)/gm,
-    `$1**$2`
+  const next = source.replaceAll(
+    /^(?<head>\s+\*\s+\*\*(?:GET|POST|PUT|PATCH|DELETE))\*(?<tail>\s+`)/gm,
+    `$<head>**$<tail>`
   );
   if (next !== source) {
     writeFileSync(file, next, `utf8`);

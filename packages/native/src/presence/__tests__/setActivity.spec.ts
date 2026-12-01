@@ -45,14 +45,15 @@ describe(`setActivity (mock backend)`, () => {
     expect(presenceOf(state).state).toBe(`a demo`);
   });
 
-  it(`maps each activity type to its ABI enum value`, async () => {
-    for (const [type, code] of [
-      [`playing`, 0],
-      [`streaming`, 1],
-      [`listening`, 2],
-      [`watching`, 3],
-      [`competing`, 5]
-    ] as const) {
+  it.each([
+    [`playing`, 0],
+    [`streaming`, 1],
+    [`listening`, 2],
+    [`watching`, 3],
+    [`competing`, 5]
+  ] as const)(
+    `maps activity type %s to ABI enum value %i`,
+    async (type, code) => {
       using client = createClient(config);
       const state = mockStateOf(client.lib);
       await setActivity({ type }, { client });
@@ -60,14 +61,15 @@ describe(`setActivity (mock backend)`, () => {
       // every user — exactly the kind of off-by-one a literal table prevents.
       expect(presenceOf(state).type).toBe(code);
     }
-  });
+  );
 
-  it(`maps each statusDisplayType key to its ABI enum value`, async () => {
-    for (const [statusDisplayType, code] of [
-      [`name`, 0],
-      [`state`, 1],
-      [`details`, 2]
-    ] as const) {
+  it.each([
+    [`name`, 0],
+    [`state`, 1],
+    [`details`, 2]
+  ] as const)(
+    `maps statusDisplayType %s to ABI enum value %i`,
+    async (statusDisplayType, code) => {
       using client = createClient(config);
       const state = mockStateOf(client.lib);
       await setActivity({ type: `playing`, statusDisplayType }, { client });
@@ -76,7 +78,7 @@ describe(`setActivity (mock backend)`, () => {
       expect(presenceOf(state).statusDisplayType).toBe(code);
       expect(state.calls).toContain(`Discord_Activity_SetStatusDisplayType`);
     }
-  });
+  );
 
   it(`omits statusDisplayType when unset (leaves the SDK default)`, async () => {
     using client = createClient(config);

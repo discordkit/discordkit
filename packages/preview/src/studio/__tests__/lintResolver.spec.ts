@@ -1,3 +1,5 @@
+import { ButtonStyle } from "@discordkit/client/components/types/ButtonStyle";
+import { ComponentType } from "@discordkit/client/components/types/ComponentType";
 import { get } from "react-hook-form";
 import { describe, expect, it } from "vite-plus/test";
 import { lint } from "../../lint/index.js";
@@ -12,12 +14,19 @@ const scene: Scene = {
   messages: [
     {
       payload: {
-        flags: 32768,
+        flags: 32_768,
         components: [
-          { type: 10, content: `-#Small print` },
+          { type: ComponentType.TextDisplay, content: `-#Small print` },
           {
-            type: 1,
-            components: [{ type: 2, style: 5, label: `Link`, customId: `x` }]
+            type: ComponentType.ActionRow,
+            components: [
+              {
+                type: ComponentType.Button,
+                style: ButtonStyle.Link,
+                label: `Link`,
+                customId: `x`
+              }
+            ]
           }
         ]
       }
@@ -52,7 +61,7 @@ describe(`the lint resolver`, () => {
     const errors = findingsToErrors(lint(scene).findings, scene);
     const codes = lint(scene)
       .findings.map((finding) => finding.code)
-      .sort();
+      .toSorted();
     const collected: string[] = [];
     const walk = (node: unknown): void => {
       if (typeof node !== `object` || node === null) return;
@@ -67,7 +76,7 @@ describe(`the lint resolver`, () => {
       for (const child of Object.values(node)) walk(child);
     };
     walk(errors);
-    expect(collected.sort()).toEqual(codes);
+    expect(collected.toSorted()).toEqual(codes);
   });
 
   it(`passes a clean scene through with no errors`, async () => {

@@ -96,6 +96,44 @@ const isInView = (element: HTMLElement): boolean => {
 
 const focusable = `input:not([type="hidden"]):not([disabled]):not([tabindex="-1"]), textarea:not([disabled]), button:not([disabled]):not([tabindex="-1"])`;
 
+const messageKinds = [
+  {
+    id: `v2` as const,
+    label: `Components V2 message`,
+    detail: `Containers, text and media`
+  },
+  {
+    id: `classic` as const,
+    label: `Classic message`,
+    detail: `Text, embeds and rows of buttons`
+  }
+];
+
+/** Whether the node at `path` sits in a list it can be copied, moved and removed in: any component or embed, and a message in a scene file, whose messages are a list of their own. */
+const isMovable = (path: Path, sceneFile: boolean): boolean =>
+  typeof path.at(-1) === `number` &&
+  (path.length > 2 || (sceneFile && path.length === 2));
+
+const findNode = (
+  nodes: readonly TreeNode[],
+  id: string
+): TreeNode | undefined => {
+  for (const node of nodes) {
+    if (node.id === id) return node;
+    const found = findNode(node.children, id);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+};
+const duplicateVerb = (name: string): string => `Duplicate ${name}`;
+
+const removeVerb = (name: string): string => `Remove ${name}`;
+
+const moveVerb =
+  (delta: -1 | 1) =>
+  (name: string): string =>
+    `Move ${name} ${delta === -1 ? `up` : `down`}`;
+
 /** The structured editor: the component tree, with what can be done to the selected row above it, and the selected row's form below. On an empty scene, the starting points. */
 export const EditPanel = ({
   scene,
@@ -252,11 +290,11 @@ export const EditPanel = ({
   const messageUnavailable = sceneFile
     ? undefined
     : `This file holds one message's payload, with no room for another. Make it a scene first (Convert to a scene, in the message's form).`;
-  const modalUnavailable = !sceneFile
-    ? `This file holds one payload, with no room for a modal beside it. Make it a scene first (Convert to a scene).`
-    : scene.modal === undefined
+  const modalUnavailable = sceneFile
+    ? scene.modal === undefined
       ? undefined
-      : `The scene already has a modal; Discord shows one at a time.`;
+      : `The scene already has a modal; Discord shows one at a time.`
+    : `This file holds one payload, with no room for a modal beside it. Make it a scene first (Convert to a scene).`;
   const addMessage = (kind: `v2` | `classic`): void => {
     run(
       (current) => insertMessage(current, kind, messageIndex),
@@ -301,12 +339,6 @@ export const EditPanel = ({
       `tree`,
       verb(findNode(nodes, id)?.name ?? `component`)
     );
-  const duplicateVerb = (name: string): string => `Duplicate ${name}`;
-  const removeVerb = (name: string): string => `Remove ${name}`;
-  const moveVerb =
-    (delta: -1 | 1) =>
-    (name: string): string =>
-      `Move ${name} ${delta === -1 ? `up` : `down`}`;
 
   const menuItem = (slot: ChildSlot, after: boolean): ReactElement => (
     <MenuItem
@@ -477,12 +509,13 @@ export const EditPanel = ({
             isMovable={(at) => isMovable(at, sceneFile)}
             onMove={(id, delta) => {
               const at = parsePathKey(id);
-              if (canMove(scene, at, delta))
+              if (canMove(scene, at, delta)) {
                 byId(
                   id,
                   (current) => moveBy(current, at, delta),
                   moveVerb(delta)
                 );
+              }
             }}
             onRemove={(id) => byId(id, removeAt, removeVerb)}
             onDuplicate={(id) => byId(id, duplicateAt, duplicateVerb)}
@@ -503,34 +536,4 @@ export const EditPanel = ({
       </div>
     </div>
   );
-};
-
-const messageKinds = [
-  {
-    id: `v2` as const,
-    label: `Components V2 message`,
-    detail: `Containers, text and media`
-  },
-  {
-    id: `classic` as const,
-    label: `Classic message`,
-    detail: `Text, embeds and rows of buttons`
-  }
-];
-
-/** Whether the node at `path` sits in a list it can be copied, moved and removed in: any component or embed, and a message in a scene file, whose messages are a list of their own. */
-const isMovable = (path: Path, sceneFile: boolean): boolean =>
-  typeof path.at(-1) === `number` &&
-  (path.length > 2 || (sceneFile && path.length === 2));
-
-const findNode = (
-  nodes: readonly TreeNode[],
-  id: string
-): TreeNode | undefined => {
-  for (const node of nodes) {
-    if (node.id === id) return node;
-    const found = findNode(node.children, id);
-    if (found !== undefined) return found;
-  }
-  return undefined;
 };

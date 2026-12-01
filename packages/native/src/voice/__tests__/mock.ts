@@ -411,11 +411,12 @@ registerMockHandlers({
   },
   Discord_Call_SetVADThreshold: (ctx) => {
     const c = callOf(ctx.args[0]);
-    if (c)
+    if (c) {
       c.vad = {
         automatic: Boolean(ctx.args[1]),
         threshold: ctx.args[2] as number
       };
+    }
     return undefined;
   },
   // --- Call event setters ---

@@ -19,6 +19,7 @@ describe(`activity invite subscriptions (mock backend)`, () => {
     using client = createClient(config);
     const state = mockStateOf(client.lib);
     const received: ActivityInvite[] = [];
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _sub = onActivityInviteCreated((i) => received.push(i), { client });
 
     fireActivityInvite(
@@ -44,7 +45,9 @@ describe(`activity invite subscriptions (mock backend)`, () => {
     const state = mockStateOf(client.lib);
     const created: ActivityInvite[] = [];
     const updated: ActivityInvite[] = [];
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _c = onActivityInviteCreated((i) => created.push(i), { client });
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _u = onActivityInviteUpdated((i) => updated.push(i), { client });
 
     fireActivityInvite(state, `updated`, makeInvite({ valid: false }));

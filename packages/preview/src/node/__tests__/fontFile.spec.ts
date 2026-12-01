@@ -32,16 +32,16 @@ const fvar = (min: number, max: number): Buffer => {
   table.writeUInt16BE(1, 8);
   table.writeUInt16BE(20, 10);
   table.write(`wght`, 16, `latin1`);
-  table.writeInt32BE(min * 65536, 20);
-  table.writeInt32BE(400 * 65536, 24);
-  table.writeInt32BE(max * 65536, 28);
+  table.writeInt32BE(min * 65_536, 20);
+  table.writeInt32BE(400 * 65_536, 24);
+  table.writeInt32BE(max * 65_536, 28);
   return table;
 };
 
 /** A TrueType file holding only `tables`. */
 const sfnt = (
   tables: Record<string, Buffer>,
-  signature = 0x00010000
+  signature = 0x00_01_00_00
 ): Buffer => {
   const entries = Object.entries(tables);
   const header = Buffer.alloc(12 + entries.length * 16);
@@ -67,7 +67,7 @@ const woff = (tables: Record<string, Buffer>): Buffer => {
   const entries = Object.entries(tables);
   const header = Buffer.alloc(44 + entries.length * 20);
   header.write(`wOFF`, 0, `latin1`);
-  header.writeUInt32BE(0x00010000, 4);
+  header.writeUInt32BE(0x00_01_00_00, 4);
   header.writeUInt16BE(entries.length, 12);
   let offset = header.length;
   const bodies: Buffer[] = [];
@@ -111,13 +111,13 @@ describe(`readFontDescriptors`, () => {
 
   it(`reads a static TrueType font's weight and italic bit`, () => {
     expect(
-      readFontDescriptors(sfnt({ "OS/2": os2(700, 0x0001) }))
+      readFontDescriptors(sfnt({ "OS/2": os2(700, 0x00_01) }))
     ).toStrictEqual({
       weight: `700`,
       style: `italic`
     });
     expect(
-      readFontDescriptors(sfnt({ "OS/2": os2(500, 0x0040) }))
+      readFontDescriptors(sfnt({ "OS/2": os2(500, 0x00_40) }))
     ).toStrictEqual({
       weight: `500`,
       style: `normal`
@@ -125,7 +125,7 @@ describe(`readFontDescriptors`, () => {
   });
 
   it(`reads an oblique font as the italic face, as browsers do`, () => {
-    expect(readFontDescriptors(sfnt({ "OS/2": os2(400, 0x0200) })).style).toBe(
+    expect(readFontDescriptors(sfnt({ "OS/2": os2(400, 0x02_00) })).style).toBe(
       `italic`
     );
   });

@@ -39,7 +39,7 @@ const _messageSchema = v.object({
   /** contents of the message */
   content: v.string(),
   /** when this message was sent */
-  timestamp: timestamp,
+  timestamp,
   /** when this message was edited (or null if never) */
   editedTimestamp: v.nullable(timestamp),
   /** whether this was a TTS message */
@@ -87,6 +87,7 @@ const _messageSchema = v.object({
     v.array(messageSnapshotSchema) as v.GenericSchema<MessageSnapshot[]>
   ),
   /** the message associated with the message_reference */
+  // oxlint-disable-next-line no-use-before-define -- a message embeds the message it replies to; `v.lazy` defers the self-reference until validation.
   referencedMessage: v.nullish(v.lazy((): v.GenericSchema => messageSchema)),
   /** Sent if the message is sent as a result of an interaction */
   interactionMetadata: v.exactOptional(

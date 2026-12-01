@@ -125,24 +125,23 @@ describe(`a section`, () => {
     expect(box(accessory).width).toBe(85);
   });
 });
+const mountThumbnail = (
+  overrides: Partial<Thumbnail> = {},
+  scene: Parameters<typeof mountComponents>[1] = {}
+): { holder: HTMLElement; image: HTMLImageElement } => {
+  const { accessory } = mountSection(
+    section([`Text`], thumbnail(overrides)),
+    scene
+  );
+  const image = accessory.querySelector(`img`);
+  if (!image) throw new Error(`No picture.`);
+  return {
+    holder: find(accessory, byClass(thumbnailStyles.thumbnail)),
+    image
+  };
+};
 
 describe(`a thumbnail`, () => {
-  const mountThumbnail = (
-    overrides: Partial<Thumbnail> = {},
-    scene: Parameters<typeof mountComponents>[1] = {}
-  ): { holder: HTMLElement; image: HTMLImageElement } => {
-    const { accessory } = mountSection(
-      section([`Text`], thumbnail(overrides)),
-      scene
-    );
-    const image = accessory.querySelector(`img`);
-    if (!image) throw new Error(`No picture.`);
-    return {
-      holder: find(accessory, byClass(thumbnailStyles.thumbnail)),
-      image
-    };
-  };
-
   it(`is Discord's 85px square with 8px corners, the picture cropped to fill it`, () => {
     const { holder, image } = mountThumbnail();
     expect([box(holder).width, box(holder).height]).toStrictEqual([85, 85]);

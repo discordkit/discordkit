@@ -24,6 +24,7 @@ const opaque = `\u0000`;
 
 /** A node's visible text with formatting removed, so a pattern can be matched across `**bold**` and the like. Code is opaque: nothing inside it is markdown. */
 const flatten = (nodes: readonly MarkdownNode[]): string =>
+  // oxlint-disable-next-line no-use-before-define -- flatten and flattenNode are mutually recursive.
   nodes.map(flattenNode).join(``);
 
 const flattenNode = (node: MarkdownNode): string => {
@@ -142,7 +143,7 @@ export const markdownFindings = (
       }
     }
     // A lone `#` mid-line is too often meant literally ("ticket # 12") to report.
-    const midLine = /[^\S\n](#{2,3}|-#) +\S/g;
+    const midLine = /[^\S\n](?<marker>#{2,3}|-#) +\S/g;
     for (const match of text.matchAll(midLine)) {
       const [, marker] = match;
       const before = text.slice(0, match.index);
@@ -161,7 +162,7 @@ export const markdownFindings = (
       }
     }
     for (const [whole, target] of text.matchAll(
-      /\[[^\]\n]+\]\(\s*<?([^)\s>]+)>?\)/g
+      /\[[^\]\n]+\]\(\s*<?(?<target>[^)\s>]+)>?\)/g
     )) {
       if (/^https?:\/\//i.test(target)) continue;
       add(

@@ -61,7 +61,7 @@ const _timeoutActionSchema = v.object({
   /** required metadata for TIMEOUT */
   metadata: v.object({
     /** timeout duration in seconds (max 2419200 — 4 weeks) */
-    durationSeconds: boundedInteger({ max: 2419200 })
+    durationSeconds: boundedInteger({ max: 2_419_200 })
   })
 });
 

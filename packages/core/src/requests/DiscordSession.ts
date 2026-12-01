@@ -62,7 +62,7 @@ const toRoute = (method: RequestMethod, resource: URL): Route => {
     // Without this, each emoji would get its own queue and they would race.
     // Taken from discord.js, which groups them the same way.
     .replace(/\/reactions\/.*/, `/reactions/:reaction`)
-    .replace(/\/\d+(?=\/|$)/g, `/:id`);
+    .replaceAll(/\/\d+(?=\/|$)/g, `/:id`);
 
   let major = ``;
   if (top === `channels` || top === `guilds` || top === `interactions`) {
@@ -151,7 +151,7 @@ export class DiscordSession {
     windowStart: Date.now()
   };
 
-  #invalidRequestLimit = 10000;
+  #invalidRequestLimit = 10_000;
   #invalidRequestWindow = 10 * 60 * 1000; // 10 minutes in ms
 
   get ready(): boolean {
@@ -282,8 +282,8 @@ export class DiscordSession {
     method: RequestMethod,
     body?: string | FormData | null,
     options?: RequestOptions
-  ): Promise<Response> => {
-    return new Promise((resolve, reject) => {
+  ): Promise<Response> =>
+    new Promise((resolve, reject) => {
       const route = toRoute(method, resource);
       const request: QueuedRequest = {
         resource,
@@ -311,7 +311,6 @@ export class DiscordSession {
       this.#queues.set(key, fresh);
       void this.#processQueue(key, fresh);
     });
-  };
 
   /**
    * Send one queue's requests in order, one at a time. Queues for other
@@ -328,12 +327,14 @@ export class DiscordSession {
 
       // The request stays in the queue, and counts in getQueueSize(), until it
       // may be sent.
+      // oxlint-disable-next-line no-await-in-loop -- the per-bucket queue sends one request at a time, in order, to respect Discord's rate limits.
       await this.#awaitTurn(request.route);
       // clearSession() emptied the queue while this request waited.
       if (queue[0] !== request) continue;
 
       queue.shift();
       try {
+        // oxlint-disable-next-line no-await-in-loop -- the per-bucket queue sends one request at a time, in order, to respect Discord's rate limits.
         const response = await this.#executeRequest(request);
         request.resolve(response);
       } catch (error) {
@@ -369,6 +370,7 @@ export class DiscordSession {
       wait > 0;
       wait = this.#delayFor(route)
     ) {
+      // oxlint-disable-next-line no-await-in-loop -- waits until the rate-limit window opens; each wait depends on the last.
       await sleep(wait);
     }
 

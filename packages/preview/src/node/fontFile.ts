@@ -110,7 +110,7 @@ const tablesOf = (data: Buffer): Tables => {
   if (
     signature === `OTTO` ||
     signature === `true` ||
-    data.readUInt32BE(0) === 0x00010000
+    data.readUInt32BE(0) === 0x00_01_00_00
   ) {
     return sfntTables(data);
   }
@@ -128,8 +128,8 @@ const weightRange = (fvar: Buffer | undefined): string | undefined => {
   for (let index = 0; index < axisCount; index++) {
     const axis = axesOffset + index * axisSize;
     if (tag(fvar, axis) === `wght`) {
-      const min = Math.round(fvar.readInt32BE(axis + 4) / 65536);
-      const max = Math.round(fvar.readInt32BE(axis + 12) / 65536);
+      const min = Math.round(fvar.readInt32BE(axis + 4) / 65_536);
+      const max = Math.round(fvar.readInt32BE(axis + 12) / 65_536);
       return `${String(min)} ${String(max)}`;
     }
   }
@@ -152,6 +152,6 @@ export const readFontDescriptors = (data: Buffer): FontDescriptors => {
     weight:
       weightRange(tables.get(`fvar`)) ?? String(os2.readUInt16BE(4) || 400),
     // Bit 0 is italic, bit 9 oblique; the browser treats both as the italic face.
-    style: (fsSelection & 0x0201) === 0 ? `normal` : `italic`
+    style: (fsSelection & 0x02_01) === 0 ? `normal` : `italic`
   };
 };

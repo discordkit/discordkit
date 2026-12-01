@@ -56,7 +56,9 @@ describe(`dispatchEvent`, () => {
     const messages = vi.fn<(data: MessageCreate) => void>();
     const guilds = vi.fn<(data: Guild) => void>();
 
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _m = onMessageCreate(messages, { connection });
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _g = onGuildCreate(guilds, { connection });
 
     connection.emit({ type: `MESSAGE_CREATE`, data: { content: `hi` } });
@@ -70,10 +72,13 @@ describe(`dispatchEvent`, () => {
   it(`opens exactly one dispatch subscription per connection`, () => {
     const connection = fakeConnection();
 
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _a = onMessageCreate(vi.fn<(data: MessageCreate) => void>(), {
       connection
     });
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _b = onGuildCreate(vi.fn<(data: Guild) => void>(), { connection });
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _c = onReady(vi.fn<(data: Ready) => void>(), { connection });
 
     // Three event types, ONE upstream subscription. Registering one per
@@ -92,7 +97,7 @@ describe(`dispatchEvent`, () => {
 
     // A handler that keeps firing after unsubscribe leaks work and, worse,
     // can act on events the caller believes it stopped listening for.
-    expect(handler).toHaveBeenCalledTimes(1);
+    expect(handler).toHaveBeenCalledOnce();
   });
 
   it(`is idempotent on repeated unsubscribe`, () => {
@@ -110,6 +115,7 @@ describe(`dispatchEvent`, () => {
   it(`camelizes the payload it hands to a typed handler`, () => {
     const connection = fakeConnection();
     const handler = vi.fn<(data: MessageCreate) => void>();
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _sub = onMessageCreate(handler, { connection });
 
     // The connection delivers Discord's raw snake_case; the fan-out camelizes
@@ -130,6 +136,7 @@ describe(`dispatchEvent`, () => {
 
   it(`does not camelize an event nobody subscribed to`, () => {
     const connection = fakeConnection();
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _sub = onMessageCreate(vi.fn<(data: MessageCreate) => void>(), {
       connection
     });
@@ -163,7 +170,9 @@ describe(`dispatchEvent`, () => {
     const first = vi.fn<(data: MessageCreate) => void>();
     const second = vi.fn<(data: MessageCreate) => void>();
 
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _a = onMessageCreate(first, { connection });
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _b = onMessageCreate(second, { connection });
 
     connection.emit({ type: `MESSAGE_CREATE`, data: { content: `x` } });

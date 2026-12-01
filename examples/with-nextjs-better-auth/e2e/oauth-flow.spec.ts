@@ -71,9 +71,12 @@ test(`logs in, shows the mocked profile and guilds`, async ({
       name: `Your servers (${MOCK_GUILD_NAMES.length})`
     })
   ).toBeVisible();
-  for (const name of MOCK_GUILD_NAMES) {
-    await expect(page.getByText(name)).toBeVisible();
-  }
+  // The names are independent checks on one rendered page.
+  await Promise.all(
+    MOCK_GUILD_NAMES.map(async (name) =>
+      expect(page.getByText(name)).toBeVisible()
+    )
+  );
 });
 
 test(`refresh keeps the dashboard populated`, async ({ page, context }) => {

@@ -226,7 +226,9 @@ export const createAuthHandler = (config: AuthHandlerConfig): AuthHandler => {
       const handled = await onSuccess?.(tokens, request);
       if (handled !== undefined) {
         // Merge our cookie-clearing headers into the caller's response.
-        headers.forEach((value, key) => handled.headers.append(key, value));
+        headers.forEach((value, key) => {
+          handled.headers.append(key, value);
+        });
         return handled;
       }
 

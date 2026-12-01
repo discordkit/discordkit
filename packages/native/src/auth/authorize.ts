@@ -36,6 +36,31 @@ export interface TokenSet {
 }
 
 /**
+ * Client-level auth operations: the default-scope readers and the three async
+ * flow steps (`Authorize` → `GetToken` → `UpdateToken`) plus `Connect`. The
+ * `AuthorizationArgs`/PKCE-verifier objects are owned by their own modules. The
+ * only declarer of these auth C functions (the tree-shaking boundary).
+ */
+const bindings = defineBindings({
+  getPresenceScopes: /* C */ `void Discord_Client_GetDefaultPresenceScopes(Discord_String *returnValue)`,
+  getCommunicationScopes: /* C */ `void Discord_Client_GetDefaultCommunicationScopes(Discord_String *returnValue)`,
+  authorize: /* C */ `void Discord_Client_Authorize(void *self, void *args, void *cb, void *cbFree, void *cbUserData)`,
+  getToken: /* C */ `void Discord_Client_GetToken(void *self, uint64_t applicationId, Discord_String code, Discord_String codeVerifier, Discord_String redirectUri, void *cb, void *cbFree, void *cbUserData)`,
+  refreshToken: /* C */ `void Discord_Client_RefreshToken(void *self, uint64_t applicationId, Discord_String refreshToken, void *cb, void *cbFree, void *cbUserData)`,
+  updateToken: /* C */ `void Discord_Client_UpdateToken(void *self, int tokenType, Discord_String token, void *cb, void *cbFree, void *cbUserData)`,
+  connect: /* C */ `void Discord_Client_Connect(void *self)`,
+  authorizationCb: {
+    callback: /* C */ `void AuthorizationCallback(void *result, Discord_String code, Discord_String redirectUri, void *userData)`
+  },
+  tokenExchangeCb: {
+    callback: /* C */ `void TokenExchangeCallback(void *result, Discord_String accessToken, Discord_String refreshToken, int tokenType, int32_t expiresIn, Discord_String scopes, void *userData)`
+  },
+  updateTokenCb: {
+    callback: /* C */ `void UpdateTokenCallback(void *result, void *userData)`
+  }
+});
+
+/**
  * Build the `TokenExchangeCallback` reader: maps the callback's
  * `(accessToken, refreshToken, tokenType, expiresIn, scopes)` into a
  * {@link TokenSet}, converting the relative `expiresIn` (seconds) to an absolute
@@ -82,31 +107,6 @@ export const applyToken = async (
     { label: `token update` }
   );
 };
-
-/**
- * Client-level auth operations: the default-scope readers and the three async
- * flow steps (`Authorize` → `GetToken` → `UpdateToken`) plus `Connect`. The
- * `AuthorizationArgs`/PKCE-verifier objects are owned by their own modules. The
- * only declarer of these auth C functions (the tree-shaking boundary).
- */
-const bindings = defineBindings({
-  getPresenceScopes: /* C */ `void Discord_Client_GetDefaultPresenceScopes(Discord_String *returnValue)`,
-  getCommunicationScopes: /* C */ `void Discord_Client_GetDefaultCommunicationScopes(Discord_String *returnValue)`,
-  authorize: /* C */ `void Discord_Client_Authorize(void *self, void *args, void *cb, void *cbFree, void *cbUserData)`,
-  getToken: /* C */ `void Discord_Client_GetToken(void *self, uint64_t applicationId, Discord_String code, Discord_String codeVerifier, Discord_String redirectUri, void *cb, void *cbFree, void *cbUserData)`,
-  refreshToken: /* C */ `void Discord_Client_RefreshToken(void *self, uint64_t applicationId, Discord_String refreshToken, void *cb, void *cbFree, void *cbUserData)`,
-  updateToken: /* C */ `void Discord_Client_UpdateToken(void *self, int tokenType, Discord_String token, void *cb, void *cbFree, void *cbUserData)`,
-  connect: /* C */ `void Discord_Client_Connect(void *self)`,
-  authorizationCb: {
-    callback: /* C */ `void AuthorizationCallback(void *result, Discord_String code, Discord_String redirectUri, void *userData)`
-  },
-  tokenExchangeCb: {
-    callback: /* C */ `void TokenExchangeCallback(void *result, Discord_String accessToken, Discord_String refreshToken, int tokenType, int32_t expiresIn, Discord_String scopes, void *userData)`
-  },
-  updateTokenCb: {
-    callback: /* C */ `void UpdateTokenCallback(void *result, void *userData)`
-  }
-});
 
 /**
  * Run the Social SDK OAuth2 PKCE flow and connect:

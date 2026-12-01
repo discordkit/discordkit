@@ -18,14 +18,13 @@ describe(`executeWebhook`, { repeats: 5 }, () => {
     ).resolves.not.toThrow();
   });
 });
+const request = (embed: Record<string, unknown>) => ({
+  webhook: `1234567890123456789`,
+  token: `token`,
+  body: { embeds: [embed] }
+});
 
 describe(`executeWebhookSchema embeds`, () => {
-  const request = (embed: Record<string, unknown>) => ({
-    webhook: `1234567890123456789`,
-    token: `token`,
-    body: { embeds: [embed] }
-  });
-
   it(`accepts an embed that sets only the fields it uses`, () => {
     // Every embed field is optional on Discord's side. The embed here was rebuilt without `partial`, so a webhook could only send an embed that set every field, video and provider included.
     expect(

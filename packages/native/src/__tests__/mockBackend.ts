@@ -103,6 +103,23 @@ export const mockStateOf = (lib: FfiLibrary): MockState => {
 };
 
 const STATUS_SEQUENCE = [1, 2, 3]; // Connecting, Connected, Ready
+const handle = (): FfiOpaque => ({ __mock: `handle` });
+
+const decodeString = (value: unknown): string =>
+  isMockString(value) ? value.__str : ``;
+
+const encodeString = (value: string): DiscordStringValue => {
+  const tagged: MockString = { __str: value };
+  return tagged as unknown as DiscordStringValue;
+};
+
+const encodeStringPtr = (value: string): unknown => ({ __str: value });
+
+const encodeInt32Ptr = (value: number): unknown => ({ __int32: value });
+
+const writeString = (out: unknown, value: string): void => {
+  (out as MockString).__str = value;
+};
 
 export const mockBackend: FfiBackend = (_libraryPath: string): FfiLibrary => {
   type Handler = (...args: any[]) => void;
@@ -112,21 +129,6 @@ export const mockBackend: FfiBackend = (_libraryPath: string): FfiLibrary => {
   let logCb: Handler | undefined;
   let statusStep = 0;
 
-  const handle = (): FfiOpaque => ({ __mock: `handle` });
-
-  const decodeString = (value: unknown): string =>
-    isMockString(value) ? value.__str : ``;
-  const encodeString = (value: string): DiscordStringValue => {
-    const tagged: MockString = { __str: value };
-    return tagged as unknown as DiscordStringValue;
-  };
-  const encodeStringPtr = (value: string): unknown => ({ __str: value });
-  const encodeInt32Ptr = (value: number): unknown => ({ __int32: value });
-
-  const writeString = (out: unknown, value: string): void => {
-    (out as MockString).__str = value;
-  };
-
   /** Fire the result-bearing callback referenced in `args` (the first symbol),
    * passing a null result (success) + any post-result values. */
   const fireCallback = (args: unknown[], afterResult: unknown[]): void => {
@@ -135,38 +137,63 @@ export const mockBackend: FfiBackend = (_libraryPath: string): FfiLibrary => {
   };
 
   /** Invoke a registered callback handle directly with raw args (no `result`). */
-  const invokeCallback = (handle: unknown, ...args: unknown[]): void => {
-    if (typeof handle === `symbol`) registered.get(handle)?.(...args);
+  const invokeCallback = (
+    callbackHandle: unknown,
+    ...args: unknown[]
+  ): void => {
+    if (typeof callbackHandle === `symbol`) {
+      registered.get(callbackHandle)?.(...args);
+    }
+  };
+
+  const state: MockState = {
+    calls,
+    dropped: false,
+    get liveCallbacks() {
+      return registered.size;
+    },
+    pump: () => {
+      // oxlint-disable-next-line no-use-before-define -- `lib` and `state` reference each other; `pump` only runs after both exist.
+      lib.func(/* C */ `void Discord_RunCallbacks()`)();
+    }
   };
 
   const lib: FfiLibrary = {
     func: (declaration: string): FfiFunction => {
-      const name = /\b(Discord_\w+)\s*\(/.exec(declaration)?.[1] ?? declaration;
+      const name =
+        /\b(?<name>Discord_\w+)\s*\(/.exec(declaration)?.groups?.name ??
+        declaration;
       return (...args: any[]): unknown => {
         calls.push(name);
         // Universal lifecycle / status / result functions.
         switch (name) {
-          case `Discord_Client_SetApplicationId`:
+          case `Discord_Client_SetApplicationId`: {
             state.applicationId = args[1] as bigint;
             return undefined;
-          case `Discord_Client_Drop`:
+          }
+          case `Discord_Client_Drop`: {
             state.dropped = true;
             return undefined;
+          }
           case `Discord_Client_Init`:
           case `Discord_Client_SetStatusChangedCallback`:
-          case `Discord_Client_AddLogCallback`:
+          case `Discord_Client_AddLogCallback`: {
             return undefined;
-          case `Discord_RunCallbacks`:
+          }
+          case `Discord_RunCallbacks`: {
             if (statusStep < STATUS_SEQUENCE.length && statusCb) {
               statusCb(STATUS_SEQUENCE[statusStep], 0, 0);
               statusStep++;
             }
             if (statusStep === 1) logCb?.({ __str: `mock connecting` }, 2);
             return undefined;
-          case `Discord_ClientResult_Successful`:
+          }
+          case `Discord_ClientResult_Successful`: {
             return true;
-          default:
+          }
+          default: {
             break;
+          }
         }
         // Domain-registered behavior.
         const domain = handlers[name];
@@ -224,16 +251,6 @@ export const mockBackend: FfiBackend = (_libraryPath: string): FfiLibrary => {
     encodeInt32Ptr
   };
 
-  const state: MockState = {
-    calls,
-    dropped: false,
-    get liveCallbacks() {
-      return registered.size;
-    },
-    pump: () => {
-      lib.func(/* C */ `void Discord_RunCallbacks()`)();
-    }
-  };
   states.set(lib, state);
   return lib;
 };

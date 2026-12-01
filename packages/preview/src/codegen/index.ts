@@ -90,7 +90,7 @@ const isColor = (value: unknown): value is number =>
   typeof value === `number` &&
   Number.isInteger(value) &&
   value >= 0 &&
-  value <= 0xffffff;
+  value <= 0xff_ff_ff;
 
 const atom = (text: string): Doc => ({ kind: `atom`, text });
 
@@ -153,7 +153,7 @@ const toDoc = (value: unknown, place: Place, enums: Enums): Doc => {
 };
 
 const importLine = (values: string[], types: string[]): string => {
-  const names = [...values, ...types.map((type) => `type ${type}`)].sort(
+  const names = [...values, ...types.map((type) => `type ${type}`)].toSorted(
     (a, b) =>
       a.replace(/^type /, ``).localeCompare(b.replace(/^type /, ``), `en`)
   );

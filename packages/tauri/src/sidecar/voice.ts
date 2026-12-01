@@ -31,6 +31,17 @@ import type { RegisterContext } from "../internal.js";
 
 /** Serialize a live `Call` into the bridge shape (native owns the snapshot). */
 const snapshot = (call: Call): CallSnapshot => call.toJSON();
+/** Re-resolve a live call by channel id or throw (the call ended). */
+const requireCall = (channelId: ChannelId): Call => {
+  const call = getCall(channelId);
+  if (!call) {
+    throw new Error(
+      `No active call in channel ${channelId} — it may have ended. ` +
+        `Re-check with voice.getCalls().`
+    );
+  }
+  return call;
+};
 
 /**
  * Wire the voice domain: id-keyed call RPC (the live `Call` stays in the sidecar
@@ -42,18 +53,6 @@ export const registerVoice = ({
   broadcast,
   track
 }: RegisterContext): void => {
-  /** Re-resolve a live call by channel id or throw (the call ended). */
-  const requireCall = (channelId: ChannelId): Call => {
-    const call = getCall(channelId);
-    if (!call) {
-      throw new Error(
-        `No active call in channel ${channelId} — it may have ended. ` +
-          `Re-check with voice.getCalls().`
-      );
-    }
-    return call;
-  };
-
   // --- calls ---
   handle(VOICE_CHANNELS.callStart, (channelId: ChannelId) => {
     const call = startCall(channelId);

@@ -21,6 +21,7 @@ describe(`createMessage`, { repeats: 5 }, () => {
 });
 
 describe(`createMessageSchema content`, () => {
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- a fixture for this test only; other tests in the file declare their own `request`, so lifting it would collide.
   const request = (content: string) => ({
     channel: `1234567890123456789`,
     body: { content }
@@ -41,6 +42,7 @@ describe(`createMessageSchema content`, () => {
 });
 
 describe(`createMessageSchema embeds`, () => {
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- a fixture for this test only; other tests in the file declare their own `request`, so lifting it would collide.
   const request = (count: number) => ({
     channel: `1234567890123456789`,
     body: {

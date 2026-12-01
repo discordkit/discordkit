@@ -347,7 +347,7 @@ describe(`verifyKey`, () => {
     it(`handles very large payloads`, async () => {
       const body = JSON.stringify({
         type: 2,
-        data: `x`.repeat(10000)
+        data: `x`.repeat(10_000)
       });
       const timestamp = `1234567890`;
       const signature = await createValidSignature(body, timestamp);
@@ -483,7 +483,7 @@ describe(`verifyKey`, () => {
       const requests = await Promise.all(
         Array.from({ length: 10 }, async (_, i) => {
           const body = `{"type":${i}}`;
-          const timestamp = `${1234567890 + i}`;
+          const timestamp = `${1_234_567_890 + i}`;
           const signature = await createValidSignature(body, timestamp);
           return { body, timestamp, signature };
         })
@@ -495,7 +495,7 @@ describe(`verifyKey`, () => {
         )
       );
 
-      expect(results.every((r) => r)).toBe(true);
+      expect(results.every(Boolean)).toBe(true);
     });
 
     it(`handles mixed valid and invalid signatures concurrently`, async () => {

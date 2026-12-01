@@ -326,7 +326,7 @@ const documented: MarkdownCase[] = [
     name: `timestamp without a style uses f`,
     source: `<t:1618953630>`,
     context: `message`,
-    expected: [time(1618953630, `f`)],
+    expected: [time(1_618_953_630, `f`)],
     provenance: `documented`,
     note: `The docs mark \`f\` as the default style.`
   },
@@ -334,7 +334,7 @@ const documented: MarkdownCase[] = [
     name: `timestamp with style ${style}`,
     source: `<t:1618953630:${style}>`,
     context: `message`,
-    expected: [time(1618953630, style)],
+    expected: [time(1_618_953_630, style)],
     provenance: `documented`
   })),
   ...([`customize`, `browse`, `guide`, `linked-roles`] as const).map(
@@ -1183,7 +1183,7 @@ const constructs: MarkdownCase[] = [
     name: `timestamp in an embed title`,
     source: `<t:1618953630:R>`,
     context: `embedTitle`,
-    expected: [time(1618953630, `R`)],
+    expected: [time(1_618_953_630, `R`)],
     provenance: `assumed`
   },
   // Emoji.

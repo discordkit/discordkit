@@ -146,9 +146,9 @@ export const toMultipartBody = (
   );
   // The single side-effect: append parts to the FormData sink.
   const form = new FormData();
-  fileEntries.forEach(([name, blob, filename]) =>
-    form.append(name, blob, filename)
-  );
+  fileEntries.forEach(([name, blob, filename]) => {
+    form.append(name, blob, filename);
+  });
   form.append(`payload_json`, payloadJson);
   return form;
 };

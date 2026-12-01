@@ -102,7 +102,7 @@ describe(`the dialog`, () => {
     const root = mountScene(modalOpening);
     const message =
       root.querySelector(`dialog`)?.parentElement?.previousElementSibling;
-    if (!(message instanceof HTMLElement)) throw new Error(`No messages.`);
+    if (!(message instanceof HTMLElement)) throw new TypeError(`No messages.`);
     expect(Math.round(box(message).bottom)).toBeGreaterThan(
       Math.round(box(find(root, `dialog`)).bottom)
     );

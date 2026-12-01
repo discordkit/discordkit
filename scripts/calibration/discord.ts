@@ -57,6 +57,7 @@ export class DiscordResponseError extends Error {
   readonly discordBody: unknown;
   constructor(message: string, status: number, discordBody: unknown) {
     super(message);
+    // oxlint-disable-next-line unicorn/custom-error-definition -- false positive: the class sets `name` to its own name, as a template literal the rule does not read.
     this.name = `DiscordResponseError`;
     this.status = status;
     this.discordBody = discordBody;
@@ -64,7 +65,7 @@ export class DiscordResponseError extends Error {
 }
 
 const webhookPattern =
-  /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api(?:\/v\d+)?\/webhooks\/(\d+)\/([\w-]+)\/?$/;
+  /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api(?:\/v\d+)?\/webhooks\/(?<id>\d+)\/(?<token>[\w-]+)\/?$/;
 
 /**
  * Reads a webhook URL as Discord's "Copy Webhook URL" writes it. Throws, saying what a valid one looks like and never repeating the value, for anything else.
@@ -76,7 +77,7 @@ export const parseWebhookUrl = (url: string): { id: string; token: string } => {
       `DISCORD_CALIBRATION_WEBHOOK_URL is set, but it is not a Discord webhook URL, so the kit cannot post the labels with it. A webhook URL looks like https://discord.com/api/webhooks/<id>/<token>. In the test channel's settings, open Integrations, then Webhooks, choose the webhook and press "Copy Webhook URL", and set the variable to exactly that.`
     );
   }
-  return { id: match[1], token: match[2] };
+  return { id: match.groups!.id, token: match.groups!.token };
 };
 
 /** A path or URL with any webhook token, and anything that looks like a bot token, replaced, for printing. */
@@ -168,7 +169,9 @@ export const createDiscordClient = (
 
     for (let attempt = 0; ; attempt += 1) {
       const now = Date.now();
+      // oxlint-disable-next-line no-await-in-loop -- requests go out one at a time and in order, waiting out Discord's rate limits between them.
       await pause(globalResumeAt - now, `Discord's global rate limit`);
+      // oxlint-disable-next-line no-await-in-loop -- requests go out one at a time and in order, waiting out Discord's rate limits between them.
       await pause(
         (resumeAt.get(key) ?? 0) - Date.now(),
         `the rate limit on ${key}`
@@ -195,6 +198,7 @@ export const createDiscordClient = (
         body = JSON.stringify(request.body);
       }
 
+      // oxlint-disable-next-line no-await-in-loop -- requests go out one at a time and in order, waiting out Discord's rate limits between them.
       const response = await doFetch(url, {
         method: request.method,
         headers,
@@ -208,6 +212,7 @@ export const createDiscordClient = (
         resumeAt.set(key, Date.now() + resetAfter * 1000);
       }
 
+      // oxlint-disable-next-line no-await-in-loop -- requests go out one at a time and in order, waiting out Discord's rate limits between them.
       const text = await response.text();
       let parsed: unknown = text;
       try {

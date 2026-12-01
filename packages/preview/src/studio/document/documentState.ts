@@ -141,14 +141,14 @@ const record = (state: DocumentState, step: HistoryStep): DocumentState => {
   };
 };
 
-const lineFeeds = (text: string): string => text.replace(/\r\n?/g, `\n`);
+const lineFeeds = (text: string): string => text.replaceAll(/\r\n?/g, `\n`);
 
 const eolOf = (text: string): `\n` | `\r\n` =>
   text.includes(`\r\n`) ? `\r\n` : `\n`;
 
 /** The text to write to disk: the pane's, with the file's line endings. */
 export const diskText = (eol: `\n` | `\r\n`, text: string): string =>
-  eol === `\r\n` ? text.replace(/\n/g, `\r\n`) : text;
+  eol === `\r\n` ? text.replaceAll(`\n`, `\r\n`) : text;
 
 /** Whether the pane holds text that is not in the file. */
 export const isUnsaved = (state: DocumentState): boolean =>
@@ -213,7 +213,7 @@ export const documentReducer = (
   action: DocumentAction
 ): DocumentState => {
   switch (action.type) {
-    case `received`:
+    case `received`: {
       if (
         !action.exists ||
         action.text === undefined ||
@@ -222,6 +222,7 @@ export const documentReducer = (
         return { ...state, missing: true };
       }
       return receive(state, action.text, action.version, action.at);
+    }
     case `edited`: {
       const text = lineFeeds(action.text);
       if (text === state.pane) return state;
@@ -237,7 +238,7 @@ export const documentReducer = (
         at: action.at ?? 0
       });
     }
-    case `viewChanged`:
+    case `viewChanged`: {
       return record(state, {
         before: { text: state.pane, view: action.step.view.before },
         after: { text: state.pane, view: action.step.view.after },
@@ -246,6 +247,7 @@ export const documentReducer = (
         group: action.step.group,
         at: action.at
       });
+    }
     case `undo`: {
       const step = state.history.done.at(-1);
       if (step === undefined || state.conflict) return state;
@@ -272,11 +274,12 @@ export const documentReducer = (
         restored: { snapshot: step.after, at: action.at }
       };
     }
-    case `saveStarted`:
+    case `saveStarted`: {
       return {
         ...state,
         saving: { text: action.text, baseVersion: action.baseVersion }
       };
+    }
     case `saveAccepted`: {
       const { saving, disk } = state;
       if (saving === null || disk === null) return { ...state, saving: null };
@@ -311,13 +314,14 @@ export const documentReducer = (
         last: { event: `refused`, at: action.at, message: action.message }
       };
     }
-    case `saveFailed`:
+    case `saveFailed`: {
       return {
         ...state,
         saving: null,
         last: { event: `failed`, at: action.at, message: action.message }
       };
-    case `loadFile`:
+    }
+    case `loadFile`: {
       // The person's text is not thrown away: it is the step before, and undo brings it back.
       return state.disk === null
         ? state
@@ -331,7 +335,10 @@ export const documentReducer = (
               at: state.last?.at ?? 0
             }
           );
-    case `keepMine`:
+    }
+    case `keepMine`: {
       return { ...state, conflict: false };
+    }
+    // no default
   }
 };

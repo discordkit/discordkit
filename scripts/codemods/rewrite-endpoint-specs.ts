@@ -19,11 +19,10 @@
  */
 
 import { readFileSync, writeFileSync, globSync } from "node:fs";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import ts from "typescript";
 
-const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), `../..`);
+const projectRoot = resolve(import.meta.dirname, `../..`);
 
 const specs = globSync(`packages/client/src/**/__tests__/*.spec.ts`, {
   cwd: projectRoot
@@ -57,106 +56,6 @@ interface Stats {
 
 const stats: Stats = { rewritten: 0, skipped: 0, notMatching: [] };
 
-for (const file of specs) {
-  const source = readFileSync(file, `utf8`);
-  const result = rewriteSpec(file, source);
-  if (result.kind === `skip`) {
-    stats.skipped++;
-    continue;
-  }
-  if (result.kind === `no-match`) {
-    stats.notMatching.push(
-      file.replace(projectRoot + `\\`, ``).replace(/\\/g, `/`)
-    );
-    continue;
-  }
-  writeFileSync(file, result.next, `utf8`);
-  stats.rewritten++;
-}
-
-console.log(
-  `rewrite-endpoint-specs: ${stats.rewritten} rewritten, ${stats.skipped} skipped (already clean), ${stats.notMatching.length} not matching expected shape`
-);
-if (stats.notMatching.length > 0) {
-  console.log(`\nFiles that didn't match expected shape (need manual review):`);
-  for (const f of stats.notMatching.slice(0, 25)) console.log(`  - ${f}`);
-  if (stats.notMatching.length > 25)
-    console.log(`  ... and ${stats.notMatching.length - 25} more`);
-}
-
-type RewriteResult =
-  | { kind: `rewritten`; next: string }
-  | { kind: `skip` }
-  | { kind: `no-match`; reason: string };
-
-function rewriteSpec(filePath: string, source: string): RewriteResult {
-  const sf = ts.createSourceFile(
-    filePath,
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS
-  );
-
-  // Find the describe(...) call.
-  const describeCall = findDescribeCall(sf);
-  if (!describeCall) return { kind: `no-match`, reason: `no describe()` };
-
-  const describeBody = getDescribeBody(describeCall);
-  if (!describeBody)
-    return { kind: `no-match`, reason: `describe body not a block` };
-
-  // Find mockUtils.request.METHOD(url, ...) call to extract schemas.
-  const mockCall = findMockRequestCall(describeBody);
-  if (!mockCall)
-    return { kind: `no-match`, reason: `no mockUtils.request.METHOD() call` };
-  const schemas = extractSchemas(mockCall);
-
-  // Find the it() blocks.
-  const itBlocks = findItCalls(describeBody);
-  const standalone = itBlocks.find((it) => getLabel(it) === STANDALONE_LABEL);
-  const redundant = itBlocks.filter((it) => {
-    const l = getLabel(it);
-    return l !== null && REDUNDANT_TEST_LABELS.has(l);
-  });
-
-  // Already clean: standalone gone, no redundant. Skip.
-  const newLabel = itBlocks.find((it) => getLabel(it) === NEW_TEST_LABEL);
-  if (!standalone && redundant.length === 0 && newLabel) {
-    return { kind: `skip` };
-  }
-  if (!standalone) return { kind: `no-match`, reason: `no standalone it()` };
-
-  const edits: Edit[] = [];
-
-  // Edit 1: drop redundant it() blocks.
-  for (const it of redundant) {
-    edits.push({
-      start: it.getFullStart(),
-      end: it.end + skipTrailingSemicolon(it.end, source),
-      replacement: ``
-    });
-  }
-
-  // Edit 2: rewrite the standalone it() call.
-  const standaloneRewrite = buildStandaloneReplacement(
-    standalone,
-    schemas,
-    source,
-    sf
-  );
-  if (!standaloneRewrite)
-    return { kind: `no-match`, reason: `standalone rewrite failed` };
-  edits.push(standaloneRewrite);
-
-  // Edit 3: clean imports — drop dropped names, add toValidated.
-  const importEdits = computeImportEdits(sf, source);
-  edits.push(...importEdits);
-
-  const next = applyEdits(source, edits);
-  return { kind: `rewritten`, next };
-}
-
 function findDescribeCall(sf: ts.SourceFile): ts.CallExpression | undefined {
   for (const stmt of sf.statements) {
     if (
@@ -177,10 +76,13 @@ function findDescribeCall(sf: ts.SourceFile): ts.CallExpression | undefined {
 
 function getDescribeBody(call: ts.CallExpression): ts.Block | undefined {
   // describe(label, options?, body) — body is the last argument and an arrow function.
-  const lastArg = call.arguments[call.arguments.length - 1];
+  const lastArg = call.arguments.at(-1);
   if (!lastArg) return undefined;
-  if (ts.isArrowFunction(lastArg) || ts.isFunctionExpression(lastArg)) {
-    if (lastArg.body && ts.isBlock(lastArg.body)) return lastArg.body;
+  if (
+    (ts.isArrowFunction(lastArg) || ts.isFunctionExpression(lastArg)) &&
+    ts.isBlock(lastArg.body)
+  ) {
+    return lastArg.body;
   }
   return undefined;
 }
@@ -249,6 +151,18 @@ function skipTrailingSemicolon(pos: number, source: string): number {
   return source[pos] === `;` ? 1 : 0;
 }
 
+function findEnclosingStatement(
+  node: ts.Node,
+  sf: ts.SourceFile
+): ts.Statement | undefined {
+  let current: ts.Node | undefined = node;
+  while (current && current !== sf) {
+    if (ts.isExpressionStatement(current)) return current;
+    current = current.parent;
+  }
+  return undefined;
+}
+
 /**
  * Replace the `*Safe(...)` call inside `it("can be used standalone", ...)`
  * with `toValidated(fn, inputSchema, outputSchema)(...)`. Rename the label.
@@ -260,10 +174,11 @@ function buildStandaloneReplacement(
   sf: ts.SourceFile
 ): Edit | undefined {
   const labelArg = itCall.arguments[0];
-  const bodyArg = itCall.arguments[itCall.arguments.length - 1];
+  const bodyArg = itCall.arguments.at(-1);
   if (!labelArg || !bodyArg) return undefined;
-  if (!ts.isArrowFunction(bodyArg) && !ts.isFunctionExpression(bodyArg))
+  if (!ts.isArrowFunction(bodyArg) && !ts.isFunctionExpression(bodyArg)) {
     return undefined;
+  }
   if (!bodyArg.body) return undefined;
   if (!ts.isBlock(bodyArg.body)) return undefined;
 
@@ -331,7 +246,7 @@ function buildStandaloneReplacement(
   const subEdits: Array<{ s: number; e: number; r: string }> = [
     { s: labelStart - offset, e: labelEnd - offset, r: newLabel },
     { s: safeCallStart - offset, e: safeCallEnd - offset, r: newCall }
-  ].sort((a, b) => b.s - a.s);
+  ].toSorted((a, b) => b.s - a.s);
 
   let updated = original;
   for (const se of subEdits) {
@@ -339,18 +254,6 @@ function buildStandaloneReplacement(
   }
 
   return { start: fullStart, end: fullEnd, replacement: updated };
-}
-
-function findEnclosingStatement(
-  node: ts.Node,
-  sf: ts.SourceFile
-): ts.Statement | undefined {
-  let current: ts.Node | undefined = node;
-  while (current && current !== sf) {
-    if (ts.isExpressionStatement(current)) return current;
-    current = current.parent;
-  }
-  return undefined;
 }
 
 function computeImportEdits(sf: ts.SourceFile, source: string): Edit[] {
@@ -443,8 +346,8 @@ function computeImportEdits(sf: ts.SourceFile, source: string): Edit[] {
       el.pos === -1 ? el.name.text : el.getText()
     );
     const rendered = isMultiline
-      ? `{\n  ` + renderedNames.join(`,\n  `) + `\n}`
-      : `{ ` + renderedNames.join(`, `) + ` }`;
+      ? `{\n  ${renderedNames.join(`,\n  `)}\n}`
+      : `{ ${renderedNames.join(`, `)} }`;
     edits.push({ start: openBrace, end: closeBrace, replacement: rendered });
   }
 
@@ -470,14 +373,15 @@ function computeImportEdits(sf: ts.SourceFile, source: string): Edit[] {
             );
           })
           .map((el) => el.getText());
-        if (!namesAfterDrops.some((n) => n === `toValidated`))
+        if (!namesAfterDrops.some((n) => n === `toValidated`)) {
           namesAfterDrops.push(`toValidated`);
+        }
 
         const original = source.slice(openBrace, closeBrace);
         const isMultiline = original.includes(`\n`);
         const rendered = isMultiline
-          ? `{\n  ` + namesAfterDrops.join(`,\n  `) + `\n}`
-          : `{ ` + namesAfterDrops.join(`, `) + ` }`;
+          ? `{\n  ${namesAfterDrops.join(`,\n  `)}\n}`
+          : `{ ${namesAfterDrops.join(`, `)} }`;
 
         // Remove any previously-queued edit covering this range, then add ours.
         const filteredEdits = edits.filter(
@@ -506,10 +410,114 @@ function computeImportEdits(sf: ts.SourceFile, source: string): Edit[] {
 }
 
 function applyEdits(source: string, edits: Edit[]): string {
-  const sorted = [...edits].sort((a, b) => b.start - a.start);
+  const sorted = [...edits].toSorted((a, b) => b.start - a.start);
   let result = source;
   for (const e of sorted) {
     result = result.slice(0, e.start) + e.replacement + result.slice(e.end);
   }
   return result;
 }
+
+function rewriteSpec(filePath: string, source: string): RewriteResult {
+  const sf = ts.createSourceFile(
+    filePath,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS
+  );
+
+  // Find the describe(...) call.
+  const describeCall = findDescribeCall(sf);
+  if (!describeCall) return { kind: `no-match`, reason: `no describe()` };
+
+  const describeBody = getDescribeBody(describeCall);
+  if (!describeBody) {
+    return { kind: `no-match`, reason: `describe body not a block` };
+  }
+
+  // Find mockUtils.request.METHOD(url, ...) call to extract schemas.
+  const mockCall = findMockRequestCall(describeBody);
+  if (!mockCall) {
+    return { kind: `no-match`, reason: `no mockUtils.request.METHOD() call` };
+  }
+  const schemas = extractSchemas(mockCall);
+
+  // Find the it() blocks.
+  const itBlocks = findItCalls(describeBody);
+  const standalone = itBlocks.find((it) => getLabel(it) === STANDALONE_LABEL);
+  const redundant = itBlocks.filter((it) => {
+    const l = getLabel(it);
+    return l !== null && REDUNDANT_TEST_LABELS.has(l);
+  });
+
+  // Already clean: standalone gone, no redundant. Skip.
+  const newLabel = itBlocks.find((it) => getLabel(it) === NEW_TEST_LABEL);
+  if (!standalone && redundant.length === 0 && newLabel) {
+    return { kind: `skip` };
+  }
+  if (!standalone) return { kind: `no-match`, reason: `no standalone it()` };
+
+  const edits: Edit[] = [];
+
+  // Edit 1: drop redundant it() blocks.
+  for (const it of redundant) {
+    edits.push({
+      start: it.getFullStart(),
+      end: it.end + skipTrailingSemicolon(it.end, source),
+      replacement: ``
+    });
+  }
+
+  // Edit 2: rewrite the standalone it() call.
+  const standaloneRewrite = buildStandaloneReplacement(
+    standalone,
+    schemas,
+    source,
+    sf
+  );
+  if (!standaloneRewrite) {
+    return { kind: `no-match`, reason: `standalone rewrite failed` };
+  }
+  edits.push(standaloneRewrite);
+
+  // Edit 3: clean imports — drop dropped names, add toValidated.
+  const importEdits = computeImportEdits(sf, source);
+  edits.push(...importEdits);
+
+  const next = applyEdits(source, edits);
+  return { kind: `rewritten`, next };
+}
+
+for (const file of specs) {
+  const source = readFileSync(file, `utf8`);
+  const result = rewriteSpec(file, source);
+  if (result.kind === `skip`) {
+    stats.skipped++;
+    continue;
+  }
+  if (result.kind === `no-match`) {
+    stats.notMatching.push(
+      file.replace(`${projectRoot}\\`, ``).replaceAll(`\\`, `/`)
+    );
+    continue;
+  }
+  writeFileSync(file, result.next, `utf8`);
+  stats.rewritten++;
+}
+
+console.log(
+  `rewrite-endpoint-specs: ${stats.rewritten} rewritten, ${stats.skipped} skipped (already clean), ${stats.notMatching.length} not matching expected shape`
+);
+if (stats.notMatching.length > 0) {
+  console.log(`\nFiles that didn't match expected shape (need manual review):`);
+  for (const f of stats.notMatching.slice(0, 25)) console.log(`  - ${f}`);
+  if (stats.notMatching.length > 25) {
+    console.log(`  ... and ${stats.notMatching.length - 25} more`);
+  }
+}
+
+type RewriteResult =
+  | { kind: `rewritten`; next: string }
+  | { kind: `skip` }
+  | { kind: `no-match`; reason: string };

@@ -1,6 +1,5 @@
 import { test, expect, _electron as electron } from "@playwright/test";
-import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 
 /**
  * Local, maintainer-driven smoke — NOT a CI gate. It launches the real Electron app, which loads the real (non-redistributable) Social SDK via Koffi, and checks the renderer wires up over IPC: the preload bridge is exposed, the React app mounts, and a status read round-trips through to the SDK.
@@ -8,7 +7,7 @@ import { dirname, join } from "node:path";
  * It does NOT authenticate (rich presence needs no login). It's gated on DISCORD_APPLICATION_ID + DISCORD_SDK_PATH so it skips cleanly without them.
  */
 
-const APP_DIR = join(dirname(fileURLToPath(import.meta.url)), `..`);
+const APP_DIR = join(import.meta.dirname, `..`);
 
 const hasEnv = Boolean(
   process.env.DISCORD_APPLICATION_ID && process.env.DISCORD_SDK_PATH

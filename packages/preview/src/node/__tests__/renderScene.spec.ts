@@ -37,7 +37,7 @@ const scene: NodeApi.Scene = {
         components: [
           {
             type: ComponentType.Container,
-            accentColor: 0x5865f2,
+            accentColor: 0x58_65_f2,
             components: [
               {
                 type: ComponentType.TextDisplay,
@@ -62,12 +62,33 @@ const launchTimeout = 60_000;
 vi.setConfig({ testTimeout: 60_000 });
 
 const stubImage = async (): Promise<Response> =>
-  Promise.resolve(
-    new Response(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><rect width="2" height="2" fill="#5865f2"/></svg>`,
-      { headers: { "content-type": `image/svg+xml` } }
-    )
+  new Response(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><rect width="2" height="2" fill="#5865f2"/></svg>`,
+    { headers: { "content-type": `image/svg+xml` } }
   );
+const galleryOf = (file: string): NodeApi.Scene => ({
+  context: {
+    attachments: {
+      [file]: {
+        path: fileURLToPath(
+          new URL(`../../__tests__/assets/${file}`, import.meta.url)
+        )
+      }
+    }
+  },
+  messages: [
+    {
+      payload: {
+        components: [
+          {
+            type: ComponentType.MediaGallery,
+            items: [{ media: { url: `attachment://${file}` } }]
+          }
+        ]
+      }
+    }
+  ]
+});
 
 describe(`renderScene`, () => {
   let renderScene: typeof NodeApi.renderScene;
@@ -347,29 +368,6 @@ describe(`renderScene`, () => {
   });
 
   it(`sizes a lone gallery picture from its own file when the payload does not give one, drawing it at the file's own size as the desktop client does`, async () => {
-    const galleryOf = (file: string): NodeApi.Scene => ({
-      context: {
-        attachments: {
-          [file]: {
-            path: fileURLToPath(
-              new URL(`../../__tests__/assets/${file}`, import.meta.url)
-            )
-          }
-        }
-      },
-      messages: [
-        {
-          payload: {
-            components: [
-              {
-                type: ComponentType.MediaGallery,
-                items: [{ media: { url: `attachment://${file}` } }]
-              }
-            ]
-          }
-        }
-      ]
-    });
     const wide = await renderScene(galleryOf(`panorama-21x9.png`), {
       browser,
       cacheDir
@@ -401,7 +399,7 @@ describe(`renderScene`, () => {
       messages: [
         {
           payload: {
-            flags: 32768,
+            flags: 32_768,
             components: [{ type: ComponentType.Label, label: `Name` }]
           }
         }
@@ -455,10 +453,12 @@ describe(`renderScene`, () => {
         const themes = [`light`, `ash`, `dark`, `onyx`] as const;
         const renders = [];
         for (const theme of themes) {
+          // oxlint-disable-next-line no-await-in-loop -- each theme renders twice, in order, to test the render cache.
           const first = await renderScene(
             { ...fixture, theme },
             { browser, cacheDir }
           );
+          // oxlint-disable-next-line no-await-in-loop -- each theme renders twice, in order, to test the render cache.
           const again = await renderScene(
             { ...fixture, theme },
             { browser, cacheDir, offline: true }
@@ -496,7 +496,8 @@ describe(`the Node renderer's font stack`, () => {
     const { fontStackOverride } = (await import(
       new URL(`node/fonts.mjs`, dist).href
     )) as typeof Fonts;
-    const rootClass = /\.([\w-]+_root)\s*\{/.exec(css)?.[1];
+    const rootClass = /\.(?<rootClass>[\w-]+_root)\s*\{/.exec(css)?.groups
+      ?.rootClass;
     const page = await browser.newPage();
     try {
       await page.setContent(

@@ -146,7 +146,7 @@ export const embedEntries = {
   /** timestamp of embed content */
   timestamp,
   /** color code of the embed */
-  color: boundedInteger({ min: 0x000000, max: 0xffffff }),
+  color: boundedInteger({ min: 0x00_00_00, max: 0xff_ff_ff }),
   /** footer information */
   footer: embedFooterSchema,
   /** image information */

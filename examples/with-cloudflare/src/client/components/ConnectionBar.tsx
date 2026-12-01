@@ -353,13 +353,13 @@ export const ConnectionBar = ({
       {/* The Connect button is also disabled while the browser's socket to the
           Worker is down, which is otherwise invisible: you type a token,
           nothing happens, and there is no way to tell why. */}
-      {!online ? (
+      {online ? null : (
         <p role="status" className="text-xs text-warn">
           Not connected to the inspector server, so Connect is disabled. Check
           that <code className="font-mono">vp run dev</code> is running, and
           that this page is open on the port it printed.
         </p>
-      ) : null}
+      )}
     </>
   );
 };

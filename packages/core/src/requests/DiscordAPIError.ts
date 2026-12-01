@@ -7,8 +7,8 @@ import { isObject } from "../utils/isObject.js";
  */
 export const redactToken = (resource: URL): string =>
   `${resource.origin}${resource.pathname.replace(
-    /^((?:\/api(?:\/v\d+)?)?\/(?:webhooks|interactions)\/[^/]+\/)[^/]+/,
-    `$1<token>`
+    /^(?<prefix>(?:\/api(?:\/v\d+)?)?\/(?:webhooks|interactions)\/[^/]+\/)[^/]+/,
+    `$<prefix><token>`
   )}${resource.search}`;
 
 /**
@@ -51,6 +51,7 @@ export class DiscordAPIError extends Error {
     super(
       `Request to resource '${redactToken(resource)}' failed:\n\n${detail ? `${statusLine}: ${detail}` : statusLine}`
     );
+    // oxlint-disable-next-line unicorn/custom-error-definition -- false positive: the name is set, as a template literal, which the rule does not read.
     this.name = `DiscordAPIError`;
     this.status = response.status;
     this.code = code;

@@ -24,7 +24,9 @@ describe(`lobby events (mock backend)`, () => {
     const state = mockStateOf(client.lib);
     const a: string[] = [];
     const b: string[] = [];
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _sa = onLobbyCreated((id) => a.push(id), { client });
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _sb = onLobbyCreated((id) => b.push(id), { client });
 
     fireLobbyEvent(state, `LobbyCreated`, 5000n);
@@ -40,6 +42,7 @@ describe(`lobby events (mock backend)`, () => {
     using client = createClient(config);
     const state = mockStateOf(client.lib);
     const seen: [string, string][] = [];
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _s = onLobbyMemberAdded(
       (lobbyId, memberId) => seen.push([lobbyId, memberId]),
       { client }
@@ -147,6 +150,7 @@ describe(`lobby events (mock backend)`, () => {
     using client = createClient(config);
     const state = mockStateOf(client.lib);
     const seen: string[][] = [];
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _s = (on as (h: (...a: string[]) => void, o: object) => Disposable)(
       (...ids: string[]) => seen.push(ids),
       { client }

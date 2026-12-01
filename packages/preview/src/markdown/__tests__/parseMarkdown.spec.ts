@@ -9,8 +9,9 @@ const depthOf = (nodes: MarkdownNode[]): number =>
   Math.max(
     0,
     ...nodes.map((node) => {
-      if (node.type === `list`)
+      if (node.type === `list`) {
         return 1 + Math.max(0, ...node.items.map(depthOf));
+      }
       if (`content` in node && Array.isArray(node.content)) {
         return 1 + depthOf(node.content);
       }
@@ -113,7 +114,7 @@ describe(`parseMarkdown on adversarial input`, () => {
 
   it(`never throws and stays deterministic on random mixes of delimiters`, () => {
     // A seeded generator, so a failure reproduces.
-    let seed = 0x2f6b_1d3a;
+    let seed = 0x2f_6b_1d_3a;
     const random = (): number => {
       seed = (seed * 1_103_515_245 + 12_345) % 2 ** 31;
       return seed / 2 ** 31;

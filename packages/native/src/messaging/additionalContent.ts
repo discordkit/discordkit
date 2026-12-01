@@ -25,6 +25,6 @@ export const readAdditionalContent = (
   return {
     type: ADDITIONAL_CONTENT_TYPE_BY_CODE[Number(b.type(handle))] ?? `other`,
     count: Number(b.count(handle)),
-    ...(title !== undefined ? { title } : {})
+    ...(title === undefined ? {} : { title })
   };
 };

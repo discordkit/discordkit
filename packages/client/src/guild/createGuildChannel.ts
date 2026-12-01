@@ -27,7 +27,7 @@ export const createGuildChannelSchema = v.object({
     userLimit: v.nullish(v.pipe(v.number(), v.integer(), v.minValue(0))),
     /** amount of seconds a user has to wait before sending another message (0-21600); bots, as well as users with the permission manage_messages or manage_channel, are unaffected */
     rateLimitPerYser: v.nullish(
-      v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(21600))
+      v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(21_600))
     ),
     /** sorting position of the channel */
     position: v.nullish(v.pipe(v.number(), v.integer(), v.minValue(0))),
@@ -53,7 +53,7 @@ export const createGuildChannelSchema = v.object({
     defaultForumLayout: v.nullish(forumLayoutTypeSchema),
     /** the initial `rateLimitPerUser` to set on newly created threads in a channel. this field is copied to the thread at creation time and does not live update. */
     defaultThreadRateLimitPerUser: v.nullish(
-      v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(21600))
+      v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(21_600))
     )
   })
 });

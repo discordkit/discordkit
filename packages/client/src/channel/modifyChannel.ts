@@ -38,12 +38,14 @@ const guildChannelOptions = v.partial(
     nsfw: v.nullable(v.boolean()),
     /** amount of seconds a user has to wait before sending another message (0-21600); bots, as well as users with the permission manage_messages or manage_channel, are unaffected */
     rateLimitPerUser: v.nullable(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(21600))
+      v.pipe(v.number(), v.minValue(0), v.maxValue(21_600))
     ),
     /** the bitrate (in bits) of the voice or stage channel; min 8000 */
     bitrate: v.nullable(v.pipe(v.number(), v.minValue(8000))),
     /** the user limit of the voice or stage channel, max 99 for voice channels and 10,000 for stage channels (0 refers to no limit) */
-    userLimit: v.nullable(v.pipe(v.number(), v.minValue(0), v.maxValue(10000))),
+    userLimit: v.nullable(
+      v.pipe(v.number(), v.minValue(0), v.maxValue(10_000))
+    ),
     /** channel or category-specific permissions */
     permissionOverwrites: v.nullable(v.array(partialSchema(overwriteSchema))),
     /** id of the new parent category for a channel */
@@ -64,7 +66,7 @@ const guildChannelOptions = v.partial(
     defaultThreadRateLimitPerUser: v.pipe(
       v.number(),
       v.minValue(0),
-      v.maxValue(21600)
+      v.maxValue(21_600)
     ),
     /** the default sort order type used to order posts in `GUILD_FORUM` and GUILD_MED`IA channels */
     defaultSortOrder: v.nullable(sortOrderTypeSchema),
@@ -87,7 +89,7 @@ const threadOptions = v.partial(
     invitable: v.boolean(),
     /** amount of seconds a user has to wait before sending another message (0-21600); bots, as well as users with the permission `manage_messages`, `manage_thread`, or `manage_channel`, are unaffected */
     rateLimitPerUser: v.nullable(
-      v.pipe(v.number(), v.minValue(0), v.maxValue(21600))
+      v.pipe(v.number(), v.minValue(0), v.maxValue(21_600))
     ),
     /** {@link ChannelFlags | channel flags} combined as a bitfield */
     flags: v.exactOptional(asInteger(channelFlag) as v.GenericSchema<number>),

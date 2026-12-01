@@ -21,24 +21,27 @@ const Accessory = ({
   accessory: SectionComponent[`accessory`];
 }): ReactElement => {
   switch (accessory.type) {
-    case ComponentType.Thumbnail:
+    case ComponentType.Thumbnail: {
       return (
         <div className={styles.accessory}>
           <Thumbnail component={accessory} />
         </div>
       );
-    case ComponentType.Button:
+    }
+    case ComponentType.Button: {
       return (
         <div className={`${styles.accessory} ${styles.restrictWidth}`}>
           <MessageButton button={accessory} />
         </div>
       );
-    default:
+    }
+    default: {
       // The schema admits only a thumbnail or a button, but a payload built without it can hold anything.
       throw unsupportedComponent(
         (accessory satisfies never as { type: number }).type,
         `a Section's accessory`
       );
+    }
   }
 };
 

@@ -23,14 +23,18 @@ export const problemText = (
   noun: FieldFrameProps[`noun`]
 ): string => {
   switch (problem.kind) {
-    case `required`:
+    case `required`: {
       return `This field is required.`;
-    case `tooShort`:
+    }
+    case `tooShort`: {
       return `Must be at least ${String(problem.min)} characters long.`;
-    case `tooFew`:
+    }
+    case `tooFew`: {
       return noun === `files`
         ? `Upload at least ${String(problem.min)} ${problem.min === 1 ? `file` : `files`}.`
         : `Choose at least ${String(problem.min)}.`;
+    }
+    // no default
   }
 };
 

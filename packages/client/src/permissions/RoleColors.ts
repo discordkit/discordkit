@@ -3,9 +3,13 @@ import { boundedInteger } from "@discordkit/core/validations/boundedInteger";
 import { schema } from "@discordkit/core/validations/schema";
 
 const _roleColorsSchema = v.object({
-  primaryColor: boundedInteger({ min: 0x000000, max: 0xffffff }),
-  secondaryColor: v.nullable(boundedInteger({ min: 0x000000, max: 0xffffff })),
-  tertiaryColor: v.nullable(boundedInteger({ min: 0x000000, max: 0xffffff }))
+  primaryColor: boundedInteger({ min: 0x00_00_00, max: 0xff_ff_ff }),
+  secondaryColor: v.nullable(
+    boundedInteger({ min: 0x00_00_00, max: 0xff_ff_ff })
+  ),
+  tertiaryColor: v.nullable(
+    boundedInteger({ min: 0x00_00_00, max: 0xff_ff_ff })
+  )
 });
 
 export interface RoleColors extends v.InferOutput<typeof _roleColorsSchema> {}

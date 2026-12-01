@@ -13,7 +13,7 @@ export const hasSize = <
     const { data } = extractDataURIMetadata(dataURI);
 
     if (typeof data === `undefined`) {
-      throw new Error(`Received badly formatted Data URI`);
+      throw new TypeError(`Received badly formatted Data URI`);
     }
 
     const actual = toBase64(data).length;

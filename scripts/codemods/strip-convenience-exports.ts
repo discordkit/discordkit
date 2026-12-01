@@ -15,14 +15,13 @@
  */
 
 import { readFileSync, writeFileSync, globSync } from "node:fs";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 import ts from "typescript";
 
 const HELPER_NAMES = new Set([`toValidated`, `toProcedure`, `toQuery`]);
 const CORE_MODULE = `@discordkit/core`;
 
-const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), `../..`);
+const projectRoot = resolve(import.meta.dirname, `../..`);
 
 const allCandidates = globSync(`packages/client/src/**/*.ts`, {
   cwd: projectRoot
@@ -44,44 +43,17 @@ interface Edit {
 let changed = 0;
 let skipped = 0;
 
-for (const file of targetFiles) {
-  const source = readFileSync(file, `utf8`);
-  const edits = computeEdits(file, source);
-  if (edits.length === 0) {
-    skipped++;
-    continue;
-  }
-  const next = applyEdits(source, edits);
-  writeFileSync(file, next, `utf8`);
-  changed++;
-}
-
-console.log(
-  `strip-convenience-exports: ${changed} changed, ${skipped} unchanged (of ${targetFiles.length} total)`
-);
-
-function computeEdits(filePath: string, source: string): Edit[] {
-  const sf = ts.createSourceFile(
-    filePath,
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS
-  );
-  const edits: Edit[] = [];
-
-  for (const stmt of sf.statements) {
-    if (ts.isImportDeclaration(stmt)) {
-      collectImportEdit(stmt, source, edits);
-      continue;
-    }
-    if (ts.isVariableStatement(stmt)) {
-      collectExportEdit(stmt, source, edits);
-      continue;
-    }
-  }
-
-  return edits;
+function extendToTrailingNewline(
+  start: number,
+  _end: number,
+  _source: string
+): Edit {
+  // Note: `start` is getFullStart(), which includes leading whitespace/trivia
+  // (the blank line before the export). We delete from there through the
+  // statement's end. We do NOT eat a trailing newline — that creates
+  // overlapping-edit hazards when multiple consecutive exports are dropped.
+  // The post-process formatter (vp fmt) will collapse any blank-line runs.
+  return { start, end: _end, replacement: `` };
 }
 
 function collectImportEdit(
@@ -120,9 +92,9 @@ function collectImportEdit(
   const renderedNames = kept.map((el) => el.getText());
   let rendered: string;
   if (isMultiline) {
-    rendered = `{\n  ` + renderedNames.join(`,\n  `) + `\n}`;
+    rendered = `{\n  ${renderedNames.join(`,\n  `)}\n}`;
   } else {
-    rendered = `{ ` + renderedNames.join(`, `) + ` }`;
+    rendered = `{ ${renderedNames.join(`, `)} }`;
   }
 
   edits.push({ start: openBrace, end: closeBrace, replacement: rendered });
@@ -150,25 +122,52 @@ function collectExportEdit(
   edits.push(extendToTrailingNewline(stmt.getFullStart(), stmt.end, source));
 }
 
-function extendToTrailingNewline(
-  start: number,
-  _end: number,
-  _source: string
-): Edit {
-  // Note: `start` is getFullStart(), which includes leading whitespace/trivia
-  // (the blank line before the export). We delete from there through the
-  // statement's end. We do NOT eat a trailing newline — that creates
-  // overlapping-edit hazards when multiple consecutive exports are dropped.
-  // The post-process formatter (vp fmt) will collapse any blank-line runs.
-  return { start, end: _end, replacement: `` };
+function computeEdits(filePath: string, source: string): Edit[] {
+  const sf = ts.createSourceFile(
+    filePath,
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS
+  );
+  const edits: Edit[] = [];
+
+  for (const stmt of sf.statements) {
+    if (ts.isImportDeclaration(stmt)) {
+      collectImportEdit(stmt, source, edits);
+      continue;
+    }
+    if (ts.isVariableStatement(stmt)) {
+      collectExportEdit(stmt, source, edits);
+      continue;
+    }
+  }
+
+  return edits;
 }
 
 function applyEdits(source: string, edits: Edit[]): string {
   // Apply from end to start so indices stay valid.
-  const sorted = [...edits].sort((a, b) => b.start - a.start);
+  const sorted = [...edits].toSorted((a, b) => b.start - a.start);
   let result = source;
   for (const e of sorted) {
     result = result.slice(0, e.start) + e.replacement + result.slice(e.end);
   }
   return result;
 }
+
+for (const file of targetFiles) {
+  const source = readFileSync(file, `utf8`);
+  const edits = computeEdits(file, source);
+  if (edits.length === 0) {
+    skipped++;
+    continue;
+  }
+  const next = applyEdits(source, edits);
+  writeFileSync(file, next, `utf8`);
+  changed++;
+}
+
+console.log(
+  `strip-convenience-exports: ${changed} changed, ${skipped} unchanged (of ${targetFiles.length} total)`
+);

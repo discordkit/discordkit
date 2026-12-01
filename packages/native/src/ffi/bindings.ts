@@ -100,6 +100,7 @@ export class ResultError extends Error {
     }: { timedOut?: boolean; errorType?: number } = {}
   ) {
     super(message);
+    // oxlint-disable-next-line unicorn/custom-error-definition -- false positive: the name is set, as a template literal, which the rule does not read.
     this.name = `ResultError`;
     this.timedOut = timedOut;
     this.errorType = errorType;

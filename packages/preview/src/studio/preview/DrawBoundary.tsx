@@ -90,7 +90,7 @@ export class DrawBoundary extends Component<DrawProps, State> {
       : { error: undefined, failed: undefined };
   }
 
-  private readonly onDrawn = (scene: SceneData): void => {
+  private readonly handleDrawn = (scene: SceneData): void => {
     this.lastGood = scene;
     this.props.onProblem(undefined);
   };
@@ -103,7 +103,7 @@ export class DrawBoundary extends Component<DrawProps, State> {
         scene={scene}
         layout={layout}
         assetUrl={assetUrl}
-        onDrawn={this.onDrawn}
+        onDrawn={this.handleDrawn}
       />
     ) : (
       <Undrawn

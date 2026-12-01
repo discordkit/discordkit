@@ -20,6 +20,11 @@ const stringSelect = (customId: string) => ({
   customId,
   options: [{ label: `Anti-Mage`, value: `antimage` }]
 });
+// The button rule was right before the fix and must survive it.
+const row = (count: number) => ({
+  type: ComponentType.ActionRow,
+  components: Array.from({ length: count }, (_, i) => button(`b${i}`))
+});
 
 describe(`actionRowSchema`, () => {
   it(`accepts a string select wrapped in the components array`, () => {
@@ -74,12 +79,6 @@ describe(`actionRowSchema`, () => {
   });
 
   it(`still accepts up to five buttons and rejects a sixth`, () => {
-    // The button rule was right before the fix and must survive it.
-    const row = (count: number) => ({
-      type: ComponentType.ActionRow,
-      components: Array.from({ length: count }, (_, i) => button(`b${i}`))
-    });
-
     expect(v.safeParse(actionRowSchema, row(5)).success).toBe(true);
     expect(v.safeParse(actionRowSchema, row(6)).success).toBe(false);
   });

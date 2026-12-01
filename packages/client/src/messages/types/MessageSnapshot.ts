@@ -24,7 +24,7 @@ export const messageSnapshotSchema = v.object({
     /** any attached files */
     attachments: v.array(attachmentSchema),
     /** when this message was sent */
-    timestamp: timestamp,
+    timestamp,
     /** when this message was edited (or null if never) */
     editedTimestamp: v.nullable(timestamp),
     /** message flags combined as a bitfield */

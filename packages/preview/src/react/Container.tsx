@@ -22,23 +22,30 @@ type Child = ContainerComponent[`components`][number];
 /** One child of a container, drawn by its own component. */
 const renderChild = (child: Child, key: number): ReactElement => {
   switch (child.type) {
-    case ComponentType.TextDisplay:
+    case ComponentType.TextDisplay: {
       return <TextDisplay key={key} component={child} />;
-    case ComponentType.Separator:
+    }
+    case ComponentType.Separator: {
       return <Separator key={key} component={child} />;
-    case ComponentType.MediaGallery:
+    }
+    case ComponentType.MediaGallery: {
       return <MediaGallery key={key} component={child} />;
-    case ComponentType.ActionRow:
+    }
+    case ComponentType.ActionRow: {
       return <ActionRow key={key} component={child} />;
-    case ComponentType.Section:
+    }
+    case ComponentType.Section: {
       return <Section key={key} component={child} />;
-    case ComponentType.File:
+    }
+    case ComponentType.File: {
       return <FileAttachment key={key} component={child} />;
-    default:
+    }
+    default: {
       throw unsupportedComponent(
         (child satisfies never as { type: number }).type,
         `a Container`
       );
+    }
   }
 };
 

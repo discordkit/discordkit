@@ -52,7 +52,7 @@ const postingMinutes = (tier: CaptureTier): number => {
 };
 
 const codeRange = (fixtures: readonly CaptureFixture[]): string =>
-  `${fixtures[0].code} to ${fixtures[fixtures.length - 1].code}`;
+  `${fixtures[0].code} to ${fixtures.at(-1)!.code}`;
 
 const checklistItem = (
   fixture: CaptureFixture,
@@ -89,28 +89,30 @@ const heading = (platform: CapturePlatform, tier: CaptureTier): string =>
 
 /** A tier's checklists, one per platform it asks screenshots on, under level-four headings. */
 export const renderTierChecklists = (tier: CaptureTier): string[] =>
-  ([`desktop`, `ios`] as const)
-    .filter((platform) => totalScreenshots(platform, tier) > 0)
-    .flatMap((platform) => [
-      `#### ${heading(platform, tier)}`,
-      ``,
-      ...checklist(platform, tier),
-      ``
-    ]);
+  ([`desktop`, `ios`] as const).flatMap((platform) =>
+    totalScreenshots(platform, tier) > 0
+      ? [
+          `#### ${heading(platform, tier)}`,
+          ``,
+          ...checklist(platform, tier),
+          ``
+        ]
+      : []
+  );
 
 const settlesList = (tier: CaptureTier): string[] =>
   tierFixtures(tier).flatMap((fixture) => [
     `- **${fixture.code}** ${fixture.title} (${fixture.platforms.map((platform) => platformNames[platform]).join(`, `)})`,
     ...fixture.settles.map((line) => `  - ${line}`)
   ]);
+const count = (platform: CapturePlatform, tier: CaptureTier): string =>
+  String(totalScreenshots(platform, tier));
 
 /** The whole document. */
 export const renderInstructions = (): string => {
   const essential = tierFixtures(`essential`);
   const extended = tierFixtures(`extended`);
   const markdown = tierFixtures(`markdown`);
-  const count = (platform: CapturePlatform, tier: CaptureTier): string =>
-    String(totalScreenshots(platform, tier));
   const lines = [
     `# Capturing the real Discord client`,
     ``,

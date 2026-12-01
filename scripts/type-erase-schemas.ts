@@ -30,15 +30,33 @@
  */
 
 import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join, relative, resolve } from "node:path";
 
-const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), `..`);
+const PROJECT_ROOT = resolve(import.meta.dirname, `..`);
 const CLIENT_SRC = join(PROJECT_ROOT, `packages/client/src`);
 
 const args = process.argv.slice(2);
 const writeMode = args.includes(`--write`);
 const fileArg = args.find((a) => !a.startsWith(`--`));
+
+function walkTsFiles(root: string): string[] {
+  const out: string[] = [];
+  const visit = (path: string): void => {
+    const stat = statSync(path);
+    if (stat.isDirectory()) {
+      for (const e of readdirSync(path)) {
+        if (e === `__mocks__` || e === `__tests__`) continue;
+        visit(join(path, e));
+      }
+      return;
+    }
+    if (!path.endsWith(`.ts`)) return;
+    if (path.endsWith(`.spec.ts`) || path.endsWith(`.test.ts`)) return;
+    out.push(path);
+  };
+  visit(root);
+  return out;
+}
 
 const targets = fileArg
   ? [resolve(fileArg)]
@@ -48,44 +66,6 @@ let changed = 0;
 let skipped = 0;
 let alreadyDone = 0;
 
-for (const path of targets) {
-  const source = readFileSync(path, `utf8`);
-
-  // Already done — has a `schema<` call.
-  if (/\b_[a-z][a-zA-Z]*Schema\b/.test(source) || /\bschema</.test(source)) {
-    alreadyDone++;
-    continue;
-  }
-
-  const result = transform(source);
-  if (!result) {
-    continue;
-  }
-  if (result.warnings.length > 0) {
-    for (const w of result.warnings) {
-      console.warn(`  ${relative(PROJECT_ROOT, path)}: ${w}`);
-    }
-    skipped++;
-    continue;
-  }
-
-  if (writeMode) {
-    writeFileSync(path, result.output, `utf8`);
-  } else {
-    console.log(`would change: ${relative(PROJECT_ROOT, path)}`);
-  }
-  changed++;
-}
-
-console.log(
-  `\n${changed} file(s) ${writeMode ? `changed` : `would change`}; ${skipped} skipped; ${alreadyDone} already done`
-);
-
-interface TransformResult {
-  output: string;
-  warnings: string[];
-}
-
 function transform(source: string): TransformResult | null {
   // Look for exactly one canonical pair.
   // 1. `export const xxxSchema = v.object({ ... });` (possibly multiline)
@@ -94,10 +74,10 @@ function transform(source: string): TransformResult | null {
   // Optional JSDoc block immediately above `export const xxxSchema`.
 
   const interfaceRe =
-    /export interface ([A-Z]\w*) extends v\.InferOutput<\s*typeof (\w+Schema)\s*>\s*\{\}/g;
+    /export interface (?<ifaceName>[A-Z]\w*) extends v\.InferOutput<\s*typeof (?<schemaName>\w+Schema)\s*>\s*\{\}/g;
   const interfaceMatches = [...source.matchAll(interfaceRe)];
   if (interfaceMatches.length !== 1) return null;
-  const [, ifaceName, schemaName] = interfaceMatches[0];
+  const { ifaceName, schemaName } = interfaceMatches[0].groups!;
 
   // Find the schema declaration. We allow either `v.object({...})`,
   // `v.partial(v.object({...}))`, or `v.union([...])` at the top level.
@@ -188,10 +168,10 @@ function transform(source: string): TransformResult | null {
   // Add `schema` to the @discordkit/core import.
   let output = lines.join(`\n`);
   const coreImportRe =
-    /import\s*\{([^}]+)\}\s*from\s*["']@discordkit\/core["']/;
+    /import\s*\{(?<body>[^}]+)\}\s*from\s*["']@discordkit\/core["']/;
   const m = coreImportRe.exec(output);
   if (m) {
-    const importBody = m[1];
+    const importBody = m.groups!.body;
     if (!/\bschema\b/.test(importBody)) {
       const newBody = importBody.includes(`\n`)
         ? `${importBody.replace(/^\s*\n/, ``).trimEnd()},\n  schema\n`
@@ -213,21 +193,40 @@ function transform(source: string): TransformResult | null {
   return { output, warnings };
 }
 
-function walkTsFiles(root: string): string[] {
-  const out: string[] = [];
-  const visit = (path: string): void => {
-    const stat = statSync(path);
-    if (stat.isDirectory()) {
-      for (const e of readdirSync(path)) {
-        if (e === `__mocks__` || e === `__tests__`) continue;
-        visit(join(path, e));
-      }
-      return;
+for (const path of targets) {
+  const source = readFileSync(path, `utf8`);
+
+  // Already done — has a `schema<` call.
+  if (/\b_[a-z][a-zA-Z]*Schema\b/.test(source) || /\bschema</.test(source)) {
+    alreadyDone++;
+    continue;
+  }
+
+  const result = transform(source);
+  if (!result) {
+    continue;
+  }
+  if (result.warnings.length > 0) {
+    for (const w of result.warnings) {
+      console.warn(`  ${relative(PROJECT_ROOT, path)}: ${w}`);
     }
-    if (!path.endsWith(`.ts`)) return;
-    if (path.endsWith(`.spec.ts`) || path.endsWith(`.test.ts`)) return;
-    out.push(path);
-  };
-  visit(root);
-  return out;
+    skipped++;
+    continue;
+  }
+
+  if (writeMode) {
+    writeFileSync(path, result.output, `utf8`);
+  } else {
+    console.log(`would change: ${relative(PROJECT_ROOT, path)}`);
+  }
+  changed++;
+}
+
+console.log(
+  `\n${changed} file(s) ${writeMode ? `changed` : `would change`}; ${skipped} skipped; ${alreadyDone} already done`
+);
+
+interface TransformResult {
+  output: string;
+  warnings: string[];
 }

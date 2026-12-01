@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { getValidSession } from "#src/lib/auth";
 import { hasUsableSession } from "#src/lib/session-shared";
@@ -10,13 +10,12 @@ const checkLoggedIn = createServerFn().handler(async () =>
   hasUsableSession(await getValidSession())
 );
 
-export const Route = createFileRoute(`/`)({
-  loader: async () => ({ loggedIn: await checkLoggedIn() }),
-  component: Home
-});
+// The component reads its route through getRouteApi() rather than `Route`, so
+// it can be declared before the `Route` that renders it.
+const routeApi = getRouteApi(`/`);
 
-function Home(): React.ReactNode {
-  const { loggedIn } = Route.useLoaderData();
+const Home = (): React.ReactNode => {
+  const { loggedIn } = routeApi.useLoaderData();
   return (
     <div className="card">
       {loggedIn ? (
@@ -36,4 +35,9 @@ function Home(): React.ReactNode {
       )}
     </div>
   );
-}
+};
+
+export const Route = createFileRoute(`/`)({
+  loader: async () => ({ loggedIn: await checkLoggedIn() }),
+  component: Home
+});

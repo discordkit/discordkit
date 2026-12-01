@@ -5,8 +5,7 @@
 //
 // This module ONLY chdirs (synchronously, no top-level await — that would deadlock Playwright's `_electron.launch`). main.mjs imports it before `varlock/auto-load` so the chdir runs first and Varlock reads `.env` from the correct cwd. Both of those imports are ordering-sensitive, so main.mjs marks them with `import/first` disables.
 
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
-const here = dirname(fileURLToPath(import.meta.url));
+const here = import.meta.dirname;
 process.chdir(join(here, `..`));

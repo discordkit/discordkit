@@ -150,6 +150,40 @@ const fetchApplication = async (
   }
 };
 
+/** The intents that gate a given wire event, from the generated map. */
+const intentsForEvent = (type: string): readonly GatewayIntentName[] =>
+  (EVENT_INTENTS as Record<string, readonly GatewayIntentName[]>)[type] ?? [];
+
+/**
+ * Flag the Gateway's most notorious silent failure.
+ *
+ * Without the privileged `MESSAGE_CONTENT` intent a bot still receives every
+ * `MESSAGE_CREATE` — but `content`, `embeds`, `attachments`, `components` and
+ * `poll` arrive empty. There is no error and no log line, so command matching
+ * just silently never fires. Naming it here is the whole reason this tool
+ * beats `console.log`.
+ */
+const detectWarnings = (
+  type: string,
+  data: unknown,
+  intents: readonly GatewayIntentName[]
+): EventWarning[] => {
+  if (type !== `MESSAGE_CREATE` && type !== `MESSAGE_UPDATE`) return [];
+  if (intents.includes(`MESSAGE_CONTENT`)) return [];
+  if (typeof data !== `object` || data === null) return [];
+
+  const { content } = data as { content?: unknown };
+  if (content !== ``) return [];
+
+  return [
+    {
+      kind: `empty-content`,
+      intent: `MESSAGE_CONTENT`,
+      message: `content is empty because the privileged MESSAGE_CONTENT intent wasn't requested — the event still fires, so this fails silently in a real bot.`
+    }
+  ];
+};
+
 /**
  * Holds the single outbound Gateway connection and fans events out to every
  * connected browser.
@@ -278,10 +312,11 @@ export class GatewayInspector extends DurableObject<Env> {
   /** Apply a decoded client message. Split out so tests can drive it. */
   #handle(message: ClientMessage): void {
     switch (message.type) {
-      case `connect`:
+      case `connect`: {
         this.#connect(message.token, message.intents);
         break;
-      case `reconnect`:
+      }
+      case `reconnect`: {
         // Intents are only accepted in IDENTIFY, so a change means a fresh
         // session. Tear down first so the old socket can't outlive it.
         this.#disconnect();
@@ -289,18 +324,22 @@ export class GatewayInspector extends DurableObject<Env> {
         // what makes this work when the browser never held one.
         this.#connect(``, message.intents);
         break;
-      case `disconnect`:
+      }
+      case `disconnect`: {
         this.#disconnect();
         break;
-      case `record`:
+      }
+      case `record`: {
         this.#recording = message.recording;
         this.#broadcast({ type: `status`, status: this.#status() });
         break;
-      case `recordFilter`:
+      }
+      case `recordFilter`: {
         this.#recordFilter = message.types;
         this.#broadcast({ type: `status`, status: this.#status() });
         break;
-      case `simulate`:
+      }
+      case `simulate`: {
         // Synthetic traffic for driving the UI without a live Gateway, on
         // the same path real events take.
         this.#recordDispatch(message.event, {
@@ -308,11 +347,14 @@ export class GatewayInspector extends DurableObject<Env> {
           at: Date.now()
         });
         break;
-      case `clear`:
+      }
+      case `clear`: {
         this.#events = [];
         this.#seenTypes.clear();
         this.#broadcast({ type: `status`, status: this.#status() });
         break;
+      }
+      // no default
     }
   }
 
@@ -323,8 +365,9 @@ export class GatewayInspector extends DurableObject<Env> {
     // page refresh — which closes and reopens this socket a second apart —
     // reclaims the existing session instead of paying for a new one.
     if (this.ctx.getWebSockets().length === 0) {
-      if (this.#idleTimer !== null)
+      if (this.#idleTimer !== null) {
         this.#scheduler.clearTimeout(this.#idleTimer);
+      }
       this.#idleTimer = this.#scheduler.setTimeout(() => {
         this.#idleTimer = null;
         // Re-check: a viewer may have arrived while the timer was pending.
@@ -493,7 +536,7 @@ export class GatewayInspector extends DurableObject<Env> {
       tokenFromEnv: (this.env.DISCORD_BOT_TOKEN ?? ``).trim() !== ``,
       recording: this.#recording,
       recordFilter: this.#recordFilter,
-      seenTypes: [...this.#seenTypes].sort(),
+      seenTypes: [...this.#seenTypes].toSorted(),
       application: this.#application,
       connectedAt: this.#connectedAt
     };
@@ -563,37 +606,3 @@ export class GatewayInspector extends DurableObject<Env> {
     }
   }
 }
-
-/** The intents that gate a given wire event, from the generated map. */
-const intentsForEvent = (type: string): readonly GatewayIntentName[] =>
-  (EVENT_INTENTS as Record<string, readonly GatewayIntentName[]>)[type] ?? [];
-
-/**
- * Flag the Gateway's most notorious silent failure.
- *
- * Without the privileged `MESSAGE_CONTENT` intent a bot still receives every
- * `MESSAGE_CREATE` — but `content`, `embeds`, `attachments`, `components` and
- * `poll` arrive empty. There is no error and no log line, so command matching
- * just silently never fires. Naming it here is the whole reason this tool
- * beats `console.log`.
- */
-const detectWarnings = (
-  type: string,
-  data: unknown,
-  intents: readonly GatewayIntentName[]
-): EventWarning[] => {
-  if (type !== `MESSAGE_CREATE` && type !== `MESSAGE_UPDATE`) return [];
-  if (intents.includes(`MESSAGE_CONTENT`)) return [];
-  if (typeof data !== `object` || data === null) return [];
-
-  const { content } = data as { content?: unknown };
-  if (content !== ``) return [];
-
-  return [
-    {
-      kind: `empty-content`,
-      intent: `MESSAGE_CONTENT`,
-      message: `content is empty because the privileged MESSAGE_CONTENT intent wasn't requested — the event still fires, so this fails silently in a real bot.`
-    }
-  ];
-};

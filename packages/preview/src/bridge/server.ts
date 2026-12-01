@@ -6,7 +6,13 @@ import {
   type Server,
   type ServerResponse
 } from "node:http";
-import { basename, extname, isAbsolute, relative, resolve } from "node:path";
+import {
+  basename,
+  extname,
+  isAbsolute,
+  relative,
+  resolve as resolvePath
+} from "node:path";
 import { isObject } from "@discordkit/core/utils/isObject";
 import { twemojiBase } from "../format/emoji.js";
 import { defaultCacheDir, imageTypes, loadAssets } from "../node/assets.js";
@@ -101,6 +107,7 @@ export interface StudioServer {
 
 /** Thrown when the server cannot start, with a message that says why and what to do. */
 export class StudioServerError extends Error {
+  // oxlint-disable-next-line unicorn/custom-error-definition -- false positive: the class sets `name` to its own name, through a class field the rule does not read.
   override name = `StudioServerError`;
 }
 
@@ -133,6 +140,7 @@ type Read = { exists: true; bytes: Buffer } | { exists: false };
 const readBytes = async (path: string): Promise<Read> => {
   for (let attempt = 0; ; attempt++) {
     try {
+      // oxlint-disable-next-line no-await-in-loop -- retry loop: each attempt waits for the previous one.
       return { exists: true, bytes: await readFile(path) };
     } catch (error) {
       const code = codeOf(error);
@@ -142,6 +150,7 @@ const readBytes = async (path: string): Promise<Read> => {
         if (code === `ENOENT`) return { exists: false };
         throw error;
       }
+      // oxlint-disable-next-line no-await-in-loop -- retry loop: back off before the next attempt.
       await sleep(40);
     }
   }
@@ -254,6 +263,7 @@ const isInside = (root: string, child: string): boolean => {
 const listen = async (server: Server, port: number): Promise<number> =>
   new Promise((resolve, reject) => {
     const onError = (error: Error): void => {
+      // oxlint-disable-next-line no-use-before-define -- each listener removes the other, so one has to name the other first.
       server.off(`listening`, onListening);
       reject(error);
     };
@@ -268,6 +278,10 @@ const listen = async (server: Server, port: number): Promise<number> =>
     server.once(`listening`, onListening);
     server.listen(port, host);
   });
+const same = (a: FileSnapshot | undefined, b: FileSnapshot): boolean =>
+  a !== undefined &&
+  a.exists === b.exists &&
+  (!a.exists || !b.exists || a.version === b.version);
 
 /**
  * Starts the file bridge `discordkit-preview studio` runs: a small HTTP server on the loopback interface that serves Studio's web app, the one scene file it was given, a write endpoint for that file, and a stream of change events from watching it.
@@ -292,8 +306,8 @@ export const startStudioServer = async ({
   channel,
   exporter: exporterOptions
 }: StudioServerOptions): Promise<StudioServer> => {
-  const root = resolve(staticDir);
-  const index = resolve(root, `index.html`);
+  const root = resolvePath(staticDir);
+  const index = resolvePath(root, `index.html`);
   try {
     if (!(await stat(index)).isFile()) throw new Error(`not a file`);
   } catch (error) {
@@ -334,10 +348,6 @@ export const startStudioServer = async ({
       text: read.bytes.subarray(bom ? 3 : 0).toString(`utf8`)
     };
   };
-  const same = (a: FileSnapshot | undefined, b: FileSnapshot): boolean =>
-    a !== undefined &&
-    a.exists === b.exists &&
-    (!a.exists || !b.exists || a.version === b.version);
 
   const clients = new Set<ServerResponse>();
   const broadcast = (snapshot: FileSnapshot): void => {
@@ -349,6 +359,7 @@ export const startStudioServer = async ({
   let queue: Promise<void> = Promise.resolve();
   const exclusive = async <T>(task: () => Promise<T>): Promise<T> => {
     const previous = queue;
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- a no-op placeholder the queued promise replaces with its resolver.
     let release = (): void => undefined;
     queue = new Promise((resolve) => {
       release = resolve;
@@ -459,7 +470,7 @@ export const startStudioServer = async ({
       refuse(response, 400, `The address is not valid percent-encoding.`);
       return;
     }
-    const target = resolve(root, relativePath);
+    const target = resolvePath(root, relativePath);
     if (relativePath.includes(`\0`) || !isInside(root, target)) {
       refuse(response, 404, `There is no such page in Studio.`);
       return;
@@ -626,7 +637,7 @@ export const startStudioServer = async ({
       );
       return;
     }
-    const path = resolve(cwd, entry.path);
+    const path = resolvePath(cwd, entry.path);
     const contentType = imageTypes[extname(path).toLowerCase()];
     if (contentType === undefined) {
       refuse(
@@ -932,7 +943,7 @@ export const startStudioServer = async ({
     `${host}:${String(listening)}`,
     `localhost:${String(listening)}`
   ]);
-  origins = new Set([...hosts].map((name) => `http://${name}`));
+  origins = new Set([...hosts].map((hostName) => `http://${hostName}`));
 
   // Keeps the change stream open through proxies and sleeping laptops, and lets the browser notice a dead one.
   const heartbeat = setInterval(() => {

@@ -77,25 +77,27 @@ const mount = (backend: Backend): void => {
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 
 const payload = (content: string): string =>
-  json({ flags: 32768, components: [{ type: 10, content }] });
+  json({ flags: 32_768, components: [{ type: 10, content }] });
 
 /** The first viewport's drawing. */
 const preview = (): HTMLElement => {
   const element = document.querySelector(`[data-testid="preview-viewport"]`);
-  if (!(element instanceof HTMLElement)) throw new Error(`No preview.`);
+  if (!(element instanceof HTMLElement)) throw new TypeError(`No preview.`);
   return element;
 };
 
 const sceneRoot = (): HTMLElement => {
   const element = document.querySelector(`[data-discordkit-preview-scene]`);
-  if (!(element instanceof HTMLElement)) throw new Error(`No scene drawn.`);
+  if (!(element instanceof HTMLElement)) throw new TypeError(`No scene drawn.`);
   return element;
 };
 
 /** The JSON pane's text area. Studio opens on the Edit tab, so the JSON tab is shown first (see `showJson`). */
 const editor = (): HTMLTextAreaElement => {
   const element = page.getByRole(`textbox`, { name: `Scene JSON` }).element();
-  if (!(element instanceof HTMLTextAreaElement)) throw new Error(`No editor.`);
+  if (!(element instanceof HTMLTextAreaElement)) {
+    throw new TypeError(`No editor.`);
+  }
   return element;
 };
 
@@ -134,7 +136,9 @@ describe(`the Studio editor`, () => {
     await expect.element(page.getByText(/Line 1, column \d+:/)).toBeVisible();
     // The preview keeps the last text that parsed.
     expect(preview().textContent).toContain(`Before`);
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 400);
+    });
     expect(file.saves).toEqual([]);
     await typeInto(payload(`After`));
     await drawn(`After`);
@@ -174,7 +178,9 @@ describe(`the Studio editor`, () => {
       .element(page.getByRole(`button`, { name: /Overwrite the file/ }))
       .toBeDisabled();
     await typeInto(payload(`Mine`));
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 400);
+    });
     expect(file.saves).toEqual([]);
     await userEvent.click(
       page.getByRole(`button`, { name: /Overwrite the file/ })
@@ -210,7 +216,9 @@ describe(`the Studio editor`, () => {
         page.getByText(/Not written to the file: it holds a message payload/)
       )
       .toBeVisible();
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 400);
+    });
     expect(file.saves).toEqual([]);
   });
 
@@ -229,7 +237,7 @@ describe(`the Studio editor`, () => {
   it(`shows lint's findings with paths spelled as the file spells them, and the overall state`, async () => {
     const file = fakeFile(
       json({
-        flags: 32768,
+        flags: 32_768,
         components: [
           {
             type: 1,
@@ -256,7 +264,10 @@ describe(`the Studio editor`, () => {
       json({
         messages: [
           {
-            payload: { flags: 32768, components: [{ type: 10, content: `x` }] },
+            payload: {
+              flags: 32_768,
+              components: [{ type: 10, content: `x` }]
+            },
             openSelect: `missing`
           }
         ]

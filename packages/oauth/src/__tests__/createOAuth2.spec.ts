@@ -24,7 +24,7 @@ const REVOKE_URL = `https://discord.com/api/oauth2/token/revoke`;
 const rawToken = {
   access_token: `access`,
   token_type: `Bearer`,
-  expires_in: 604800,
+  expires_in: 604_800,
   refresh_token: `refresh`,
   scope: `identify email`
 };
@@ -103,7 +103,7 @@ describe(`createOAuth2`, () => {
       expect(tokens).toStrictEqual({
         accessToken: `access`,
         tokenType: `Bearer`,
-        expiresIn: 604800,
+        expiresIn: 604_800,
         refreshToken: `refresh`,
         scope: [`identify`, `email`]
       });
@@ -182,7 +182,7 @@ describe(`createOAuth2`, () => {
           HttpResponse.json({
             access_token: `app-token`,
             token_type: `Bearer`,
-            expires_in: 604800,
+            expires_in: 604_800,
             scope: `identify connections`
           })
         )

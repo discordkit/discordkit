@@ -6,6 +6,65 @@ import { DEFAULT_OPTIONS, type StudioOptions } from "./studio.js";
 import { ControlsPanel } from "./components/ControlsPanel.js";
 import { FriendsList } from "./components/FriendsList.js";
 
+/** A short, human label for the current machine state (shown in the status pill). */
+const statusLabel = (value: unknown): string => {
+  if (value === `initializing`) return `starting…`;
+  if (value === `connecting`) return `connecting…`;
+  if (value === `connectError`) return `disconnected`;
+  if (value === `loggingOut`) return `logging out…`;
+  if (value === `disconnected`) return `disconnected`;
+  // `connected` is an object value ({ connected: 'loading' | 'loaded' }).
+  if (typeof value === `object` && value && `connected` in value) {
+    return `ready`;
+  }
+  return `…`;
+};
+
+/** A small status pill + refresh / logout, shown by App's header. */
+const ConnectionStatus = ({
+  label,
+  onRefresh,
+  refreshing,
+  onLogout
+}: {
+  label: string;
+  /** Provided only when connected. */
+  onRefresh?: () => void;
+  refreshing: boolean;
+  /** Provided only when connected. */
+  onLogout?: () => void;
+}): React.JSX.Element => (
+  <div className="flex items-center gap-3 text-sm">
+    <span
+      data-testid="connection-status"
+      className="rounded-full bg-fill px-3 py-1 text-text-muted"
+    >
+      {label}
+    </span>
+    {onRefresh ? (
+      <button
+        type="button"
+        data-testid="refresh"
+        onClick={onRefresh}
+        disabled={refreshing}
+        className="rounded-md bg-elevated px-3 py-1 font-medium text-text outline-none transition-colors hover:bg-elevated-hover disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-brand"
+      >
+        {refreshing ? `Refreshing…` : `Refresh`}
+      </button>
+    ) : null}
+    {onLogout ? (
+      <button
+        type="button"
+        onClick={onLogout}
+        data-testid="logout"
+        className="rounded-md bg-elevated px-3 py-1 font-medium text-text-muted outline-none transition-colors hover:bg-elevated-hover focus-visible:ring-2 focus-visible:ring-brand"
+      >
+        Log out
+      </button>
+    ) : null}
+  </div>
+);
+
 /**
  * Friends List Studio — the Tauri example. A live, tunable unified friends list built on the developer's REAL Discord relationships, rendered against Discord's design guidelines. Adjust the Studio controls on the left; the list on the right updates instantly — the social-graph counterpart to with-electron's Rich Presence Visualizer.
  *
@@ -59,61 +118,3 @@ export const App = (): React.JSX.Element => {
     </main>
   );
 };
-
-/** A short, human label for the current machine state (shown in the status pill). */
-const statusLabel = (value: unknown): string => {
-  if (value === `initializing`) return `starting…`;
-  if (value === `connecting`) return `connecting…`;
-  if (value === `connectError`) return `disconnected`;
-  if (value === `loggingOut`) return `logging out…`;
-  if (value === `disconnected`) return `disconnected`;
-  // `connected` is an object value ({ connected: 'loading' | 'loaded' }).
-  if (typeof value === `object` && value && `connected` in value)
-    return `ready`;
-  return `…`;
-};
-
-/** A small status pill + refresh / logout, shown by App's header. */
-const ConnectionStatus = ({
-  label,
-  onRefresh,
-  refreshing,
-  onLogout
-}: {
-  label: string;
-  /** Provided only when connected. */
-  onRefresh?: () => void;
-  refreshing: boolean;
-  /** Provided only when connected. */
-  onLogout?: () => void;
-}): React.JSX.Element => (
-  <div className="flex items-center gap-3 text-sm">
-    <span
-      data-testid="connection-status"
-      className="rounded-full bg-fill px-3 py-1 text-text-muted"
-    >
-      {label}
-    </span>
-    {onRefresh ? (
-      <button
-        type="button"
-        data-testid="refresh"
-        onClick={onRefresh}
-        disabled={refreshing}
-        className="rounded-md bg-elevated px-3 py-1 font-medium text-text outline-none transition-colors hover:bg-elevated-hover disabled:opacity-60 focus-visible:ring-2 focus-visible:ring-brand"
-      >
-        {refreshing ? `Refreshing…` : `Refresh`}
-      </button>
-    ) : null}
-    {onLogout ? (
-      <button
-        type="button"
-        onClick={onLogout}
-        data-testid="logout"
-        className="rounded-md bg-elevated px-3 py-1 font-medium text-text-muted outline-none transition-colors hover:bg-elevated-hover focus-visible:ring-2 focus-visible:ring-brand"
-      >
-        Log out
-      </button>
-    ) : null}
-  </div>
-);

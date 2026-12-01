@@ -17,6 +17,7 @@ export const exitCodes = { ok: 0, findings: 1, failed: 2 } as const;
 
 /** A failure to run, with a message that says what happened, why and what to do. Printed without a stack trace. */
 export class CliError extends Error {
+  // oxlint-disable-next-line unicorn/custom-error-definition -- false positive: the class sets `name` to its own name, through a class field the rule does not read.
   override name = `CliError`;
 }
 
@@ -59,8 +60,9 @@ export const readInputs = async (
   }
   return Promise.all(
     given.map(async (name): Promise<Input> => {
-      if (name === `-`)
+      if (name === `-`) {
         return { name: stdinName, text: stripBom(await readStdin()) };
+      }
       const path = resolve(name);
       try {
         return { name, path, text: stripBom(await readFile(path, `utf8`)) };

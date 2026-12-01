@@ -212,9 +212,9 @@ export const arrangeGallery = <Item>(
 ): Array<{ layout: GalleryLayout; items: Item[] }> => {
   const arrangement = arrangementFor(items.length, layout);
   let start = 0;
-  return arrangement.rows.map(({ layout, items: count }) => {
+  return arrangement.rows.map(({ layout: bandLayout, items: count }) => {
     const band = items.slice(start, start + count);
     start += count;
-    return { layout, items: band };
+    return { layout: bandLayout, items: band };
   });
 };

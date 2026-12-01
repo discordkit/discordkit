@@ -25,7 +25,7 @@ const card = scene({
     {
       author: `100`,
       payload: {
-        flags: 32768,
+        flags: 32_768,
         components: [
           {
             type: 17,

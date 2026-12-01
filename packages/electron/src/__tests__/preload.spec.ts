@@ -103,7 +103,7 @@ describe(`domain slices`, () => {
     // Why: snowflakes cross as strings (Discord's wire convention, matching the
     // REST client) — they must pass through IPC unchanged, not coerce to number.
     expect(ids).toEqual([`5000`, `6000`]);
-    expect(typeof ids[0]).toBe(`string`);
+    expect(ids[0]).toBeTypeOf(`string`);
   });
 
   it(`multi-arg events (lobby member) deliver every id`, () => {
@@ -166,9 +166,9 @@ describe(`composition`, () => {
     );
     // Why: exposeDiscord merges slice objects onto the core — the composed bridge
     // must carry the core methods AND each requested namespace.
-    expect(typeof bridge.connect).toBe(`function`);
-    expect(typeof bridge.users.getCurrent).toBe(`function`);
-    expect(typeof bridge.lobbies.createOrJoin).toBe(`function`);
-    expect(typeof bridge.voice.startCall).toBe(`function`);
+    expect(bridge.connect).toBeTypeOf(`function`);
+    expect(bridge.users.getCurrent).toBeTypeOf(`function`);
+    expect(bridge.lobbies.createOrJoin).toBeTypeOf(`function`);
+    expect(bridge.voice.startCall).toBeTypeOf(`function`);
   });
 });

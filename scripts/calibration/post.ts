@@ -77,8 +77,9 @@ export const formatPlan = (
         `${request.fixture.code} · ${request.fixture.title} (${tierNames[request.fixture.tier]}; screenshots on ${request.fixture.platforms.map((platform) => platformNames[platform]).join(` and `)})`,
         ...request.fixture.settles.map((line) => `  settles: ${line}`)
       );
-      if (request.fixture.followUp)
+      if (request.fixture.followUp) {
         lines.push(`  then: ${request.fixture.followUp}`);
+      }
     }
     const query = new URLSearchParams(request.query).toString();
     lines.push(
@@ -182,8 +183,9 @@ export const postCaptureSet = async (
     webhook: credentials.webhook !== null
   });
   for (const note of plan.notes) log(`Note: ${note}`);
-  for (const { fixture, reason } of plan.skipped)
+  for (const { fixture, reason } of plan.skipped) {
     log(`${fixture.code}: left out, because ${reason}.`);
+  }
 
   const started = now();
   const manifest: Manifest = {
@@ -193,8 +195,8 @@ export const postCaptureSet = async (
     guildId,
     bot,
     webhookId: credentials.webhook?.id ?? null,
-    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    locale: Intl.DateTimeFormat().resolvedOptions().locale,
+    timeZone: new Intl.DateTimeFormat().resolvedOptions().timeZone,
+    locale: new Intl.DateTimeFormat().resolvedOptions().locale,
     fixtures: options.fixtures.map((fixture) => fixture.number),
     entries: []
   };
@@ -211,7 +213,7 @@ export const postCaptureSet = async (
     });
     const path = request.path
       .replace(`{channel}`, channelId)
-      .replace(/\{message:(\d+)\}/, (_, step: string) => {
+      .replace(/\{message:(?<step>\d+)\}/, (_, step: string) => {
         const entry = posted.get(Number(step));
         if (!entry) {
           throw new Error(
@@ -232,6 +234,7 @@ export const postCaptureSet = async (
       })),
       purpose: purpose(request)
     };
+    // oxlint-disable-next-line no-await-in-loop -- messages are posted in the capture set's order, which the screenshots rely on.
     const response = await client.send(outgoing);
     if (request.kind === `edit`) {
       const entry = posted.get(request.edits ?? -1);
@@ -275,7 +278,7 @@ const alreadyGone = (error: unknown): boolean =>
   error instanceof DiscordResponseError &&
   error.status === 404 &&
   isRecord(error.discordBody) &&
-  error.discordBody.code === 10008;
+  error.discordBody.code === 10_008;
 
 /**
  * Deletes every message the manifest lists that it has not already deleted, and nothing else, marking each in the manifest as it goes. A message already gone counts as deleted. A webhook's message is deleted through the webhook when its URL is set and is the one that posted it, and otherwise by the bot, which then needs the Manage Messages permission.
@@ -297,6 +300,7 @@ export const deletePosted = async (options: DeleteOptions): Promise<number> => {
       );
     }
     try {
+      // oxlint-disable-next-line no-await-in-loop -- deletes one message at a time, under Discord's rate limits.
       await client.send({
         method: `DELETE`,
         path: viaWebhook

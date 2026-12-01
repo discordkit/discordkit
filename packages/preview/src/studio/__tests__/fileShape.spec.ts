@@ -28,7 +28,7 @@ const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 const snakeComponents = json([
   {
     type: 17,
-    accent_color: 3099502,
+    accent_color: 3_099_502,
     components: [{ type: 10, content: `## Question 4` }]
   },
   {
@@ -41,7 +41,7 @@ describe(`saving a file in its own shape`, () => {
   it(`writes an untouched file back byte for byte`, () => {
     for (const text of [
       snakeComponents,
-      json({ flags: 32768, components: [{ type: 10, content: `Hi` }] }),
+      json({ flags: 32_768, components: [{ type: 10, content: `Hi` }] }),
       json({
         messages: [{ payload: { content: `Hi` }, author: `1` }],
         context: { users: { "1": { name: `Inbou`, bot: true } } },
@@ -56,14 +56,15 @@ describe(`saving a file in its own shape`, () => {
   it(`keeps a snake_case component array a snake_case component array, with no scene or flags around it`, () => {
     const { scene, shape } = open(snakeComponents);
     const [container] = scene.messages[0].payload.components ?? [];
-    if (container.type !== ComponentType.Container)
+    if (container.type !== ComponentType.Container) {
       throw new Error(`Expected a container.`);
-    container.accentColor = 0x5865f2;
+    }
+    container.accentColor = 0x58_65_f2;
     const saved: unknown = JSON.parse(toFileText(scene, shape));
     expect(saved).toEqual([
       {
         type: 17,
-        accent_color: 0x5865f2,
+        accent_color: 0x58_65_f2,
         components: [{ type: 10, content: `## Question 4` }]
       },
       {
@@ -177,25 +178,24 @@ describe(`pointing a finding into the file`, () => {
     expect(toFilePath([`locale`], shape)).toBeUndefined();
   });
 });
+/** A message holding one String Select, read the way Studio reads a file. */
+const card = (customId: string): Scene =>
+  open(
+    json([
+      {
+        type: 1,
+        components: [
+          {
+            type: 3,
+            custom_id: customId,
+            options: [{ label: `A`, value: `a` }]
+          }
+        ]
+      }
+    ])
+  ).scene;
 
 describe(`keeping the person's view settings`, () => {
-  /** A message holding one String Select, read the way Studio reads a file. */
-  const card = (customId: string): Scene =>
-    open(
-      json([
-        {
-          type: 1,
-          components: [
-            {
-              type: 3,
-              custom_id: customId,
-              options: [{ label: `A`, value: `a` }]
-            }
-          ]
-        }
-      ])
-    ).scene;
-
   it(`carries them over an agent's change to a bare payload, which could not hold them`, () => {
     const previous: Scene = {
       ...card(`pick`),
@@ -235,7 +235,7 @@ describe(`keeping the person's view settings`, () => {
     // The components are now the one message's, spelled as the agent spelled them.
     expect(converted.messages[0].payload.components[0]).toEqual({
       type: 17,
-      accent_color: 3099502,
+      accent_color: 3_099_502,
       components: [{ type: 10, content: `## Question 4` }]
     });
     expect(converted.messages[0].payload.components[1]).toMatchObject({

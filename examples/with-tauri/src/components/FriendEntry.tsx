@@ -22,6 +22,43 @@ export interface FriendEntryProps {
   density: `comfortable` | `compact`;
 }
 
+/**
+ * Build a user's avatar URL. `user.avatar` is a hash, not a URL: when set we build the CDN URL from it (requesting `.gif` for animated avatars, whose hash is prefixed `a_`); when unset we fall back to Discord's default avatar, picked by `(id >> 22) % 6` for the modern username system (legacy discriminator avatars aren't surfaced by the Social SDK).
+ */
+const resolveAvatar = (user: User): string =>
+  user.avatar === undefined
+    ? defaultUserAvatar({ index: String((BigInt(user.id) >> 22n) % 6n) })
+    : userAvatar({
+        user: user.id,
+        avatar: user.avatar,
+        format: user.avatar.startsWith(`a_`) ? `gif` : `png`
+      });
+
+/** Avatar image with a neutral placeholder fallback (matches the Figma checker swatch). */
+const Avatar = ({
+  src,
+  size
+}: {
+  src?: string;
+  size: number;
+}): React.JSX.Element =>
+  src ? (
+    <img
+      src={src}
+      alt=""
+      width={size}
+      height={size}
+      className="rounded-md object-cover"
+      loading="lazy"
+    />
+  ) : (
+    <div
+      style={{ width: size, height: size }}
+      className="rounded-md bg-fill"
+      aria-hidden="true"
+    />
+  );
+
 export const FriendEntry = ({
   relationship,
   showBadge,
@@ -55,49 +92,12 @@ export const FriendEntry = ({
           <span className="truncate text-sm font-medium text-text">{name}</span>
           {showBadge && !provisional ? <DiscordBadge /> : null}
         </div>
-        {!compact ? (
+        {compact ? null : (
           <span className="block text-xs text-text-muted">
             {STATUS_LABEL[status]}
           </span>
-        ) : null}
+        )}
       </div>
     </div>
   );
 };
-
-/**
- * Build a user's avatar URL. `user.avatar` is a hash, not a URL: when set we build the CDN URL from it (requesting `.gif` for animated avatars, whose hash is prefixed `a_`); when unset we fall back to Discord's default avatar, picked by `(id >> 22) % 6` for the modern username system (legacy discriminator avatars aren't surfaced by the Social SDK).
- */
-const resolveAvatar = (user: User): string =>
-  user.avatar !== undefined
-    ? userAvatar({
-        user: user.id,
-        avatar: user.avatar,
-        format: user.avatar.startsWith(`a_`) ? `gif` : `png`
-      })
-    : defaultUserAvatar({ index: String((BigInt(user.id) >> 22n) % 6n) });
-
-/** Avatar image with a neutral placeholder fallback (matches the Figma checker swatch). */
-const Avatar = ({
-  src,
-  size
-}: {
-  src?: string;
-  size: number;
-}): React.JSX.Element =>
-  src ? (
-    <img
-      src={src}
-      alt=""
-      width={size}
-      height={size}
-      className="rounded-md object-cover"
-      loading="lazy"
-    />
-  ) : (
-    <div
-      style={{ width: size, height: size }}
-      className="rounded-md bg-fill"
-      aria-hidden="true"
-    />
-  );

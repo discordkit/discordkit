@@ -25,7 +25,9 @@ describe(`reactionEmoji`, () => {
     expect(v.safeParse(reactionEmoji, {}).success).toBe(false);
     // A numeric snowflake is accepted, matching `snowflake` itself, which
     // takes `number`/`bigint` at runtime. It stringifies into the path fine.
-    expect(v.safeParse(reactionEmoji, 1234567890123456789n).success).toBe(true);
+    expect(v.safeParse(reactionEmoji, 1_234_567_890_123_456_789n).success).toBe(
+      true
+    );
     // A `/` would split into a second path segment and hit a different
     // endpoint, so it can never be a valid reaction emoji.
     expect(v.safeParse(reactionEmoji, `a/b`).success).toBe(false);

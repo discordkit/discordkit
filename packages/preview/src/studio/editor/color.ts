@@ -7,7 +7,7 @@ import { colorToHex } from "../../format/color.js";
 /** The integer a hex colour stands for: `#2f4b6e`, `2F4B6E` and the short `#abc` all work. Undefined for anything that is not a colour, or for nothing at all, which clears the colour. */
 export const hexToColor = (hex: string): number | undefined => {
   const digits = hex.trim().replace(/^#/, ``);
-  const full = digits.length === 3 ? digits.replace(/./g, `$&$&`) : digits;
+  const full = digits.length === 3 ? digits.replaceAll(/./g, `$&$&`) : digits;
   return /^[\da-f]{6}$/i.test(full) ? Number.parseInt(full, 16) : undefined;
 };
 

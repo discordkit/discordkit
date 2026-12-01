@@ -8,7 +8,7 @@ import { Scene } from "../react/Scene.js";
  * Studio decides from lint alone whether to hand a scene to the renderer, because a scene that throws while the preview's deferred copy is drawn surfaces as an unhandled React error. That is only safe if lint's undrawable codes and the renderer's refusals are the same set: these scenes hold each one to the other.
  */
 
-const v2 = 32768;
+const v2 = 32_768;
 const text = { type: 10, content: `Question 4` };
 const select = {
   type: 1,

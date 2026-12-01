@@ -22,7 +22,7 @@ export const ModalSelect = ({
   const drawn = useMemo((): Select => {
     if (chosen === undefined) return { ...select };
     switch (select.type) {
-      case ComponentType.StringSelect:
+      case ComponentType.StringSelect: {
         return {
           ...select,
           options: select.options.map((option) => ({
@@ -30,17 +30,20 @@ export const ModalSelect = ({
             default: chosen.includes(option.value)
           }))
         };
-      case ComponentType.UserSelect:
+      }
+      case ComponentType.UserSelect: {
         return {
           ...select,
           defaultValues: chosen.map((id) => ({ id, type: `user` as const }))
         };
-      case ComponentType.RoleSelect:
+      }
+      case ComponentType.RoleSelect: {
         return {
           ...select,
           defaultValues: chosen.map((id) => ({ id, type: `role` as const }))
         };
-      case ComponentType.MentionableSelect:
+      }
+      case ComponentType.MentionableSelect: {
         return {
           ...select,
           defaultValues: chosen.map((id) => ({
@@ -51,11 +54,14 @@ export const ModalSelect = ({
                 : (`role` as const)
           }))
         };
-      case ComponentType.ChannelSelect:
+      }
+      case ComponentType.ChannelSelect: {
         return {
           ...select,
           defaultValues: chosen.map((id) => ({ id, type: `channel` as const }))
         };
+      }
+      // no default
     }
   }, [select, chosen, context]);
   return (

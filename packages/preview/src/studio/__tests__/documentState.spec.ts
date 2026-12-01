@@ -152,24 +152,20 @@ describe(`the document`, () => {
     );
   });
 });
+const type = (text: string, at: number, group = `content`): DocumentAction => ({
+  type: `edited`,
+  text,
+  step: { label: `Edit Content`, group },
+  at
+});
+
+const labels = (state: DocumentState): string[] =>
+  state.history.done.map((step) => `${step.origin}:${step.label}`);
 
 /**
  * Undo and redo cover the person's own edits and the changes that arrive from the file, in one history. The rule these specs hold it to: undo steps back exactly one step, whatever made it, so it can never reach past an agent's change to an older edit without first undoing that change by name; everything it restores was on screen in this tab; and it is saved on top of the version the tab knows, so a change on disk it has not seen refuses the write.
  */
 describe(`the history`, () => {
-  const type = (
-    text: string,
-    at: number,
-    group = `content`
-  ): DocumentAction => ({
-    type: `edited`,
-    text,
-    step: { label: `Edit Content`, group },
-    at
-  });
-  const labels = (state: DocumentState): string[] =>
-    state.history.done.map((step) => `${step.origin}:${step.label}`);
-
   it(`makes one step of a burst of typing in one field, and a new one after a pause or in another field`, () => {
     const state = run(
       loaded,

@@ -1,4 +1,4 @@
 export const toSnakeCase = (str: string): string =>
   str
-    .replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)
-    .substring(str.slice(0, 1).match(/(?<char>[A-Z])/g) ? 1 : 0);
+    .replaceAll(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)
+    .slice(/(?<char>[A-Z])/g.test(str.slice(0, 1)) ? 1 : 0);

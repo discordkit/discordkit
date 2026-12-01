@@ -84,12 +84,8 @@ export const App = (): React.JSX.Element => {
         <Controller
           control={control}
           name="activity.state.on"
-          render={({ field }) => (
-            <SectionToggle
-              title="State"
-              isSelected={field.value}
-              onChange={field.onChange}
-            >
+          render={({ field: { value, onChange } }) => (
+            <SectionToggle title="State" isSelected={value} onChange={onChange}>
               <TextControl
                 control={control}
                 name="activity.state.value"
@@ -102,11 +98,11 @@ export const App = (): React.JSX.Element => {
         <Controller
           control={control}
           name="activity.details.on"
-          render={({ field }) => (
+          render={({ field: { value, onChange } }) => (
             <SectionToggle
               title="Details"
-              isSelected={field.value}
-              onChange={field.onChange}
+              isSelected={value}
+              onChange={onChange}
             >
               <TextControl
                 control={control}
@@ -133,11 +129,11 @@ export const App = (): React.JSX.Element => {
         <Controller
           control={control}
           name="activity.largeImage.on"
-          render={({ field }) => (
+          render={({ field: { value, onChange } }) => (
             <SectionToggle
               title="Large image"
-              isSelected={field.value}
-              onChange={field.onChange}
+              isSelected={value}
+              onChange={onChange}
             >
               <ImageField control={control} name="activity.largeImage" />
             </SectionToggle>
@@ -147,11 +143,11 @@ export const App = (): React.JSX.Element => {
         <Controller
           control={control}
           name="activity.smallImage.on"
-          render={({ field }) => (
+          render={({ field: { value, onChange } }) => (
             <SectionToggle
               title="Small image (corner badge)"
-              isSelected={field.value}
-              onChange={field.onChange}
+              isSelected={value}
+              onChange={onChange}
             >
               <ImageField control={control} name="activity.smallImage" />
             </SectionToggle>
@@ -161,11 +157,11 @@ export const App = (): React.JSX.Element => {
         <Controller
           control={control}
           name="activity.party.on"
-          render={({ field }) => (
+          render={({ field: { value, onChange } }) => (
             <SectionToggle
               title="Party (player count)"
-              isSelected={field.value}
-              onChange={field.onChange}
+              isSelected={value}
+              onChange={onChange}
             >
               <div className="grid grid-cols-2 gap-4">
                 <NumberControl
@@ -186,12 +182,12 @@ export const App = (): React.JSX.Element => {
         <Controller
           control={control}
           name="activity.useTimestamp"
-          render={({ field }) => (
+          render={({ field: { value, onChange } }) => (
             <section className="flex items-center justify-between border-t border-edge-soft pt-5">
               <span className="text-xs font-bold uppercase tracking-wide text-text-muted">
                 Elapsed timer
               </span>
-              <Toggle isSelected={field.value} onChange={field.onChange}>
+              <Toggle isSelected={value} onChange={onChange}>
                 <span className="sr-only">Show elapsed timer</span>
               </Toggle>
             </section>
@@ -299,9 +295,9 @@ export const App = (): React.JSX.Element => {
           <Controller
             control={control}
             name="enabled"
-            render={({ field }) => (
-              <Toggle isSelected={field.value} onChange={field.onChange}>
-                {field.value ? `Presence is on` : `Presence is off`}
+            render={({ field: { value, onChange } }) => (
+              <Toggle isSelected={value} onChange={onChange}>
+                {value ? `Presence is on` : `Presence is off`}
               </Toggle>
             )}
           />

@@ -201,6 +201,18 @@ export default defineConfig({
         }
       },
       {
+        // Console output is the product here: the webhook action's messages
+        // are its GitHub Actions log, and test-utils' debug mode prints the
+        // requests a spec makes. Neither ships as library code.
+        files: [
+          `apps/webhook-action/src/**/*.ts`,
+          `packages/test-utils/src/**/*.ts`
+        ],
+        rules: {
+          "no-console": `off`
+        }
+      },
+      {
         // Schema-definition and request-helper files use `as v.GenericSchema<T>`
         // (and `as v.ObjectSchema<...>` / `as v.RecordSchema<...>`) casts to
         // constrain the function return type to the published shape. Casts ARE

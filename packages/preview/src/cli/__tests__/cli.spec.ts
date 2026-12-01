@@ -54,12 +54,12 @@ const run = async (
     });
     let stdout = ``;
     let stderr = ``;
-    child.stdout
-      .setEncoding(`utf8`)
-      .on(`data`, (chunk: string) => (stdout += chunk));
-    child.stderr
-      .setEncoding(`utf8`)
-      .on(`data`, (chunk: string) => (stderr += chunk));
+    child.stdout.setEncoding(`utf8`).on(`data`, (chunk: string) => {
+      stdout += chunk;
+    });
+    child.stderr.setEncoding(`utf8`).on(`data`, (chunk: string) => {
+      stderr += chunk;
+    });
     child.on(`error`, reject);
     child.on(`close`, (code) => resolve({ code, stdout, stderr }));
     child.stdin.end(stdin ?? ``);
@@ -74,7 +74,7 @@ const pngSignature = Buffer.from([
 
 /** An action row inside an action row, which the renderer does not draw. */
 const unsupported = JSON.stringify({
-  flags: 32768,
+  flags: 32_768,
   components: [
     {
       type: 1,
@@ -117,6 +117,19 @@ const modal = JSON.stringify({
     }
   ]
 });
+/** The pixels of `box` in a PNG, row by row. */
+const crop = (
+  png: Buffer,
+  box: { x: number; y: number; width: number; height: number }
+): Buffer => {
+  const { width, data } = decodePng(png);
+  const rows: Buffer[] = [];
+  for (let y = box.y; y < box.y + box.height; y++) {
+    const start = (y * width + box.x) * 4;
+    rows.push(Buffer.from(data.subarray(start, start + box.width * 4)));
+  }
+  return Buffer.concat(rows);
+};
 
 describe(`discordkit-preview`, () => {
   let out: string;
@@ -152,8 +165,9 @@ describe(`discordkit-preview`, () => {
         `diff`,
         `devices`,
         `studio`
-      ])
+      ]) {
         expect(result.stdout).toContain(command);
+      }
       expect(result.stdout).toMatch(/Exit status:\s+0[\s\S]+1[\s\S]+2/);
     });
 
@@ -334,7 +348,7 @@ describe(`discordkit-preview`, () => {
       const result = await run(
         [`render`, `--out`, join(out, `x.png`), `--json`, ...offline()],
         JSON.stringify({
-          flags: 32768,
+          flags: 32_768,
           components: [
             {
               type: 18,
@@ -509,22 +523,8 @@ describe(`discordkit-preview`, () => {
       findings: unknown[];
       counts: unknown[];
     }
-    const results = (run: Run): Result[] =>
-      (json(run) as { results: Result[] }).results;
-
-    /** The pixels of `box` in a PNG, row by row. */
-    const crop = (
-      png: Buffer,
-      box: { x: number; y: number; width: number; height: number }
-    ): Buffer => {
-      const { width, data } = decodePng(png);
-      const rows: Buffer[] = [];
-      for (let y = box.y; y < box.y + box.height; y++) {
-        const start = (y * width + box.x) * 4;
-        rows.push(Buffer.from(data.subarray(start, start + box.width * 4)));
-      }
-      return Buffer.concat(rows);
-    };
+    const results = (output: Run): Result[] =>
+      (json(output) as { results: Result[] }).results;
 
     it(
       `draws a desktop window and the iPhone 14 Pro side by side in one image, reports where each is, and lists for the phone the parts of this message nobody has seen in the iOS app`,
@@ -837,7 +837,7 @@ describe(`discordkit-preview`, () => {
         identical: false,
         sameSize: true,
         differentPixels: expect.any(Number),
-        totalPixels: 16384,
+        totalPixels: 16_384,
         box: expect.objectContaining({ x: expect.any(Number) }),
         output
       });

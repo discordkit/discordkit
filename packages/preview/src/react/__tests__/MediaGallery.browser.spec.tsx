@@ -102,7 +102,9 @@ describe(`a media gallery`, () => {
     if (!image) throw new Error(`No picture was drawn.`);
     await image.decode();
     // Let the load event reach React's handler before measuring.
-    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await new Promise((resolve) => {
+      requestAnimationFrame(resolve);
+    });
     const box = image.getBoundingClientRect();
     expect(box.width).toBe(350);
     expect(box.height).toBe(350);

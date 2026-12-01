@@ -64,19 +64,23 @@ const parseBody = async (
       headers: { "content-type": type },
       body: new Uint8Array(raw)
     }).formData();
-    const files: RecordedFile[] = [];
-    let json: unknown = null;
-    for (const [field, value] of form.entries()) {
-      if (typeof value === `string`) {
-        if (field === `payload_json`) json = JSON.parse(value);
-      } else {
-        files.push({
+    const entries = [...form.entries()];
+    const payload = entries.findLast(
+      ([field, value]) => field === `payload_json` && typeof value === `string`
+    );
+    const json: unknown =
+      typeof payload?.[1] === `string` ? JSON.parse(payload[1]) : null;
+    const files: RecordedFile[] = await Promise.all(
+      entries
+        .filter(
+          (entry): entry is [string, File] => typeof entry[1] !== `string`
+        )
+        .map(async ([field, value]) => ({
           field,
           name: value.name,
           bytes: new Uint8Array(await value.arrayBuffer())
-        });
-      }
-    }
+        }))
+    );
     return { json, files };
   }
   return {

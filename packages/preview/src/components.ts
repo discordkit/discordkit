@@ -151,6 +151,6 @@ export const componentName = (type: unknown): string => {
   const name: unknown =
     typeof type === `number` ? ComponentType[type] : undefined;
   return typeof name === `string`
-    ? name.replace(/(?<=[a-z])(?=[A-Z])/g, ` `)
+    ? name.replaceAll(/(?<=[a-z])(?=[A-Z])/g, ` `)
     : `type ${String(type)}`;
 };

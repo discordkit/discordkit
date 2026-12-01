@@ -117,7 +117,7 @@ export const History = ({
                     state="undone"
                   />
                 ))}
-                {[...done].reverse().map((step, index) => (
+                {[...done].toReversed().map((step, index) => (
                   <StepItem
                     key={`d${String(step.at)}${step.label}`}
                     step={step}

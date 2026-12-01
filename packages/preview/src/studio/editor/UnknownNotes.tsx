@@ -11,18 +11,24 @@ export const referenceText = (reference: UnknownReference): string => {
   const { kind, key } = reference;
   const authorOnly = reference.uses.every((use) => use.how === `author`);
   switch (kind) {
-    case `users`:
+    case `users`: {
       return authorOnly
         ? `The author ${key} is not among the scene's users, so the message is drawn as sent by "unknown-user".`
         : `<@${key}> is drawn as @unknown-user: the scene does not say who user ${key} is.`;
-    case `roles`:
+    }
+    case `roles`: {
       return `<@&${key}> is drawn as @deleted-role: the scene does not say what role ${key} is.`;
-    case `channels`:
+    }
+    case `channels`: {
       return `<#${key}> is drawn as #unknown: the scene does not say what channel ${key} is.`;
-    case `emoji`:
+    }
+    case `emoji`: {
       return `The custom emoji ${reference.name === undefined ? key : `:${reference.name}:`} is drawn from Discord's CDN by its id, which needs the network and shows nothing for an emoji that does not exist. Give it an image in the scene to be sure what is drawn.`;
-    case `attachments`:
+    }
+    case `attachments`: {
       return `attachment://${key} is drawn as an empty placeholder: the scene lists no file called ${key}.`;
+    }
+    // no default
   }
 };
 
@@ -30,16 +36,22 @@ export const referenceText = (reference: UnknownReference): string => {
 export const defineLabel = (reference: UnknownReference): string => {
   const { kind, key } = reference;
   switch (kind) {
-    case `users`:
+    case `users`: {
       return `Define user ${key}`;
-    case `roles`:
+    }
+    case `roles`: {
       return `Define role ${key}`;
-    case `channels`:
+    }
+    case `channels`: {
       return `Define channel ${key}`;
-    case `emoji`:
+    }
+    case `emoji`: {
       return `Describe emoji ${reference.name === undefined ? key : `:${reference.name}:`}`;
-    case `attachments`:
+    }
+    case `attachments`: {
       return `Name the file ${key}`;
+    }
+    // no default
   }
 };
 

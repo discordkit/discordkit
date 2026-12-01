@@ -19,9 +19,8 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, resolve, join } from "node:path";
-import { fileURLToPath } from "node:url";
 
-const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), `../..`);
+const PROJECT_ROOT = resolve(import.meta.dirname, `../..`);
 const CACHE_DIR = join(PROJECT_ROOT, `.discord-docs`);
 const MANIFEST_PATH = join(CACHE_DIR, `_manifest.json`);
 const SITEMAP_URL = `https://docs.discord.com/sitemap.xml`;
@@ -75,75 +74,6 @@ const args = new Set(process.argv.slice(2));
 const FORCE = args.has(`--force`);
 const LIST_ONLY = args.has(`--list`);
 
-try {
-  await main();
-} catch (err: unknown) {
-  console.error(`fetch failed:`, err);
-  process.exit(1);
-}
-
-async function main(): Promise<void> {
-  const sitemap = await fetchSitemap();
-  const relevant = sitemap.filter((e) => isRelevant(e.url));
-
-  if (LIST_ONLY) {
-    for (const e of relevant) console.log(`${e.lastmod} ${e.url}`);
-    console.log(`\n${relevant.length} relevant pages`);
-    return;
-  }
-
-  await mkdir(CACHE_DIR, { recursive: true });
-  const existing = await loadManifest();
-  const byUrl = new Map(existing.entries.map((e) => [e.url, e]));
-
-  const newEntries: ManifestEntry[] = [];
-  let fetched = 0;
-  let skipped = 0;
-  let errored = 0;
-
-  for (const entry of relevant) {
-    const prior = byUrl.get(entry.url);
-    if (!FORCE && prior && prior.lastmod === entry.lastmod) {
-      // Confirm file still exists, then keep prior manifest entry.
-      const filePath = join(CACHE_DIR, prior.path);
-      if (existsSync(filePath)) {
-        newEntries.push(prior);
-        skipped++;
-        continue;
-      }
-    }
-
-    try {
-      const markdown = await fetchMarkdown(entry.url);
-      const path = urlToCachePath(entry.url);
-      const filePath = join(CACHE_DIR, path);
-      await mkdir(dirname(filePath), { recursive: true });
-      await writeFile(filePath, markdown, `utf8`);
-      newEntries.push({
-        url: entry.url,
-        path,
-        lastmod: entry.lastmod,
-        fetchedAt: new Date().toISOString(),
-        contentHash: hashContent(markdown)
-      });
-      fetched++;
-      console.log(`  fetched ${path}`);
-    } catch (err) {
-      errored++;
-      console.error(`  ✗ ${entry.url}: ${(err as Error).message}`);
-    }
-  }
-
-  await writeManifest({
-    generatedAt: new Date().toISOString(),
-    entries: newEntries.sort((a, b) => a.path.localeCompare(b.path))
-  });
-
-  console.log(
-    `\ndone — ${fetched} fetched, ${skipped} unchanged, ${errored} errored (of ${relevant.length} total)`
-  );
-}
-
 function isRelevant(url: string): boolean {
   const path = url.replace(BASE_URL, ``);
   if (EXCLUDE_EXACT.has(path)) return false;
@@ -156,9 +86,12 @@ async function fetchSitemap(): Promise<SitemapEntry[]> {
   const xml = await res.text();
   const entries: SitemapEntry[] = [];
   const urlRegex =
-    /<url>\s*<loc>([^<]+)<\/loc>\s*(?:<lastmod>([^<]+)<\/lastmod>\s*)?<\/url>/g;
+    /<url>\s*<loc>(?<url>[^<]+)<\/loc>\s*(?:<lastmod>(?<lastmod>[^<]+)<\/lastmod>\s*)?<\/url>/g;
   for (const match of xml.matchAll(urlRegex)) {
-    entries.push({ url: match[1], lastmod: match[2] ?? `` });
+    entries.push({
+      url: match.groups!.url,
+      lastmod: match.groups!.lastmod ?? ``
+    });
   }
   return entries;
 }
@@ -199,4 +132,75 @@ async function writeManifest(manifest: Manifest): Promise<void> {
     `${JSON.stringify(manifest, null, 2)}\n`,
     `utf8`
   );
+}
+
+async function main(): Promise<void> {
+  const sitemap = await fetchSitemap();
+  const relevant = sitemap.filter((e) => isRelevant(e.url));
+
+  if (LIST_ONLY) {
+    for (const e of relevant) console.log(`${e.lastmod} ${e.url}`);
+    console.log(`\n${relevant.length} relevant pages`);
+    return;
+  }
+
+  await mkdir(CACHE_DIR, { recursive: true });
+  const existing = await loadManifest();
+  const byUrl = new Map(existing.entries.map((e) => [e.url, e]));
+
+  const newEntries: ManifestEntry[] = [];
+  let fetched = 0;
+  let skipped = 0;
+  let errored = 0;
+
+  for (const entry of relevant) {
+    const prior = byUrl.get(entry.url);
+    if (!FORCE && prior && prior.lastmod === entry.lastmod) {
+      // Confirm file still exists, then keep prior manifest entry.
+      const filePath = join(CACHE_DIR, prior.path);
+      if (existsSync(filePath)) {
+        newEntries.push(prior);
+        skipped++;
+        continue;
+      }
+    }
+
+    try {
+      /* oxlint-disable no-await-in-loop -- one request at a time, so the scrape does not hammer the docs host. */
+      const markdown = await fetchMarkdown(entry.url);
+      const path = urlToCachePath(entry.url);
+      const filePath = join(CACHE_DIR, path);
+      await mkdir(dirname(filePath), { recursive: true });
+      await writeFile(filePath, markdown, `utf8`);
+      /* oxlint-enable no-await-in-loop */
+      newEntries.push({
+        url: entry.url,
+        path,
+        lastmod: entry.lastmod,
+        fetchedAt: new Date().toISOString(),
+        contentHash: hashContent(markdown)
+      });
+      fetched++;
+      console.log(`  fetched ${path}`);
+    } catch (err) {
+      errored++;
+      console.error(`  ✗ ${entry.url}: ${(err as Error).message}`);
+    }
+  }
+
+  await writeManifest({
+    generatedAt: new Date().toISOString(),
+    entries: newEntries.toSorted((a, b) => a.path.localeCompare(b.path))
+  });
+
+  console.log(
+    `\ndone — ${fetched} fetched, ${skipped} unchanged, ${errored} errored (of ${relevant.length} total)`
+  );
+}
+
+try {
+  await main();
+} catch (err: unknown) {
+  console.error(`fetch failed:`, err);
+  process.exit(1);
 }

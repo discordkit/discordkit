@@ -15,22 +15,22 @@ const chars = (...codePoints: number[]): string =>
 describe(`twemoji file names`, () => {
   // A wrong file name is a 404, which draws a placeholder where the emoji should be.
   it.each([
-    [`a plain emoji`, chars(0x1f600), `1f600`],
+    [`a plain emoji`, chars(0x1_f6_00), `1f600`],
     [
       `an emoji with variation selector 16, which Twemoji's file names drop`,
-      chars(0x2764, 0xfe0f),
+      chars(0x27_64, 0xfe_0f),
       `2764`
     ],
-    [`a skin-tone sequence`, chars(0x1f44d, 0x1f3fd), `1f44d-1f3fd`],
-    [`a flag`, chars(0x1f1ef, 0x1f1f5), `1f1ef-1f1f5`],
+    [`a skin-tone sequence`, chars(0x1_f4_4d, 0x1_f3_fd), `1f44d-1f3fd`],
+    [`a flag`, chars(0x1_f1_ef, 0x1_f1_f5), `1f1ef-1f1f5`],
     [
       `a keycap, whose variation selector is dropped like any other outside a joined sequence`,
-      chars(0x31, 0xfe0f, 0x20e3),
+      chars(0x31, 0xfe_0f, 0x20_e3),
       `31-20e3`
     ],
     [
       `a zero-width-joiner sequence, which keeps its variation selectors`,
-      chars(0x1f3f3, 0xfe0f, 0x200d, 0x1f308),
+      chars(0x1_f3_f3, 0xfe_0f, 0x20_0d, 0x1_f3_08),
       `1f3f3-fe0f-200d-1f308`
     ]
   ])(`names %s by its code points`, (_, emoji, expected) => {
@@ -38,7 +38,7 @@ describe(`twemoji file names`, () => {
   });
 
   it(`loads from a pinned jdecked/twemoji release, so the set cannot change under a scene`, () => {
-    expect(twemojiUrl(chars(0x2705))).toBe(
+    expect(twemojiUrl(chars(0x27_05))).toBe(
       `https://cdn.jsdelivr.net/gh/jdecked/twemoji@17.0.3/assets/svg/2705.svg`
     );
   });
@@ -68,7 +68,7 @@ describe(`custom emoji images`, () => {
 });
 
 describe(`jumbo emoji`, () => {
-  const smile = chars(0x1f600);
+  const smile = chars(0x1_f6_00);
 
   it(`draws a text of only emoji and spaces at jumbo size, custom emoji included`, () => {
     expect(isJumbo(parseMarkdown(`${smile} ${smile}\n<:blob:1>`))).toBe(true);

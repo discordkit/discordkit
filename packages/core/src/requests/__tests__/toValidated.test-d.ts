@@ -20,8 +20,9 @@ describe(`fetcher / toValidated type surface`, () => {
   type Schema = typeof schema;
 
   it(`preserves capabilities through toValidated for { anonymous: true }`, () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- its type comes from this test's local schema, which the rule does not see.
     const fn: Fetcher<Schema, void, { anonymous: true }> = async () =>
-      Promise.resolve(undefined);
+      undefined;
     const wrapped = toValidated(fn, schema);
 
     // options arg is REQUIRED
@@ -39,8 +40,9 @@ describe(`fetcher / toValidated type surface`, () => {
   });
 
   it(`preserves capabilities through toValidated for { auditLogReason: true }`, () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- its type comes from this test's local schema, which the rule does not see.
     const fn: Fetcher<Schema, void, { auditLogReason: true }> = async () =>
-      Promise.resolve(undefined);
+      undefined;
     const wrapped = toValidated(fn, schema);
 
     // options arg is OPTIONAL — reason is opt-in
@@ -52,11 +54,12 @@ describe(`fetcher / toValidated type surface`, () => {
   });
 
   it(`accepts both capabilities together`, () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- its type comes from this test's local schema, which the rule does not see.
     const fn: Fetcher<
       Schema,
       void,
       { anonymous: true; auditLogReason: true }
-    > = async () => Promise.resolve(undefined);
+    > = async () => undefined;
     const wrapped = toValidated(fn, schema);
 
     // anonymous required, reason optional
@@ -72,7 +75,8 @@ describe(`fetcher / toValidated type surface`, () => {
   });
 
   it(`rejects both flags on a capability-free Fetcher`, () => {
-    const fn: Fetcher<Schema> = async () => Promise.resolve(undefined);
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- its type comes from this test's local schema, which the rule does not see.
+    const fn: Fetcher<Schema> = async () => undefined;
     const wrapped = toValidated(fn, schema);
 
     // bare call is OK
@@ -87,8 +91,8 @@ describe(`fetcher / toValidated type surface`, () => {
   });
 
   it(`preserves the schema-less branch (no config arg)`, () => {
-    const fn: Fetcher<null, string, { anonymous: true }> = async () =>
-      Promise.resolve(`result`);
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- its type comes from this test's local schema, which the rule does not see.
+    const fn: Fetcher<null, string, { anonymous: true }> = async () => `result`;
     const wrapped = toValidated(fn);
 
     // Only options arg, and it's required

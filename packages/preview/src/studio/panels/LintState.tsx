@@ -53,15 +53,20 @@ export const LintState = ({
   overall: OverallState;
 }): ReactElement => {
   switch (overall.state) {
-    case `valid`:
+    case `valid`: {
       return <ValidBadge />;
-    case `warnings`:
+    }
+    case `warnings`: {
       return <WarningsBadge warnings={overall.warnings} />;
-    case `errors`:
+    }
+    case `errors`: {
       return (
         <ErrorsBadge errors={overall.errors} warnings={overall.warnings} />
       );
-    case `undrawable`:
+    }
+    case `undrawable`: {
       return <UndrawableBadge />;
+    }
+    // no default
   }
 };

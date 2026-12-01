@@ -78,7 +78,7 @@ export const useGuilds = (events: InspectedEvent[]): GuildOption[] =>
         name: names.get(id) ?? `Guild ${id.slice(0, 6)}…`,
         count
       }))
-      .sort((a, b) => b.count - a.count);
+      .toSorted((a, b) => b.count - a.count);
   }, [events]);
 
 export const GuildFilter = ({

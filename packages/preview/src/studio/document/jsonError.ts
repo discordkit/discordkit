@@ -9,7 +9,8 @@ export interface JsonError {
   column: number;
 }
 
-class Stop extends Error {
+/* oxlint-disable unicorn/custom-error-definition -- an internal control-flow signal, caught within this module; its `name` is never shown. */
+class StopError extends Error {
   constructor(
     readonly offset: number,
     message: string
@@ -17,6 +18,7 @@ class Stop extends Error {
     super(message);
   }
 }
+/* oxlint-enable unicorn/custom-error-definition */
 
 const describe = (text: string, offset: number): string => {
   if (offset >= text.length) return `the end of the text`;
@@ -34,7 +36,7 @@ const describe = (text: string, offset: number): string => {
 export const findJsonError = (text: string): JsonError | undefined => {
   let index = 0;
   const fail = (expected: string): never => {
-    throw new Stop(
+    throw new StopError(
       index,
       `Expected ${expected}, but found ${describe(text, index)}.`
     );
@@ -53,7 +55,7 @@ export const findJsonError = (text: string): JsonError | undefined => {
     index++;
     for (;;) {
       if (index >= text.length) {
-        throw new Stop(
+        throw new StopError(
           index,
           `This string is never closed: add a \`"\` where it should end.`
         );
@@ -64,13 +66,13 @@ export const findJsonError = (text: string): JsonError | undefined => {
         return;
       }
       if (char === `\n` || char === `\r`) {
-        throw new Stop(
+        throw new StopError(
           index,
           `A string cannot run onto the next line. Close it with \`"\` first, or write the line break as \`\\n\`.`
         );
       }
       if (char < ` `) {
-        throw new Stop(
+        throw new StopError(
           index,
           `A string cannot hold a raw control character; write it as an escape such as \`\\t\`.`
         );
@@ -80,7 +82,7 @@ export const findJsonError = (text: string): JsonError | undefined => {
         const escape = text.charAt(index);
         if (escape === `u`) {
           if (!/^[0-9a-fA-F]{4}$/.test(text.slice(index + 1, index + 5))) {
-            throw new Stop(
+            throw new StopError(
               index,
               `\`\\u\` must be followed by four hexadecimal digits.`
             );
@@ -89,7 +91,7 @@ export const findJsonError = (text: string): JsonError | undefined => {
           continue;
         }
         if (!`"\\/bfnrt`.includes(escape) || escape === ``) {
-          throw new Stop(
+          throw new StopError(
             index,
             `\`\\${escape}\` is not an escape JSON knows. Write a backslash as \`\\\\\`.`
           );
@@ -118,7 +120,7 @@ export const findJsonError = (text: string): JsonError | undefined => {
       for (;;) {
         space();
         if (text.charAt(index) === `}`) {
-          throw new Stop(
+          throw new StopError(
             index,
             `A comma before \`}\` is not allowed in JSON. Remove the trailing comma.`
           );
@@ -150,7 +152,7 @@ export const findJsonError = (text: string): JsonError | undefined => {
       for (;;) {
         space();
         if (text.charAt(index) === `]`) {
-          throw new Stop(
+          throw new StopError(
             index,
             `A comma before \`]\` is not allowed in JSON. Remove the trailing comma.`
           );
@@ -197,15 +199,16 @@ export const findJsonError = (text: string): JsonError | undefined => {
   } catch {
     // Find where, below.
   }
-  let found: Stop;
+  let found: StopError;
   try {
     value();
     space();
     if (index < text.length) fail(`nothing more after the value`);
     // The reader accepted what JSON.parse refused: report it at the start rather than nowhere.
-    found = new Stop(0, `The text is not valid JSON.`);
+    found = new StopError(0, `The text is not valid JSON.`);
   } catch (error) {
-    found = error instanceof Stop ? error : new Stop(index, String(error));
+    found =
+      error instanceof StopError ? error : new StopError(index, String(error));
   }
   const before = text.slice(0, found.offset);
   const line = before.split(`\n`).length;

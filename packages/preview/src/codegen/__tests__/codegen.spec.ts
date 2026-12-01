@@ -87,6 +87,7 @@ const loadConfig = (): ts.ParsedCommandLine => {
   if (config === undefined) throw new Error(`No tsconfig for ${packageDir}`);
   return config;
 };
+const normal = (name: string): string => name.replaceAll(`\\`, `/`);
 
 /**
  * Type-checks generated files against @discordkit/client with the package's own compiler options, the way `vp check` would if the files were in the repo, and returns each error as text. One program for all files, since loading the client's types is most of the cost.
@@ -99,7 +100,6 @@ const typecheck = (files: Record<string, string>): string[] => {
       text
     ])
   );
-  const normal = (name: string): string => name.replaceAll(`\\`, `/`);
   const host = ts.createCompilerHost(options);
   const getSourceFile = host.getSourceFile.bind(host);
   host.getSourceFile = (name, version, ...rest) => {
@@ -139,7 +139,7 @@ const evaluate = (source: string): Record<string, unknown> => {
   const run: unknown = runInThisContext(
     `(function (exports, require) {${outputText}\n})`
   );
-  if (typeof run !== `function`) throw new Error(`Not a function`);
+  if (typeof run !== `function`) throw new TypeError(`Not a function`);
   run(exports, (id: string) => {
     if (id !== `@discordkit/client`) throw new Error(`Unexpected import ${id}`);
     return client;
@@ -273,7 +273,7 @@ describe(`codegen style`, () => {
 
   it(`writes several flags as MessageFlag members joined with |`, () => {
     expect(
-      generate({ flags: 32768 | 64, components: [{ type: 10, content: `x` }] })
+      generate({ flags: 32_768 | 64, components: [{ type: 10, content: `x` }] })
     ).toContain(`flags: MessageFlag.EPHEMERAL | MessageFlag.IS_COMPONENTS_V2,`);
   });
 });

@@ -116,6 +116,13 @@ const encodeInt32Ptr = (value: number): unknown => {
   koffi.encode(ptr, `int32_t`, value);
   return ptr;
 };
+const readAt = (base: bigint, i: number): string =>
+  readDiscordString(
+    koffi.decode(base + BigInt(i * STRING_SIZE), `Discord_String`) as {
+      ptr: unknown;
+      size: number | bigint;
+    }
+  );
 
 /** Open the SDK shared library and expose the seam primitives. */
 export const koffiBackend: FfiBackend = (libraryPath: string): FfiLibrary => {
@@ -194,16 +201,10 @@ export const koffiBackend: FfiBackend = (libraryPath: string): FfiLibrary => {
       if (!keys || !values || count === 0) return {};
       const keyBase = keys;
       const valBase = values;
-      const readAt = (base: bigint, i: number): string =>
-        readDiscordString(
-          koffi.decode(base + BigInt(i * STRING_SIZE), `Discord_String`) as {
-            ptr: unknown;
-            size: number | bigint;
-          }
-        );
       const result: Record<string, string> = {};
-      for (let i = 0; i < count; i++)
+      for (let i = 0; i < count; i++) {
         result[readAt(keyBase, i)] = readAt(valBase, i);
+      }
       return result;
     },
     encodeProperties: (value) => {
@@ -214,9 +215,9 @@ export const koffiBackend: FfiBackend = (libraryPath: string): FfiLibrary => {
       const entries = Object.entries(value);
       const toStringArray = (strings: string[]): unknown => {
         const buf = koffi.alloc(`Discord_String`, Math.max(entries.length, 1));
-        strings.forEach((s, i) =>
-          koffi.encode(buf, i * STRING_SIZE, `Discord_String`, encodeString(s))
-        );
+        strings.forEach((s, i) => {
+          koffi.encode(buf, i * STRING_SIZE, `Discord_String`, encodeString(s));
+        });
         return buf;
       };
       const ptr = koffi.alloc(`Discord_Properties`, 1);

@@ -60,7 +60,7 @@ const mount = (backend: Backend): void => {
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 
 const card = {
-  flags: 32768,
+  flags: 32_768,
   components: [
     {
       type: 17,
@@ -90,6 +90,19 @@ const widths = (): string[] => drawings().map((root) => root.style.width);
 const drawn = async (count: number): Promise<void> => {
   await vi.waitFor(() => expect(drawings()).toHaveLength(count));
 };
+const text = (name: string): string =>
+  page.getByRole(`region`, { name }).element().textContent;
+
+/** Where the preview asked for the emoji: its `src`, or, once a load that failed (nothing serves either address here) has turned it into the renderer's placeholder, the address the placeholder stands in for. */
+const emojiSource = (): string | null | undefined => {
+  const image = document.querySelector(
+    `[data-testid="preview-viewport"] img[alt="🔥"]`
+  );
+  return (
+    image?.getAttribute(`data-discordkit-preview-missing`) ??
+    image?.getAttribute(`src`)
+  );
+};
 
 describe(`the preview's viewports`, () => {
   it(`shows a scene that names none on a desktop window and the iPhone 14 Pro side by side, the phone in the iOS layout, and says every part of a card made of observed parts was measured from the app`, async () => {
@@ -100,8 +113,6 @@ describe(`the preview's viewports`, () => {
     expect(
       drawings().map((root) => root.dataset.discordkitPreviewLayout)
     ).toStrictEqual([`desktop`, `ios`]);
-    const text = (name: string): string =>
-      page.getByRole(`region`, { name }).element().textContent;
     expect(text(`iPhone 14 Pro viewport`)).toMatch(
       /Every part of this message was drawn as measured from the iOS app\./
     );
@@ -183,11 +194,11 @@ describe(`the preview's viewports`, () => {
     await expect.element(list).toBeVisible();
     const options = list.getByRole(`option`).elements();
     expect(options[0]?.textContent).toMatch(/^Responsive/);
-    for (const group of [`Desktop windows`, `iOS`, `Android`]) {
-      await expect
-        .element(list.getByText(group, { exact: true }))
-        .toBeVisible();
-    }
+    await Promise.all(
+      [`Desktop windows`, `iOS`, `Android`].map(async (group) =>
+        expect.element(list.getByText(group, { exact: true })).toBeVisible()
+      )
+    );
     await userEvent.keyboard(`{Escape}`);
   });
 
@@ -319,16 +330,6 @@ describe(`the preview's viewports`, () => {
     messages: [{ payload: { content: `Hot 🔥` } }],
     viewports: [{ width: 400 }]
   });
-  /** Where the preview asked for the emoji: its `src`, or, once a load that failed (nothing serves either address here) has turned it into the renderer's placeholder, the address the placeholder stands in for. */
-  const emojiSource = (): string | null | undefined => {
-    const image = document.querySelector(
-      `[data-testid="preview-viewport"] img[alt="🔥"]`
-    );
-    return (
-      image?.getAttribute(`data-discordkit-preview-missing`) ??
-      image?.getAttribute(`src`)
-    );
-  };
 
   it(`draws Unicode emoji from the bridge's cached copy when there is a bridge, so they do not wait on a CDN at every page load`, async () => {
     mount({

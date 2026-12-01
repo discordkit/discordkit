@@ -45,6 +45,16 @@ export interface SchemaRenderOptions {
 }
 
 /**
+ * Drop common "object" / "structure" / "enum" suffixes from a doc
+ * heading so the rendered display name matches what we name the
+ * schema export. `User Object` → `User`; `Activity Flags Enum` →
+ * `Activity Flags`.
+ */
+function stripSuffixes(name: string): string {
+  return name.replace(/\s+(?:Object|Structure|Enum)\s*$/i, ``).trim();
+}
+
+/**
  * Render a `DocObject` to a JSDoc body (no surrounding `/** … *\/`).
  * Call `formatBlock(body)` to wrap it for emission.
  */
@@ -67,11 +77,10 @@ export function renderObjectJsDoc(
   const existingDesc = (opts.existingDescription ?? ``).trim();
   let description = docsDesc;
   if (existingDesc) {
-    const normExisting = existingDesc.toLowerCase().replace(/\s+/g, ` `);
-    const normDocs = docsDesc.toLowerCase().replace(/\s+/g, ` `);
-    const hasAdmonition = />\s*\[!(NOTE|WARNING|TIP|CAUTION|IMPORTANT)\]/i.test(
-      existingDesc
-    );
+    const normExisting = existingDesc.toLowerCase().replaceAll(/\s+/g, ` `);
+    const normDocs = docsDesc.toLowerCase().replaceAll(/\s+/g, ` `);
+    const hasAdmonition =
+      />\s*\[!(?:NOTE|WARNING|TIP|CAUTION|IMPORTANT)\]/i.test(existingDesc);
     if (!docsDesc) description = existingDesc;
     else if (normExisting.includes(normDocs)) description = existingDesc;
     else if (hasAdmonition) description = existingDesc;
@@ -114,14 +123,4 @@ export function renderEnumJsDoc(
     }
   }
   return lines.join(`\n`);
-}
-
-/**
- * Drop common "object" / "structure" / "enum" suffixes from a doc
- * heading so the rendered display name matches what we name the
- * schema export. `User Object` → `User`; `Activity Flags Enum` →
- * `Activity Flags`.
- */
-function stripSuffixes(name: string): string {
-  return name.replace(/\s+(Object|Structure|Enum)\s*$/i, ``).trim();
 }

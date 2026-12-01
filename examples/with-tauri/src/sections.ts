@@ -41,6 +41,12 @@ export interface SectioningOptions {
   inGameIds: ReadonlySet<string>;
 }
 
+/** Best display name for a relationship's user (per the identity-priority spec). */
+export const nameOf = (r: Relationship): string =>
+  r.user?.globalName ?? r.user?.displayName ?? r.user?.username ?? r.userId;
+const byName = (a: Relationship, b: Relationship): number =>
+  nameOf(a).localeCompare(nameOf(b));
+
 /**
  * Section a relationships list. Only `friend` relationships are shown (pending /
  * blocked / suggestions belong in their own surfaces, out of scope for the list).
@@ -64,8 +70,6 @@ export const sectionFriends = (
     else elsewhere.push(r);
   }
 
-  const byName = (a: Relationship, b: Relationship): number =>
-    nameOf(a).localeCompare(nameOf(b));
   inGame.sort(byName);
   elsewhere.sort(byName);
   offline.sort(byName);
@@ -78,7 +82,3 @@ export const sectionFriends = (
   // Drop empty sections except keep at least Offline visible as a landing target.
   return sections.filter((s) => s.members.length > 0 || s.key === `offline`);
 };
-
-/** Best display name for a relationship's user (per the identity-priority spec). */
-export const nameOf = (r: Relationship): string =>
-  r.user?.globalName ?? r.user?.displayName ?? r.user?.username ?? r.userId;

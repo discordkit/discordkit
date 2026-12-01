@@ -263,7 +263,7 @@ const EntryFields = ({
   update: (field: string, value: unknown) => void;
 }): ReactElement => {
   switch (kind) {
-    case `users`:
+    case `users`: {
       return (
         <>
           <EntryText
@@ -296,7 +296,8 @@ const EntryFields = ({
           </div>
         </>
       );
-    case `roles`:
+    }
+    case `roles`: {
       return (
         <>
           <EntryText
@@ -330,7 +331,8 @@ const EntryFields = ({
           </ColorField>
         </>
       );
-    case `channels`:
+    }
+    case `channels`: {
       return (
         <EntryText
           label="Name"
@@ -338,7 +340,8 @@ const EntryFields = ({
           onChange={(value) => update(`name`, value)}
         />
       );
-    case `emoji`:
+    }
+    case `emoji`: {
       return (
         <>
           <EntryText
@@ -360,7 +363,8 @@ const EntryFields = ({
           />
         </>
       );
-    case `attachments`:
+    }
+    case `attachments`: {
       return (
         <>
           <EntryText
@@ -394,6 +398,8 @@ const EntryFields = ({
           <AttachmentCheck name={name} path={text(entry, `path`)} />
         </>
       );
+    }
+    // no default
   }
 };
 
@@ -549,6 +555,7 @@ export const SurroundingsPanel = ({
   focusEntry
 }: SurroundingsPanelProps): ReactElement => {
   const editor = useEditor();
+  const { convertToScene } = editor;
   const { report, fileKind, define, disabledReason, control } = editor;
   const unknownHeadingId = useId();
   const context: SceneContext | undefined = useWatch({
@@ -581,7 +588,7 @@ export const SurroundingsPanel = ({
         <ConvertToScene
           fileKind={fileKind}
           fileName={editor.fileName}
-          onConvert={editor.convertToScene}
+          onConvert={convertToScene}
           isDisabled={disabledReason !== undefined}
         />
         {report.unknown.length === 0 ? null : (

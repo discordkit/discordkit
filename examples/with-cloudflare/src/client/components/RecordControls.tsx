@@ -144,9 +144,9 @@ export const RecordControls = ({
         </Popover>
       </DialogTrigger>
 
-      {!recording ? (
+      {recording ? null : (
         <span className="text-2xs text-ink-muted">connection still live</span>
-      ) : null}
+      )}
     </div>
   );
 };

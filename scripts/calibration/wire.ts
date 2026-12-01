@@ -191,6 +191,7 @@ export const planRequests = (
         files: []
       });
     }
+    // oxlint-disable-next-line array-callback-return -- false positive: the callback returns nothing; the rule misreads the `throw` inside it.
     fixture.messages.forEach((message, index) => {
       const first = message.before ?? message.payload;
       const files = attachmentNames(first).map((name) =>
@@ -264,7 +265,7 @@ export const fillIds = (
   );
   // Markdown timestamps near the scene clock keep their distance from the moment of posting.
   const shift = Math.round(Date.parse(ids.now) / 1000) - captureNowSeconds;
-  json = json.replace(/<t:(\d+)/g, (whole, seconds: string) =>
+  json = json.replaceAll(/<t:(?<seconds>\d+)/g, (whole, seconds: string) =>
     Math.abs(Number(seconds) - captureNowSeconds) <= 86_400
       ? `<t:${String(Number(seconds) + shift)}`
       : whole

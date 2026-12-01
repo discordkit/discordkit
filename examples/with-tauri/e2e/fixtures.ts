@@ -13,7 +13,9 @@ import {
 const CDP_ENDPOINT = process.env.CDP_ENDPOINT ?? `http://127.0.0.1:9222`;
 
 const sleep = async (ms: number): Promise<void> => {
-  await new Promise((resolve) => setTimeout(resolve, ms));
+  await new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 };
 
 /**
@@ -26,9 +28,11 @@ const attach = async (): Promise<Browser> => {
   let lastError: unknown;
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
+      // oxlint-disable-next-line no-await-in-loop -- retry loop: each attempt must finish before the next.
       return await chromium.connectOverCDP(CDP_ENDPOINT);
     } catch (error) {
       lastError = error;
+      // oxlint-disable-next-line no-await-in-loop -- retry loop: back off before the next attempt.
       await sleep(500);
     }
   }
@@ -51,7 +55,7 @@ const statusLabel = async (page: Page): Promise<string> => {
 /** The friends-list panel's full text (for asserting on prompts / error copy). */
 const listText = async (page: Page): Promise<string> => {
   const text = await page.getByTestId(`friends-list`).innerText();
-  return text.replace(/\s+/g, ` `).trim();
+  return text.replaceAll(/\s+/g, ` `).trim();
 };
 
 /** Count of rendered section headers (a populated friends list has ≥1). */

@@ -131,7 +131,7 @@ describe(`parseIntents`, () => {
     expect(intents.find((i) => i.name === `GUILD_MESSAGE_POLLS`)).toMatchObject(
       {
         shift: 24,
-        value: 16777216
+        value: 16_777_216
       }
     );
   });

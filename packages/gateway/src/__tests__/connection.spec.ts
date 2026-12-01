@@ -158,10 +158,10 @@ const ready = (sessionId = `session-abc`): string =>
     }
   });
 
-let harness: Harness | null = null;
-let connection: GatewayConnection | null = null;
-
 describe(`gateway connection`, () => {
+  let harness: Harness | null = null;
+  let connection: GatewayConnection | null = null;
+
   afterEach(() => {
     connection?.close();
     connection = null;
@@ -227,7 +227,7 @@ describe(`gateway connection`, () => {
     const capture = await harness.connected();
     const identify = await capture.waitFor(GatewayOpcode.IDENTIFY);
     // 4608 | MESSAGE_CONTENT (1<<15 = 32768) | GUILD_MEMBERS (1<<1 = 2) = 37378
-    expect((identify.d as { intents: number }).intents).toBe(37378);
+    expect((identify.d as { intents: number }).intents).toBe(37_378);
     off();
   });
 
@@ -302,6 +302,7 @@ describe(`gateway connection`, () => {
     });
 
     const received: { type: string; data: unknown }[] = [];
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _sub = connection.onDispatch((event) => {
       received.push(event);
     });
@@ -344,6 +345,7 @@ describe(`gateway connection`, () => {
     });
 
     const received: unknown[] = [];
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _sub = connection.onDispatch((event) => {
       received.push(event.data);
     });
@@ -485,7 +487,9 @@ describe(`gateway connection`, () => {
     });
     // Give any (incorrectly) scheduled reconnect the chance to fire — the
     // minimum backoff is 1s, so wait past it.
-    await new Promise((resolve) => setTimeout(resolve, 1200));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 1200);
+    });
     expect(harness.count).toBe(1);
   });
 
@@ -510,7 +514,7 @@ describe(`gateway connection`, () => {
     // it. Without dispose the socket stays open and the heartbeat keeps firing
     // after the code that owned it is gone — a leak that only shows up as a
     // stuck session much later.
-    let observed: GatewayConnection | null = null;
+    let observed: GatewayConnection;
     {
       using scoped = new GatewayConnection({
         token: `t`,
@@ -546,7 +550,9 @@ describe(`gateway connection`, () => {
     // Dispose must cancel the pending reconnect, not merely close the socket —
     // otherwise the connection resurrects itself after the scope that owned it
     // has exited. Wait past the 1s minimum backoff.
-    await new Promise((resolve) => setTimeout(resolve, 1200));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 1200);
+    });
     expect(harness.count).toBe(1);
   });
 });
@@ -556,8 +562,8 @@ describe(`backoffDelay`, () => {
     // Exact values, because the growth curve is the contract: too shallow and
     // a reconnect storm hammers Discord during an outage, too steep and a bot
     // sits idle for minutes after a blip.
-    expect(backoffDelay(0)).toBe(1_000);
-    expect(backoffDelay(1)).toBe(2_000);
+    expect(backoffDelay(0)).toBe(1000);
+    expect(backoffDelay(1)).toBe(2000);
     expect(backoffDelay(4)).toBe(16_000);
     // Capped, so a long outage settles into steady retries rather than
     // backing off toward hours.

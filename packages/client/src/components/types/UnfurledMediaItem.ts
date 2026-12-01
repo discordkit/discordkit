@@ -12,7 +12,7 @@ import { contentScanMetadataSchema } from "./ContentScanMetadata.js";
  */
 export const unfurledMediaItemSchema = v.object({
   /** Supports arbitrary urls and `attachment://<filename>` references */
-  url: url,
+  url,
   /** The proxied url of the media item. This field is ignored and provided by the API as part of the response */
   proxyUrl: v.exactOptional(url),
   /** The height of the media item. This field is ignored and provided by the API as part of the response */

@@ -74,7 +74,7 @@ const TARGET_TICKS = 6;
 
 /** Nice round intervals, in ms, for the time ruler. */
 const TICK_STEPS = [
-  100, 250, 500, 1_000, 2_000, 5_000, 10_000, 15_000, 30_000, 60_000, 120_000,
+  100, 250, 500, 1000, 2000, 5000, 10_000, 15_000, 30_000, 60_000, 120_000,
   300_000, 600_000, 900_000, 1_800_000, 3_600_000
 ];
 
@@ -170,14 +170,14 @@ export const TimeRange = ({
   else if (frozen.current === null && events.length > 0) {
     frozen.current = {
       first: events[0].at,
-      last: events[events.length - 1].at
+      last: events.at(-1)!.at
     };
   }
 
   const { start, span } = useMemo(() => {
     if (events.length === 0) return { start: 0, span: 1 };
     const first = frozen.current?.first ?? events[0].at;
-    const last = frozen.current?.last ?? events[events.length - 1].at;
+    const last = frozen.current?.last ?? events.at(-1)!.at;
     return { start: first, span: Math.max(last - first, 1) };
   }, [events, selecting]);
 
@@ -215,7 +215,7 @@ export const TimeRange = ({
       if (lane.buckets[index] > lane.peak) lane.peak = lane.buckets[index];
     }
     // Busiest first, so the lanes that matter are visible before scrolling.
-    return [...byType.values()].sort((a, b) => b.count - a.count);
+    return [...byType.values()].toSorted((a, b) => b.count - a.count);
   }, [events, start, span, windowStart, windowSpan]);
 
   /**
@@ -355,7 +355,7 @@ export const TimeRange = ({
    */
   const fitToActivity = (): void => {
     if (events.length < 2) return;
-    const last = events[events.length - 1].at;
+    const last = events.at(-1)!.at;
     const gap = span / BUCKETS;
     let begin = events[0].at;
     for (let i = events.length - 1; i > 0; i--) {
@@ -456,9 +456,9 @@ export const TimeRange = ({
                     className="text-2xs outline-none"
                     onAction={(key) => {
                       if (key === `fit`) fitToActivity();
-                      else if (key === `clear`)
+                      else if (key === `clear`) {
                         onChange({ from: null, to: null });
-                      else if (key === `reset`) {
+                      } else if (key === `reset`) {
                         onChange({ from: null, to: null });
                         setZoom(1);
                         setOffset(0);

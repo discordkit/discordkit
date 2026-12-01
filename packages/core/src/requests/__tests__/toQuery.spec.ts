@@ -21,6 +21,7 @@ describe(`toQuery`, () => {
 
   it(`wraps an input-accepting Fetcher in a curried queryFn`, async () => {
     const inputSchema = v.object({ id: v.string() });
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- its type comes from this test's local schema, which the rule does not see.
     const getUser: Fetcher<
       typeof inputSchema,
       { id: string; name: string }

@@ -37,6 +37,72 @@ export interface RenderOptions {
 }
 
 /**
+ * Mintlify admonition kinds map onto GitHub-flavored markdown alerts in our
+ * JSDoc. The mapping mirrors the convention used by hand-written endpoint
+ * files: `Warning`/`Warn`/`Danger` → `WARNING`; `Note` → `NOTE`; `Tip` →
+ * `TIP`; `Info` → `NOTE` (the closest GFM alert).
+ */
+function admonitionKind(kind: AdmonitionBlock[`kind`]): string {
+  switch (kind) {
+    case `Warning`:
+    case `Warn`:
+    case `Danger`: {
+      return `WARNING`;
+    }
+    case `Tip`: {
+      return `TIP`;
+    }
+    /* oxlint-disable unicorn/no-useless-switch-case -- listed so switch-exhaustiveness-check sees every kind; default still catches anything unexpected. */
+    case `Note`:
+    case `Info`:
+    default: {
+      return `NOTE`;
+    }
+    /* oxlint-enable unicorn/no-useless-switch-case */
+  }
+}
+
+function renderAdmonition(note: AdmonitionBlock): string[] {
+  const kind = admonitionKind(note.kind);
+  const content = note.content.trim();
+  // GFM alert: `> [!KIND]\n>\n> body`
+  const lines: string[] = [`> [!${kind}]`, `>`];
+  for (const para of content.split(/\n{2,}/)) {
+    for (const line of para.split(/\n/)) {
+      lines.push(`> ${line.trimEnd()}`);
+    }
+  }
+  return lines;
+}
+
+/**
+ * Render an inline code-block example inside JSDoc as:
+ *
+ *     **<heading text>**
+ *
+ *     ```<lang>
+ *     <body>
+ *     ```
+ *
+ * The heading is bolded (rather than emitted as a markdown header) because
+ * JSDoc consumers like TSDoc render `#` lines as IDE outline anchors rather
+ * than inline text. Bold reads consistently across hover-help, generated
+ * type-doc, and the IDE preview.
+ */
+function renderExample(example: DocExample): string[] {
+  const lines: string[] = [];
+  if (example.headingText) {
+    lines.push(`**${example.headingText}**`, ``);
+  }
+  lines.push(`\`\`\`${example.lang}`);
+  for (const line of example.value.split(`\n`)) {
+    lines.push(line);
+  }
+  lines.push(`\`\`\``);
+  return lines;
+}
+
+/**
  * Render the body of an endpoint's JSDoc block. The output excludes the
  * `/**` / `*\/` markers and has no leading `*` on each line; pass it
  * through {@link formatBlock} to get a ready-to-paste comment.
@@ -89,65 +155,4 @@ export function formatBlock(body: string): string {
     line.length === 0 ? ` *` : ` * ${line}`
   );
   return [`/**`, ...wrapped, ` */`].join(`\n`);
-}
-
-/**
- * Mintlify admonition kinds map onto GitHub-flavored markdown alerts in our
- * JSDoc. The mapping mirrors the convention used by hand-written endpoint
- * files: `Warning`/`Warn`/`Danger` → `WARNING`; `Note` → `NOTE`; `Tip` →
- * `TIP`; `Info` → `NOTE` (the closest GFM alert).
- */
-function admonitionKind(kind: AdmonitionBlock[`kind`]): string {
-  switch (kind) {
-    case `Warning`:
-    case `Warn`:
-    case `Danger`:
-      return `WARNING`;
-    case `Tip`:
-      return `TIP`;
-    case `Note`:
-    case `Info`:
-    default:
-      return `NOTE`;
-  }
-}
-
-function renderAdmonition(note: AdmonitionBlock): string[] {
-  const kind = admonitionKind(note.kind);
-  const content = note.content.trim();
-  // GFM alert: `> [!KIND]\n>\n> body`
-  const lines: string[] = [`> [!${kind}]`, `>`];
-  for (const para of content.split(/\n{2,}/)) {
-    for (const line of para.split(/\n/)) {
-      lines.push(`> ${line.trimEnd()}`);
-    }
-  }
-  return lines;
-}
-
-/**
- * Render an inline code-block example inside JSDoc as:
- *
- *     **<heading text>**
- *
- *     ```<lang>
- *     <body>
- *     ```
- *
- * The heading is bolded (rather than emitted as a markdown header) because
- * JSDoc consumers like TSDoc render `#` lines as IDE outline anchors rather
- * than inline text. Bold reads consistently across hover-help, generated
- * type-doc, and the IDE preview.
- */
-function renderExample(example: DocExample): string[] {
-  const lines: string[] = [];
-  if (example.headingText) {
-    lines.push(`**${example.headingText}**`, ``);
-  }
-  lines.push(`\`\`\`${example.lang}`);
-  for (const line of example.value.split(`\n`)) {
-    lines.push(line);
-  }
-  lines.push(`\`\`\``);
-  return lines;
 }

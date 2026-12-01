@@ -101,7 +101,7 @@ const card = `{
 /** The first viewport's drawing. */
 const preview = (): HTMLElement => {
   const element = document.querySelector(`[data-testid="preview-viewport"]`);
-  if (!(element instanceof HTMLElement)) throw new Error(`No preview.`);
+  if (!(element instanceof HTMLElement)) throw new TypeError(`No preview.`);
   return element;
 };
 
@@ -142,12 +142,12 @@ describe(`the structured editor`, () => {
       `## From the form`
     );
     await userEvent.click(page.getByRole(`tab`, { name: `JSON` }));
-    const json = page.getByRole(`textbox`, { name: `Scene JSON` });
+    const jsonEditor = page.getByRole(`textbox`, { name: `Scene JSON` });
     await expect
-      .element(json)
+      .element(jsonEditor)
       .toHaveValue(card.replace(`## Question 4`, `## From the form`));
     await userEvent.fill(
-      json,
+      jsonEditor,
       card.replace(`## Question 4`, `## From the JSON`)
     );
     await userEvent.click(page.getByRole(`tab`, { name: `Edit` }));
@@ -316,7 +316,9 @@ describe(`the structured editor`, () => {
     await userEvent.click(
       page.getByRole(`button`, { name: `Keep it as it is` })
     );
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 400);
+    });
     expect(file.saves).toEqual([]);
     await userEvent.click(page.getByRole(`button`, { name: /^Classic/ }));
     await userEvent.click(page.getByRole(`option`, { name: `Components V2` }));
@@ -324,7 +326,7 @@ describe(`the structured editor`, () => {
       page.getByRole(`button`, { name: `Switch and remove` })
     );
     await vi.waitFor(() =>
-      expect(JSON.parse(lastSave(file))).toEqual({ flags: 32768 })
+      expect(JSON.parse(lastSave(file))).toEqual({ flags: 32_768 })
     );
   });
 
@@ -344,7 +346,7 @@ describe(`the structured editor`, () => {
 
   it(`adds, reorders and removes a select's options, keeping each option's fields with it`, async () => {
     const select = json({
-      flags: 32768,
+      flags: 32_768,
       components: [
         {
           type: 1,
@@ -449,7 +451,9 @@ describe(`the structured editor`, () => {
     await expect
       .element(page.getByRole(`textbox`, { name: `Content` }))
       .toBeDisabled();
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 400);
+    });
     expect(file.saves).toEqual([]);
     // The person's version is kept, as JSON, until they choose.
     await userEvent.click(page.getByRole(`tab`, { name: `JSON` }));

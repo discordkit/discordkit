@@ -19,19 +19,19 @@ const decodeTimeout = 60_000;
 const crcTable = Array.from({ length: 256 }, (_, index) => {
   let value = index;
   for (let bit = 0; bit < 8; bit++) {
-    value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
+    value = value & 1 ? 0xed_b8_83_20 ^ (value >>> 1) : value >>> 1;
   }
   return value >>> 0;
 });
 
 const chunk = (type: string, body: Buffer): Buffer => {
   const typed = Buffer.concat([Buffer.from(type, `latin1`), body]);
-  let crc = 0xffffffff;
+  let crc = 0xff_ff_ff_ff;
   for (const byte of typed) crc = crcTable[(crc ^ byte) & 0xff] ^ (crc >>> 8);
   const out = Buffer.alloc(typed.length + 8);
   out.writeUInt32BE(body.length, 0);
   typed.copy(out, 4);
-  out.writeUInt32BE((crc ^ 0xffffffff) >>> 0, typed.length + 4);
+  out.writeUInt32BE((crc ^ 0xff_ff_ff_ff) >>> 0, typed.length + 4);
   return out;
 };
 
@@ -172,7 +172,7 @@ const cases: Record<string, Spec> = {
     depth: 16,
     samples: (x, y) =>
       [0, 1, 2].map(
-        (channel) => (pattern(x, y, channel, 256) * 251 + x * 97) % 65536
+        (channel) => (pattern(x, y, channel, 256) * 251 + x * 97) % 65_536
       )
   },
   "RGB with a transparent colour": {
@@ -220,7 +220,7 @@ const cases: Record<string, Spec> = {
       pattern(x, y, 0, 256) * 257,
       pattern(x, y, 1, 256) * 257,
       pattern(x, y, 2, 256) * 257,
-      65535
+      65_535
     ]
   },
   "RGBA, interlaced": {
@@ -242,6 +242,14 @@ const cases: Record<string, Spec> = {
     ...sixteen({ width: 3, height: 2, colour: 0, depth: 1 }, 1),
     interlace: true
   }
+};
+/** The pixels with colour cleared under full transparency, where a canvas keeps none, so two decodes compare byte for byte. */
+const pixels = ({ data }: Bitmap): Buffer => {
+  const out = Buffer.from(data);
+  for (let offset = 0; offset < out.length; offset += 4) {
+    if (out[offset + 3] === 0) out.fill(0, offset, offset + 3);
+  }
+  return out;
 };
 
 describe(`decodePng`, () => {
@@ -284,9 +292,9 @@ describe(`decodePng`, () => {
           bitmap.height
         ).data;
         let binary = ``;
-        for (let offset = 0; offset < pixelBytes.length; offset += 0x8000) {
+        for (let offset = 0; offset < pixelBytes.length; offset += 0x80_00) {
           binary += String.fromCharCode(
-            ...pixelBytes.subarray(offset, offset + 0x8000)
+            ...pixelBytes.subarray(offset, offset + 0x80_00)
           );
         }
         return {
@@ -303,15 +311,6 @@ describe(`decodePng`, () => {
     } finally {
       await page.close();
     }
-  };
-
-  /** The pixels with colour cleared under full transparency, where a canvas keeps none, so two decodes compare byte for byte. */
-  const pixels = ({ data }: Bitmap): Buffer => {
-    const out = Buffer.from(data);
-    for (let offset = 0; offset < out.length; offset += 4) {
-      if (out[offset + 3] === 0) out.fill(0, offset, offset + 3);
-    }
-    return out;
   };
 
   it.each(Object.entries(cases))(
@@ -338,8 +337,10 @@ describe(`decodePng`, () => {
       );
       expect(files.length).toBeGreaterThan(0);
       for (const file of files) {
+        // oxlint-disable-next-line no-await-in-loop -- one Chromium page per image, one at a time; this test already runs long on CI.
         const png = await readFile(new URL(file, directory));
         const same = pixels(decodePng(png)).equals(
+          // oxlint-disable-next-line no-await-in-loop -- one Chromium page per image, one at a time; this test already runs long on CI.
           pixels(await chromiumDecode(png))
         );
         expect({ file, same }).toStrictEqual({ file, same: true });

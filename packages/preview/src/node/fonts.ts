@@ -69,7 +69,7 @@ const fontsource = async (
   );
   return styles.flatMap((style) =>
     Object.entries(ranges).map(([subset, range]) => {
-      const file = `${slug}-${subset.replace(/^\[(\d+)\]$/, `$1`)}-wght-${style}.woff2`;
+      const file = `${slug}-${subset.replace(/^\[(?<index>\d+)\]$/, `$<index>`)}-wght-${style}.woff2`;
       const url = `${fontOrigin}/${slug}/${file}`;
       return {
         url,
@@ -117,7 +117,7 @@ const ggSansFiles = async (given: string): Promise<string[]> => {
   }
   const files = (await readdir(path))
     .filter((name) => fontFormats[extname(name).toLowerCase()] !== undefined)
-    .sort()
+    .toSorted()
     .map((name) => join(path, name));
   if (files.length === 0) {
     throw new Error(

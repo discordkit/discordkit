@@ -86,4 +86,5 @@ const listDevices = (args: readonly string[]): number => {
 
 /** Runs `devices`. Nothing in it waits, but every command has the same signature. */
 export const runDevices = async (args: readonly string[]): Promise<number> =>
+  // oxlint-disable-next-line unicorn/no-useless-promise-resolve-reject -- dropping it trips require-await; the command signature is async on purpose.
   Promise.resolve(listDevices(args));

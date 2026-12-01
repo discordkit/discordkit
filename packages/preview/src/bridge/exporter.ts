@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { resolve as resolvePath } from "node:path";
 import type * as Playwright from "playwright";
 import type { Browser } from "playwright";
 import { isObject } from "@discordkit/core/utils/isObject";
@@ -14,6 +14,7 @@ import type { RenderRequest, RenderStatus } from "./protocol.js";
 
 /** Why an export did not happen, with the HTTP status the bridge answers with. */
 export class ExportError extends Error {
+  // oxlint-disable-next-line unicorn/custom-error-definition -- false positive: the class sets `name` to its own name, through a class field the rule does not read.
   override name = `ExportError`;
   readonly status: number;
   readonly retryAfter: number | undefined;
@@ -90,7 +91,7 @@ const withAttachmentsFrom = (input: unknown, cwd: string): unknown => {
     Object.entries(attachments).map(([name, entry]) => [
       name,
       isObject(entry) && typeof entry.path === `string`
-        ? { ...entry, path: resolve(cwd, entry.path) }
+        ? { ...entry, path: resolvePath(cwd, entry.path) }
         : entry
     ])
   );

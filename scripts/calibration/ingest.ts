@@ -165,7 +165,7 @@ export const ingestScreenshots = (options: IngestOptions): IngestResult => {
   const names = readdirSync(source, { withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => entry.name)
-    .sort();
+    .toSorted();
   for (const name of names) {
     const format = formats[extname(name).toLowerCase()] as
       | ImageFormat

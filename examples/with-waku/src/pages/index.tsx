@@ -7,7 +7,7 @@ import { hasUsableSession } from "#src/lib/session-shared";
 // uses Waku's unstable_getRequest under the hood) to decide what to show.
 // Only a boolean's worth of session state reaches the rendered HTML — the
 // token never leaves the server.
-export default async function HomePage(): Promise<ReactNode> {
+const HomePage = async (): Promise<ReactNode> => {
   const loggedIn = hasUsableSession(await getSession());
   return (
     <div className="card">
@@ -28,6 +28,8 @@ export default async function HomePage(): Promise<ReactNode> {
       )}
     </div>
   );
-}
+};
+
+export default HomePage;
 
 export const getConfig = () => ({ render: `dynamic` }) as const;

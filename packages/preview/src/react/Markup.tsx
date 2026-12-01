@@ -22,6 +22,13 @@ const unhandled = (node: never): never => {
   );
 };
 
+function renderNodes(nodes: readonly MarkdownNode[], jumbo = false): ReactNode {
+  return nodes.map((node, index) => (
+    // oxlint-disable-next-line react/no-array-index-key, no-use-before-define -- source order is the identity, as nodes have no key of their own; renderNode and renderNodes are mutually recursive.
+    <Fragment key={index}>{renderNode(node, jumbo)}</Fragment>
+  ));
+}
+
 /** The width of an ordered list's widest number, in characters, which Discord's stylesheet reads to indent the list far enough for it. Discord sets this in JavaScript; unverified. */
 const totalCharacters = (list: ListNode): number =>
   String((list.start ?? 1) + list.items.length - 1).length;
@@ -58,11 +65,13 @@ const NumberedList = ({ list }: { list: ListNode }): ReactElement => {
 
 const renderNode = (node: MarkdownNode, jumbo: boolean): ReactNode => {
   switch (node.type) {
-    case `text`:
+    case `text`: {
       return node.content;
-    case `lineBreak`:
+    }
+    case `lineBreak`: {
       // Discord keeps each newline as text and lets `white-space: break-spaces` draw it, so blank lines keep their height.
       return `\n`;
+    }
     case `heading`: {
       const content = renderNodes(node.content);
       if (node.level === 1) {
@@ -73,41 +82,51 @@ const renderNode = (node: MarkdownNode, jumbo: boolean): ReactNode => {
       }
       return <h3 className={`${styles.heading} ${styles.h3}`}>{content}</h3>;
     }
-    case `subtext`:
+    case `subtext`: {
       return (
         <small className={styles.subtext}>{renderNodes(node.content)}</small>
       );
-    case `blockQuote`:
+    }
+    case `blockQuote`: {
       return <BlockQuote>{renderNodes(node.content)}</BlockQuote>;
-    case `list`:
+    }
+    case `list`: {
       return node.ordered ? (
         <NumberedList list={node} />
       ) : (
         <BulletedList list={node} />
       );
-    case `codeBlock`:
+    }
+    case `codeBlock`: {
       return (
         <pre className={styles.pre}>
           <code className={styles.codeBlock}>{node.content}</code>
         </pre>
       );
-    case `inlineCode`:
+    }
+    case `inlineCode`: {
       return <code className={styles.inlineCode}>{node.content}</code>;
-    case `bold`:
+    }
+    case `bold`: {
       return (
         <strong className={styles.bold}>{renderNodes(node.content)}</strong>
       );
-    case `italic`:
+    }
+    case `italic`: {
       return <em className={styles.italic}>{renderNodes(node.content)}</em>;
-    case `underline`:
+    }
+    case `underline`: {
       return <u className={styles.underline}>{renderNodes(node.content)}</u>;
-    case `strikethrough`:
+    }
+    case `strikethrough`: {
       return (
         <s className={styles.strikethrough}>{renderNodes(node.content)}</s>
       );
-    case `spoiler`:
+    }
+    case `spoiler`: {
       return <Spoiler>{renderNodes(node.content)}</Spoiler>;
-    case `link`:
+    }
+    case `link`: {
       return (
         <a
           className={styles.link}
@@ -119,35 +138,39 @@ const renderNode = (node: MarkdownNode, jumbo: boolean): ReactNode => {
           {renderNodes(node.content)}
         </a>
       );
-    case `userMention`:
+    }
+    case `userMention`: {
       return <UserMention node={node} />;
-    case `roleMention`:
+    }
+    case `roleMention`: {
       return <RoleMention node={node} />;
-    case `channelMention`:
+    }
+    case `channelMention`: {
       return <ChannelMention node={node} />;
-    case `globalMention`:
+    }
+    case `globalMention`: {
       return <GlobalMention node={node} />;
-    case `commandMention`:
+    }
+    case `commandMention`: {
       return <CommandMention node={node} />;
-    case `guildNavigation`:
+    }
+    case `guildNavigation`: {
       return <GuildNavigation node={node} />;
-    case `timestamp`:
+    }
+    case `timestamp`: {
       return <Timestamp node={node} />;
-    case `customEmoji`:
+    }
+    case `customEmoji`: {
       return <CustomEmoji node={node} jumbo={jumbo} />;
-    case `emoji`:
+    }
+    case `emoji`: {
       return <UnicodeEmoji value={node.value} jumbo={jumbo} />;
-    default:
+    }
+    default: {
       return unhandled(node);
+    }
   }
 };
-
-function renderNodes(nodes: readonly MarkdownNode[], jumbo = false): ReactNode {
-  return nodes.map((node, index) => (
-    // oxlint-disable-next-line react/no-array-index-key -- source order is the identity; nodes have no key of their own.
-    <Fragment key={index}>{renderNode(node, jumbo)}</Fragment>
-  ));
-}
 
 export interface MarkupProps {
   nodes: readonly MarkdownNode[];

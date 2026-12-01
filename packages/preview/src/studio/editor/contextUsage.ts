@@ -118,9 +118,9 @@ export const contextUsage = (scene: Scene): ContextReport => {
       return;
     }
     if (Array.isArray(value)) {
-      value.forEach((item: unknown, index) =>
-        files(item, [...path, index], how)
-      );
+      value.forEach((item: unknown, index) => {
+        files(item, [...path, index], how);
+      });
       return;
     }
     const object = record(value);
@@ -144,26 +144,29 @@ export const contextUsage = (scene: Scene): ContextReport => {
     const node = record(value);
     if (node === undefined) return;
     switch (node.type) {
-      case ComponentType.TextDisplay:
+      case ComponentType.TextDisplay: {
         text(node.content, [...path, `content`], `textDisplay`);
         break;
-      case ComponentType.Button:
+      }
+      case ComponentType.Button: {
         partialEmoji(node.emoji, [...path, `emoji`]);
         break;
-      case ComponentType.StringSelect:
-        list(node.options).forEach((option, index) =>
+      }
+      case ComponentType.StringSelect: {
+        list(node.options).forEach((option, index) => {
           partialEmoji(record(option)?.emoji, [
             ...path,
             `options`,
             index,
             `emoji`
-          ])
-        );
+          ]);
+        });
         break;
+      }
       case ComponentType.UserSelect:
       case ComponentType.RoleSelect:
       case ComponentType.ChannelSelect:
-      case ComponentType.MentionableSelect:
+      case ComponentType.MentionableSelect: {
         list(node.defaultValues).forEach((entry, index) => {
           const chosen = record(entry);
           if (typeof chosen?.id !== `string`) return;
@@ -181,12 +184,14 @@ export const contextUsage = (scene: Scene): ContextReport => {
           );
         });
         break;
-      default:
+      }
+      default: {
         break;
+      }
     }
-    list(node.components).forEach((child, index) =>
-      component(child, [...path, `components`, index])
-    );
+    list(node.components).forEach((child, index) => {
+      component(child, [...path, `components`, index]);
+    });
     if (node.accessory !== undefined) {
       component(node.accessory, [...path, `accessory`]);
     }
@@ -209,17 +214,17 @@ export const contextUsage = (scene: Scene): ContextReport => {
         [...embedPath, `description`],
         `embedDescription`
       );
-      list(embed.fields).forEach((field, fieldIndex) =>
+      list(embed.fields).forEach((field, fieldIndex) => {
         text(
           record(field)?.value,
           [...embedPath, `fields`, fieldIndex, `value`],
           `embedFieldValue`
-        )
-      );
+        );
+      });
     });
-    list(payload.components).forEach((value, position) =>
-      component(value, [...at, `components`, position])
-    );
+    list(payload.components).forEach((value, position) => {
+      component(value, [...at, `components`, position]);
+    });
     files(payload, at, `image`);
   });
 
@@ -266,6 +271,19 @@ export const unknownAt = (
     reference.uses.some((place) => pathKey(place.path) === name)
   );
 
+/** An object with one key set in its place (or added last), or removed when `value` is undefined. Built from entries, so a key such as `__proto__` is an ordinary key. */
+const setKey = (
+  object: Record<string, unknown>,
+  key: string,
+  value: unknown
+): Record<string, unknown> => {
+  const entries = Object.entries(object);
+  const next: Array<[string, unknown]> = entries.some(([name]) => name === key)
+    ? entries.map(([name, old]) => [name, name === key ? value : old])
+    : [...entries, [key, value]];
+  return Object.fromEntries(next.filter(([, item]) => item !== undefined));
+};
+
 /**
  * The context with one entry set, replaced or (for `undefined`) removed, keeping every other entry in its place, so a change to one field is a change to one line of the file. A group left empty is removed, and so is a context left empty.
  */
@@ -285,19 +303,6 @@ export const withEntry = (
   return Object.keys(result).length === 0 ? undefined : result;
 };
 
-/** An object with one key set in its place (or added last), or removed when `value` is undefined. Built from entries, so a key such as `__proto__` is an ordinary key. */
-const setKey = (
-  object: Record<string, unknown>,
-  key: string,
-  value: unknown
-): Record<string, unknown> => {
-  const entries = Object.entries(object);
-  const next: Array<[string, unknown]> = entries.some(([name]) => name === key)
-    ? entries.map(([name, old]) => [name, name === key ? value : old])
-    : [...entries, [key, value]];
-  return Object.fromEntries(next.filter(([, item]) => item !== undefined));
-};
-
 /** An entry with one field set in its place, or removed when `value` is undefined. */
 export const withField = (
   entry: Record<string, unknown>,
@@ -310,13 +315,17 @@ export const newEntry = (
   reference: Pick<UnknownReference, `kind` | `name`>
 ): Record<string, unknown> => {
   switch (reference.kind) {
-    case `attachments`:
+    case `attachments`: {
       return { path: `` };
-    case `emoji`:
+    }
+    case `emoji`: {
       return { name: reference.name ?? ``, url: `` };
+    }
     case `users`:
     case `roles`:
-    case `channels`:
+    case `channels`: {
       return { name: `` };
+    }
+    // no default
   }
 };

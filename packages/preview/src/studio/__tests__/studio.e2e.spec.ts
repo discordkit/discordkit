@@ -28,9 +28,13 @@ const flowTimeout = 30_000;
 const payload = (content: string): string =>
   `${JSON.stringify(
     {
-      flags: 32768,
+      flags: 32_768,
       components: [
-        { type: 17, accent_color: 3099502, components: [{ type: 10, content }] }
+        {
+          type: 17,
+          accent_color: 3_099_502,
+          components: [{ type: 10, content }]
+        }
       ]
     },
     null,
@@ -348,6 +352,7 @@ describe(`discordkit-preview studio, editing with the tree and the forms`, () =>
     await add(page, `Action Row`, /^After it/);
     await button(page, /^Inside Action Row/, `1`, `vote:1`);
     for (const label of [`2`, `3`, `4`]) {
+      // oxlint-disable-next-line no-await-in-loop -- UI steps, which must happen in order.
       await button(page, /^After it/, label, `vote:${label}`);
     }
 
@@ -586,7 +591,9 @@ describe(`discordkit-preview studio, editing with the tree and the forms`, () =>
 
     // The PNG, drawn by the studio command, is the one render writes for the same file and the viewports on screen.
     await page.getByRole(`button`, { name: `Export PNG` }).click();
-    await page.getByRole(`button`, { name: /^Draw (the PNG|again)$/ }).click();
+    await page
+      .getByRole(`button`, { name: /^Draw (?:the PNG|again)$/ })
+      .click();
     const link = page.getByRole(`link`, { name: `Save card.png` });
     await link.waitFor({ timeout: 90_000 });
     // Saved as a person saves it, through the browser's download.

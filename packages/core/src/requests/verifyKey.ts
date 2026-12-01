@@ -16,14 +16,14 @@ const getSubtleCrypto = (): SubtleCrypto => {
 
   // Older Node.js versions where `crypto` lives on `global`, not `globalThis`.
   const maybeGlobal: MaybeCrypto | undefined =
-    typeof global !== `undefined` ? (global as MaybeCrypto) : undefined;
+    typeof global === `undefined` ? undefined : (global as MaybeCrypto);
   if (maybeGlobal?.crypto?.subtle) {
     return maybeGlobal.crypto.subtle;
   }
 
   // Browser environment where `window.crypto` is the only path.
   const maybeWindow: MaybeCrypto | undefined =
-    typeof window !== `undefined` ? (window as MaybeCrypto) : undefined;
+    typeof window === `undefined` ? undefined : (window as MaybeCrypto);
   if (maybeWindow?.crypto?.subtle) {
     return maybeWindow.crypto.subtle;
   }

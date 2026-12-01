@@ -29,13 +29,14 @@ const index = (scene: SceneData): Map<object, string> => {
   const ids = new Map<object, string>();
   const walk = (value: unknown, path: string): void => {
     if (Array.isArray(value)) {
-      value.forEach((item: unknown, position) =>
-        walk(item, `${path}.${String(position)}`)
-      );
+      value.forEach((item: unknown, position) => {
+        walk(item, `${path}.${String(position)}`);
+      });
     } else if (isObject(value)) {
       ids.set(value, path);
-      for (const [key, item] of Object.entries(value))
+      for (const [key, item] of Object.entries(value)) {
         walk(item, `${path}.${key}`);
+      }
     }
   };
   walk(scene.messages, `messages`);
@@ -70,7 +71,9 @@ describe(`inspecting the preview`, () => {
         return id === undefined ? undefined : { [attribute]: id };
       });
       expect(marked).toContain(attribute);
-      expect(marked.replace(/ data-dkp-node="[^"]*"/g, ``)).toBe(draw(scene));
+      expect(marked.replaceAll(/ data-dkp-node="[^"]*"/g, ``)).toBe(
+        draw(scene)
+      );
     }
   );
 
@@ -80,8 +83,8 @@ describe(`inspecting the preview`, () => {
       const id = ids.get(node);
       return id === undefined ? undefined : { [attribute]: id };
     });
-    const found = [...marked.matchAll(/data-dkp-node="([^"]*)"/g)].map(
-      (match) => match[1]
+    const found = [...marked.matchAll(/data-dkp-node="(?<node>[^"]*)"/g)].map(
+      (match) => match.groups!.node
     );
     // The message, the container, its six children, four vote buttons, the end-test row and its button.
     expect(found).toHaveLength(1 + 1 + 6 + 4 + 1 + 1);

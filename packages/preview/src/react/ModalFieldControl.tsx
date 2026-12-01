@@ -24,7 +24,7 @@ export const ModalFieldControl = ({
   value
 }: ModalFieldControlProps): ReactElement => {
   switch (field.type) {
-    case ComponentType.TextInput:
+    case ComponentType.TextInput: {
       return field.style === TextInputStyle.Paragraph ? (
         <ParagraphTextInput
           input={field}
@@ -36,40 +36,48 @@ export const ModalFieldControl = ({
           text={typeof value === `string` ? value : undefined}
         />
       );
+    }
     case ComponentType.StringSelect:
     case ComponentType.UserSelect:
     case ComponentType.RoleSelect:
     case ComponentType.MentionableSelect:
-    case ComponentType.ChannelSelect:
+    case ComponentType.ChannelSelect: {
       return (
         <ModalSelect
           select={field}
           chosen={Array.isArray(value) ? value : undefined}
         />
       );
-    case ComponentType.FileUpload:
+    }
+    case ComponentType.FileUpload: {
       return (
         <FileUpload
           upload={field}
           files={Array.isArray(value) ? value : undefined}
         />
       );
-    case ComponentType.RadioGroup:
+    }
+    case ComponentType.RadioGroup: {
       return (
         <RadioGroup
           group={field}
           chosen={typeof value === `string` ? value : undefined}
         />
       );
-    case ComponentType.CheckboxGroup:
+    }
+    case ComponentType.CheckboxGroup: {
       return (
         <CheckboxGroup
           group={field}
           ticked={Array.isArray(value) ? value : undefined}
         />
       );
+    }
+    /* oxlint-disable unicorn/no-useless-switch-case -- listed so switch-exhaustiveness-check sees every type; it falls through to default on purpose. */
     case ComponentType.Checkbox:
-    default:
+    default: {
       throw unsupportedComponent(field.type, `a Label`);
+    }
+    /* oxlint-enable unicorn/no-useless-switch-case */
   }
 };

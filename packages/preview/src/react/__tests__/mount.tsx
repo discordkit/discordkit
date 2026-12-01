@@ -26,7 +26,7 @@ export const mountScene = (scene: SceneProps): HTMLElement => {
   });
   const element = host.firstElementChild;
   if (!(element instanceof HTMLElement)) {
-    throw new Error(`The scene did not render.`);
+    throw new TypeError(`The scene did not render.`);
   }
   return element;
 };
@@ -37,22 +37,6 @@ export const mountComponents = (
   scene: Omit<SceneProps, `messages`> = {}
 ): HTMLElement =>
   mountScene({ ...scene, messages: [{ payload: { components } }] });
-
-/** Mounts `content` as a text display, inside a container (where Discord draws text at its reduced size) unless `topLevel`, and returns the text display's element. */
-export const mountText = (
-  content: string,
-  {
-    topLevel = false,
-    ...scene
-  }: Omit<SceneProps, `messages`> & { topLevel?: boolean } = {}
-): HTMLElement => {
-  const text = { type: ComponentType.TextDisplay, content } as const;
-  const root = mountComponents(
-    topLevel ? [text] : [{ type: ComponentType.Container, components: [text] }],
-    scene
-  );
-  return find(root, byClass(textDisplayStyles.textDisplay));
-};
 
 /** A selector for a CSS module class, by the name the module maps it to. */
 export const byClass = (className: string | undefined): string => {
@@ -71,28 +55,44 @@ export const findElement = (root: ParentNode, selector: string): Element => {
 export const find = (root: ParentNode, selector: string): HTMLElement => {
   const element = findElement(root, selector);
   if (!(element instanceof HTMLElement)) {
-    throw new Error(
+    throw new TypeError(
       `${selector} matched something other than an HTML element.`
     );
   }
   return element;
 };
 
+/** Mounts `content` as a text display, inside a container (where Discord draws text at its reduced size) unless `topLevel`, and returns the text display's element. */
+export const mountText = (
+  content: string,
+  {
+    topLevel = false,
+    ...scene
+  }: Omit<SceneProps, `messages`> & { topLevel?: boolean } = {}
+): HTMLElement => {
+  const text = { type: ComponentType.TextDisplay, content } as const;
+  const root = mountComponents(
+    topLevel ? [text] : [{ type: ComponentType.Container, components: [text] }],
+    scene
+  );
+  return find(root, byClass(textDisplayStyles.textDisplay));
+};
+
 /** The checkbox under `root`. */
 export const findCheckbox = (root: ParentNode): HTMLInputElement => {
   const element = findElement(root, `input[type=checkbox]`);
   if (!(element instanceof HTMLInputElement)) {
-    throw new Error(`The checkbox is not an input.`);
+    throw new TypeError(`The checkbox is not an input.`);
   }
   return element;
 };
 
 /** Reads a computed colour as `[r, g, b, a]`. */
 const channels = (color: string): number[] => {
-  const match = /rgba?\(([^)]+)\)/.exec(color);
+  const match = /rgba?\((?<values>[^)]+)\)/.exec(color);
   if (!match) throw new Error(`Not an rgb colour: ${color}`);
-  const parts = match[1]
-    .split(/[\s,/]+/)
+  const parts = match
+    .groups!.values.split(/[\s,/]+/)
     .filter(Boolean)
     .map(Number);
   return parts.length === 3 ? [...parts, 1] : parts;

@@ -369,13 +369,17 @@ const defaultValueTypes: Partial<
 /** A new default value for a select: the kind its select takes, with an id for the person to fill in. A mentionable select starts with a user. */
 const newDefaultValue = (type: ComponentType): SelectDefaultValue => {
   switch (defaultValueTypes[type]) {
-    case `role`:
+    case `role`: {
       return { id: ``, type: `role` };
-    case `channel`:
+    }
+    case `channel`: {
       return { id: ``, type: `channel` };
+    }
     case `user`:
-    case undefined:
+    case undefined: {
       return { id: ``, type: `user` };
+    }
+    // no default
   }
 };
 
@@ -579,48 +583,65 @@ const EmbedForm = ({ name }: { name: string }): ReactElement => (
 const componentForm = (node: TreeNode): ReactElement => {
   const name = node.id;
   switch (node.type) {
-    case ComponentType.TextDisplay:
+    case ComponentType.TextDisplay: {
       return <TextDisplayForm name={name} />;
-    case ComponentType.Container:
+    }
+    case ComponentType.Container: {
       return <ContainerForm name={name} />;
-    case ComponentType.Section:
+    }
+    case ComponentType.Section: {
       return <SectionForm name={name} />;
-    case ComponentType.Separator:
+    }
+    case ComponentType.Separator: {
       return <SeparatorForm name={name} />;
-    case ComponentType.Thumbnail:
+    }
+    case ComponentType.Thumbnail: {
       return <ThumbnailForm name={name} />;
-    case ComponentType.MediaGallery:
+    }
+    case ComponentType.MediaGallery: {
       return <MediaGalleryForm name={name} />;
-    case ComponentType.File:
+    }
+    case ComponentType.File: {
       return <FileForm name={name} />;
-    case ComponentType.ActionRow:
+    }
+    case ComponentType.ActionRow: {
       return <ActionRowForm />;
-    case ComponentType.Button:
+    }
+    case ComponentType.Button: {
       return <ButtonForm name={name} />;
+    }
     case ComponentType.StringSelect:
     case ComponentType.UserSelect:
     case ComponentType.RoleSelect:
     case ComponentType.MentionableSelect:
-    case ComponentType.ChannelSelect:
+    case ComponentType.ChannelSelect: {
       return <SelectForm name={name} type={node.type} />;
-    case ComponentType.Label:
+    }
+    case ComponentType.Label: {
       return <LabelForm name={name} />;
-    case ComponentType.TextInput:
+    }
+    case ComponentType.TextInput: {
       return <TextInputForm name={name} />;
-    case ComponentType.FileUpload:
+    }
+    case ComponentType.FileUpload: {
       return <FileUploadForm name={name} />;
+    }
     case ComponentType.RadioGroup:
-    case ComponentType.CheckboxGroup:
+    case ComponentType.CheckboxGroup: {
       return <GroupForm name={name} type={node.type} />;
-    case ComponentType.Checkbox:
+    }
+    case ComponentType.Checkbox: {
       return <CheckboxForm name={name} />;
-    case undefined:
+    }
+    case undefined: {
       return (
         <p className={styles.note}>
           Studio has no form for a component without a type. Edit or remove it
           in the JSON pane.
         </p>
       );
+    }
+    // no default
   }
 };
 

@@ -155,25 +155,22 @@ describe(`the iOS layout's container and text`, () => {
     );
   });
 });
+const buttons = (labels: readonly string[]): HTMLElement[] => {
+  const root = mountPhone(
+    inCard({
+      type: ComponentType.ActionRow,
+      components: labels.map((label) => ({
+        type: ComponentType.Button,
+        style: ButtonStyle.Secondary,
+        label,
+        customId: label
+      }))
+    })
+  );
+  return [...root.querySelectorAll<HTMLElement>(byClass(buttonStyles.button))];
+};
 
 describe(`the iOS layout's buttons`, () => {
-  const buttons = (labels: readonly string[]): HTMLElement[] => {
-    const root = mountPhone(
-      inCard({
-        type: ComponentType.ActionRow,
-        components: labels.map((label) => ({
-          type: ComponentType.Button,
-          style: ButtonStyle.Secondary,
-          label,
-          customId: label
-        }))
-      })
-    );
-    return [
-      ...root.querySelectorAll<HTMLElement>(byClass(buttonStyles.button))
-    ];
-  };
-
   it(`has no minimum width, so a one-letter answer is about 34 points wide as in tome-029 and tome-056, not desktop's 60`, () => {
     const [button] = buttons([`A`]);
     const box = button.getBoundingClientRect();
@@ -197,21 +194,20 @@ describe(`the iOS layout's buttons`, () => {
     ).toBe(8);
   });
 });
+const gallery = (
+  items: MediaGalleryItem[]
+): { root: HTMLElement; box: DOMRect; content: DOMRect } => {
+  const root = mountPhone(
+    inCard(text(`x`), { type: ComponentType.MediaGallery, items })
+  );
+  return {
+    root,
+    box: rect(root, galleryStyles.gallery),
+    content: rect(root, textStyles.textDisplay)
+  };
+};
 
 describe(`the iOS layout's galleries`, () => {
-  const gallery = (
-    items: MediaGalleryItem[]
-  ): { root: HTMLElement; box: DOMRect; content: DOMRect } => {
-    const root = mountPhone(
-      inCard(text(`x`), { type: ComponentType.MediaGallery, items })
-    );
-    return {
-      root,
-      box: rect(root, galleryStyles.gallery),
-      content: rect(root, textStyles.textDisplay)
-    };
-  };
-
   it.each([
     [2, [picture(256, 144), picture(336, 144)]],
     [3, [picture(128, 128), picture(128, 128), picture(128, 128)]],

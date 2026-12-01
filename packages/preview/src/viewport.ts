@@ -78,8 +78,9 @@ export const desktopChatWidth = (
   );
 
 const visibleChat = (device: Device): ResolvedViewport[`visibleChat`] => {
-  if (device.platform === `desktop` || device.safeArea === undefined)
+  if (device.platform === `desktop` || device.safeArea === undefined) {
     return null;
+  }
   const height =
     device.height -
     device.safeArea.top -
@@ -110,29 +111,30 @@ const layoutNote = (
   layout === device.layout
     ? `Drawn with ${layouts[layout].name} at ${String(chatWidth)} pixels wide. That layout was measured on an iPhone, and nothing has been captured on a ${device.form === `tablet` ? `tablet` : device.form}, so every part of this drawing is unobserved here: the app's text sizes and button shapes are probably the same, but its chat width, gallery sizes and margins on this screen are guesses. Check it on the device.`
     : `Drawn with ${layouts[layout].name} at ${String(chatWidth)} pixels wide, not as ${clientNames[device.platform]} draws it. The app has its own text sizes, button widths and gallery sizes, so this shows how the message wraps and overflows at this width, not what a ${device.form === `tablet` ? `tablet` : `phone`} user sees.`;
+const distance = (a: string, b: string): number => {
+  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(
+        previous[j] + 1,
+        row[j - 1] + 1,
+        previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+      );
+    }
+    previous = row;
+  }
+  return previous[b.length];
+};
 
 /** Every device id, closest to `id` first: the few worth suggesting for a mistyped one. */
 export const closeDevices = (id: string, count = 3): Device[] => {
   const query = id.trim().toLowerCase();
-  const distance = (a: string, b: string): number => {
-    let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
-    for (let i = 1; i <= a.length; i++) {
-      const row = [i];
-      for (let j = 1; j <= b.length; j++) {
-        row[j] = Math.min(
-          previous[j] + 1,
-          row[j - 1] + 1,
-          previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
-        );
-      }
-      previous = row;
-    }
-    return previous[b.length];
-  };
   const score = (device: Device): number => {
     const name = device.name.toLowerCase();
-    if (query !== `` && (device.id.includes(query) || name.includes(query)))
+    if (query !== `` && (device.id.includes(query) || name.includes(query))) {
       return -1;
+    }
     return Math.min(
       distance(query, device.id),
       distance(query, name.replaceAll(/[^a-z0-9]+/g, `-`))
@@ -140,7 +142,7 @@ export const closeDevices = (id: string, count = 3): Device[] => {
   };
   return [...devices]
     .map((device) => ({ device, score: score(device) }))
-    .sort((a, b) => a.score - b.score)
+    .toSorted((a, b) => a.score - b.score)
     .slice(0, count)
     .map(({ device }) => device);
 };
@@ -157,6 +159,7 @@ export const unknownDeviceMessage = (id: string): string =>
 
 /** Thrown by {@link resolveViewport} for a device id the registry does not have. Its message lists close matches. */
 export class UnknownDeviceError extends Error {
+  // oxlint-disable-next-line unicorn/custom-error-definition -- false positive: the class sets `name` to its own name, through a class field the rule does not read.
   override name = `UnknownDeviceError`;
 }
 

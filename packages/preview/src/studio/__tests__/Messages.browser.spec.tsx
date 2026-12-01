@@ -108,7 +108,7 @@ describe(`several messages`, () => {
     await vi.waitFor(() =>
       expect(saved(file).messages).toStrictEqual([
         question,
-        { author: `1`, payload: { flags: 32768, components: [] } }
+        { author: `1`, payload: { flags: 32_768, components: [] } }
       ])
     );
   });

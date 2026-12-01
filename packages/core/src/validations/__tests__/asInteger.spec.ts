@@ -16,13 +16,13 @@ const StringFlags = {
 const NumberFlags = {
   PINNED: 2,
   REQUIRE_TAG: 16,
-  HIDE_MEDIA_DOWNLOAD_OPTIONS: 32768
+  HIDE_MEDIA_DOWNLOAD_OPTIONS: 32_768
 };
 
 const BigIntFlags = {
   PINNED: 2n,
   REQUIRE_TAG: 16n,
-  HIDE_MEDIA_DOWNLOAD_OPTIONS: 32768n
+  HIDE_MEDIA_DOWNLOAD_OPTIONS: 32_768n
 };
 
 enum MessageFlag {

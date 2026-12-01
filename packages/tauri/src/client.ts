@@ -78,6 +78,7 @@ export class SidecarStartupError extends Error {
   readonly stderr: string;
   constructor(message: string, stderr: string) {
     super(stderr.trim() ? `${message}\n\n${stderr.trim()}` : message);
+    // oxlint-disable-next-line unicorn/custom-error-definition -- false positive: the name is set, as a template literal, which the rule does not read.
     this.name = `SidecarStartupError`;
     this.stderr = stderr;
   }
@@ -98,47 +99,49 @@ type UnionToIntersection<U> = (
   : never;
 
 /**
- * Establish the connection to the Discord sidecar and build the webview bridge.
- * The core surface (presence/auth/status/log) is always present; pass feature
- * slices to add their namespaces — only the slices you pass are bundled:
- *
- * ```ts
- * import { createClient } from "@discordkit/tauri/client";
- * import { usersSlice } from "@discordkit/tauri/client/users";
- * const discord = await createClient([usersSlice]);
- * await discord.connect();
- * const me = await discord.users.getCurrent();
- * using off = discord.onStatus((s) => render(s));
- * ```
- *
- * @param slices the domain slices to compose onto the bridge.
- * @param options.connect the sidecar connection; defaults to the real Tauri+kkrpc
- *   wiring (`tauriSidecarConnection`). Tests pass a fake to drive in-memory.
- * @param options.expose extra methods the webview exposes to the sidecar (reverse
- *   RPC) — e.g. `keyringRelay(...)` so the sidecar's token store can reach the OS
- *   keychain. Merged alongside the event sink.
+ * Wrap the kkrpc remote proxy so each method races the RPC against the sidecar
+ * process exiting. If the process is already dead (or dies mid-call), reject with
+ * a {@link SidecarStartupError} carrying its stderr — turning a 30s hang into an
+ * immediate, actionable failure.
  */
-export const createClient = async <S extends BridgeSlice[]>(
-  slices: S = [] as unknown as S,
-  options: {
-    connect?: SidecarConnection;
-    // Dynamically-typed RPC methods (like the HandlerMap on the sidecar side); a
-    // caller passes a typed record (e.g. KeyringRelay) which is structurally fine.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    expose?: Record<string, (...args: any[]) => unknown>;
-  } = {}
-): Promise<Client<S>> => {
-  const connect = options.connect ?? tauriSidecarConnection();
-  const router = eventRouter();
-  const localApi = { ...router.localApi, ...options.expose };
-  const { remote, close } = await connect(localApi);
-  const io = bridgeIo(remote, router);
-  const bridge = Object.assign(
-    createCoreBridge(io),
-    ...slices.map((slice) => slice(io)),
-    { close: async () => close() }
-  );
-  return bridge as Client<S>;
+const guardRemote = (
+  remote: RemoteApi,
+  process: {
+    hasExited: () => { code: number | null } | undefined;
+    onExit: (resolve: (value: { code: number | null }) => void) => () => void;
+    stderr: () => string;
+  }
+): RemoteApi => {
+  const fail = (code: number | null): SidecarStartupError =>
+    new SidecarStartupError(
+      `The Discord sidecar exited (code ${code ?? `unknown`}) before it could ` +
+        `respond. It usually means the Discord Social SDK couldn't be loaded.`,
+      process.stderr()
+    );
+  // The remote API is a FLAT record of channel methods (`remote[channel](...)`),
+  // so guard each function-valued property directly.
+  return new Proxy(remote, {
+    get: (obj, key) => {
+      const value = (obj as Record<string | symbol, unknown>)[key];
+      if (typeof value !== `function`) return value;
+      return async (...args: unknown[]): Promise<unknown> => {
+        const dead = process.hasExited();
+        if (dead) throw fail(dead.code);
+        let off: (() => void) | undefined;
+        const exitRace = new Promise<never>((_resolve, reject) => {
+          off = process.onExit((data) => reject(fail(data.code)));
+        });
+        try {
+          return await Promise.race([
+            (value as (...a: unknown[]) => unknown).apply(obj, args),
+            exitRace
+          ]);
+        } finally {
+          off?.();
+        }
+      };
+    }
+  });
 };
 
 /**
@@ -212,47 +215,45 @@ export const tauriSidecarConnection =
   };
 
 /**
- * Wrap the kkrpc remote proxy so each method races the RPC against the sidecar
- * process exiting. If the process is already dead (or dies mid-call), reject with
- * a {@link SidecarStartupError} carrying its stderr — turning a 30s hang into an
- * immediate, actionable failure.
+ * Establish the connection to the Discord sidecar and build the webview bridge.
+ * The core surface (presence/auth/status/log) is always present; pass feature
+ * slices to add their namespaces — only the slices you pass are bundled:
+ *
+ * ```ts
+ * import { createClient } from "@discordkit/tauri/client";
+ * import { usersSlice } from "@discordkit/tauri/client/users";
+ * const discord = await createClient([usersSlice]);
+ * await discord.connect();
+ * const me = await discord.users.getCurrent();
+ * using off = discord.onStatus((s) => render(s));
+ * ```
+ *
+ * @param slices the domain slices to compose onto the bridge.
+ * @param options.connect the sidecar connection; defaults to the real Tauri+kkrpc
+ *   wiring (`tauriSidecarConnection`). Tests pass a fake to drive in-memory.
+ * @param options.expose extra methods the webview exposes to the sidecar (reverse
+ *   RPC) — e.g. `keyringRelay(...)` so the sidecar's token store can reach the OS
+ *   keychain. Merged alongside the event sink.
  */
-const guardRemote = (
-  remote: RemoteApi,
-  process: {
-    hasExited: () => { code: number | null } | undefined;
-    onExit: (resolve: (value: { code: number | null }) => void) => () => void;
-    stderr: () => string;
-  }
-): RemoteApi => {
-  const fail = (code: number | null): SidecarStartupError =>
-    new SidecarStartupError(
-      `The Discord sidecar exited (code ${code ?? `unknown`}) before it could ` +
-        `respond. It usually means the Discord Social SDK couldn't be loaded.`,
-      process.stderr()
-    );
-  // The remote API is a FLAT record of channel methods (`remote[channel](...)`),
-  // so guard each function-valued property directly.
-  return new Proxy(remote, {
-    get: (obj, key) => {
-      const value = (obj as Record<string | symbol, unknown>)[key];
-      if (typeof value !== `function`) return value;
-      return async (...args: unknown[]): Promise<unknown> => {
-        const dead = process.hasExited();
-        if (dead) throw fail(dead.code);
-        let off: (() => void) | undefined;
-        const exitRace = new Promise<never>((_resolve, reject) => {
-          off = process.onExit((data) => reject(fail(data.code)));
-        });
-        try {
-          return await Promise.race([
-            (value as (...a: unknown[]) => unknown).apply(obj, args),
-            exitRace
-          ]);
-        } finally {
-          off?.();
-        }
-      };
-    }
-  });
+export const createClient = async <S extends BridgeSlice[]>(
+  slices: S = [] as unknown as S,
+  options: {
+    connect?: SidecarConnection;
+    // Dynamically-typed RPC methods (like the HandlerMap on the sidecar side); a
+    // caller passes a typed record (e.g. KeyringRelay) which is structurally fine.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    expose?: Record<string, (...args: any[]) => unknown>;
+  } = {}
+): Promise<Client<S>> => {
+  const connect = options.connect ?? tauriSidecarConnection();
+  const router = eventRouter();
+  const localApi = { ...router.localApi, ...options.expose };
+  const { remote, close } = await connect(localApi);
+  const io = bridgeIo(remote, router);
+  const bridge = Object.assign(
+    createCoreBridge(io),
+    ...slices.map((slice) => slice(io)),
+    { close: async () => close() }
+  );
+  return bridge as Client<S>;
 };

@@ -91,7 +91,7 @@ export const firstLine = (text: string): string => {
       .map((candidate) =>
         candidate
           .replace(/^\s*(?:-#|#{1,3}|>{1,3}|[-*]|\d+\.)\s+/, ``)
-          .replace(/(\*\*|__|~~|\|\||\*|_|`)/g, ``)
+          .replaceAll(/(?:\*\*|__|~~|\|\||\*|_|`)/g, ``)
           .trim()
       )
       .find((candidate) => candidate !== ``) ?? ``;
@@ -109,8 +109,9 @@ export const buttonStyleName = (style: unknown): string =>
 /** What a component holds, in a few words. */
 export const summarise = (component: Record<string, unknown>): string => {
   switch (component.type) {
-    case ComponentType.TextDisplay:
+    case ComponentType.TextDisplay: {
       return firstLine(stringAt(component, `content`)) || `(empty)`;
+    }
     case ComponentType.Container: {
       const parts = [plural(asList(component.components).length, `item`)];
       if (typeof component.accentColor === `number`) {
@@ -129,13 +130,15 @@ export const summarise = (component: Record<string, unknown>): string => {
         ? `(no text)`
         : firstLine(stringAt(first, `content`)) || `(empty)`;
     }
-    case ComponentType.Separator:
+    case ComponentType.Separator: {
       return `${component.divider === false ? `space only` : `divider`}, ${component.spacing === 2 ? `large` : `small`}`;
-    case ComponentType.MediaGallery:
+    }
+    case ComponentType.MediaGallery: {
       return plural(
         Array.isArray(component.items) ? component.items.length : 0,
         `picture`
       );
+    }
     case ComponentType.File:
     case ComponentType.Thumbnail: {
       const media = component.type === ComponentType.File ? `file` : `media`;
@@ -159,20 +162,24 @@ export const summarise = (component: Record<string, unknown>): string => {
       const text = [emoji, label].filter(Boolean).join(` `);
       return `${shorten(text) || `(no label)`} · ${buttonStyleName(component.style)}`;
     }
-    case ComponentType.Label:
+    case ComponentType.Label: {
       return shorten(stringAt(component, `label`)) || `(no label)`;
-    case ComponentType.TextInput:
+    }
+    case ComponentType.TextInput: {
       return `${shorten(stringAt(component, `placeholder`) || stringAt(component, `label`) || stringAt(component, `customId`)) || `(no id)`} · ${component.style === 2 ? `paragraph` : `short`}`;
+    }
     case ComponentType.RadioGroup:
-    case ComponentType.CheckboxGroup:
+    case ComponentType.CheckboxGroup: {
       return plural(
         Array.isArray(component.options) ? component.options.length : 0,
         `option`
       );
+    }
     case ComponentType.FileUpload:
-    case ComponentType.Checkbox:
+    case ComponentType.Checkbox: {
       return shorten(stringAt(component, `customId`)) || `(no id)`;
-    default:
+    }
+    default: {
       if (isSelectType(component.type)) {
         return (
           shorten(
@@ -182,6 +189,7 @@ export const summarise = (component: Record<string, unknown>): string => {
         );
       }
       return ``;
+    }
   }
 };
 
@@ -203,9 +211,9 @@ const componentNode = (
     component.type === ComponentType.ActionRow ||
     component.type === ComponentType.Section
   ) {
-    asList(component.components).forEach((child, index) =>
-      children.push(componentNode(child, [...path, `components`, index]))
-    );
+    asList(component.components).forEach((child, index) => {
+      children.push(componentNode(child, [...path, `components`, index]));
+    });
   }
   if (
     component.type === ComponentType.Section &&
@@ -223,6 +231,7 @@ const componentNode = (
     id: pathKey(path),
     path,
     kind,
+    // oxlint-disable-next-line typescript/no-unsafe-enum-assignment -- the payload is unchecked JSON; the node keeps whatever number it holds, including types the enum does not name yet.
     ...(typeof component.type === `number` ? { type: component.type } : {}),
     name:
       kind === `accessory`
@@ -280,11 +289,11 @@ export const buildTree = (scene: Scene): TreeNode[] => [
         });
       });
     }
-    asList(payload.components).forEach((component, position) =>
+    asList(payload.components).forEach((component, position) => {
       children.push(
         componentNode(component, [...path, `payload`, `components`, position])
-      )
-    );
+      );
+    });
     const author =
       message.author === undefined
         ? undefined
@@ -392,8 +401,9 @@ const slotsFor = (
     );
   }
   switch (owner.type) {
-    case ComponentType.Container:
+    case ComponentType.Container: {
       return supportedComponents.container.map((type) => ({ type, list }));
+    }
     case ComponentType.Section: {
       const full = asList(owner.components).length >= maxSectionComponents;
       return supportedComponents.section.map((type) =>
@@ -434,8 +444,9 @@ const slotsFor = (
         return { type, list };
       });
     }
-    default:
+    default: {
       return [];
+    }
   }
 };
 

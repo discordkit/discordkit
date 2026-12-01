@@ -60,7 +60,7 @@ const mockAuthInfo = v.parse(authorizationInfoSchema, {
     description: ``
   },
   scopes: [...MOCK_SCOPES],
-  expires: new Date(Date.now() + 604800_000).toISOString(),
+  expires: new Date(Date.now() + 604_800_000).toISOString(),
   user: mockUser
 });
 
@@ -136,16 +136,19 @@ export const handlers = [
   // record. Returns the same mocked identity, plus the email/verified fields
   // such frameworks expect. Regex matcher because some clients percent-encode
   // the `@` as `%40` (Better Auth does), which a literal string path won't match.
-  http.get(/https:\/\/discord\.com\/api\/users\/(@|%40)me$/, ({ request }) => {
-    if (
-      request.headers.get(`authorization`) !== `Bearer ${MOCK_ACCESS_TOKEN}`
-    ) {
-      return HttpResponse.text(`401: Unauthorized`, { status: 401 });
+  http.get(
+    /https:\/\/discord\.com\/api\/users\/(?:@|%40)me$/,
+    ({ request }) => {
+      if (
+        request.headers.get(`authorization`) !== `Bearer ${MOCK_ACCESS_TOKEN}`
+      ) {
+        return HttpResponse.text(`401: Unauthorized`, { status: 401 });
+      }
+      return HttpResponse.json({
+        ...mockUser,
+        email: `${MOCK_USERNAME}@example.com`,
+        verified: true
+      });
     }
-    return HttpResponse.json({
-      ...mockUser,
-      email: `${MOCK_USERNAME}@example.com`,
-      verified: true
-    });
-  })
+  )
 ];

@@ -87,9 +87,9 @@ export const createActivitySchema = (
         ...(a.state.on && a.state.value ? { state: a.state.value } : {}),
         // `name` is the SDK default, so only ship the field when it differs —
         // keeps the "Show Code" output clean (omitting it == choosing name).
-        ...(a.statusDisplayType !== `name`
-          ? { statusDisplayType: a.statusDisplayType }
-          : {}),
+        ...(a.statusDisplayType === `name`
+          ? {}
+          : { statusDisplayType: a.statusDisplayType }),
         ...(Object.keys(assets).length ? { assets } : {}),
         ...(a.party.on && (a.party.currentSize || a.party.maxSize)
           ? {

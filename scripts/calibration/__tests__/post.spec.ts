@@ -132,7 +132,7 @@ describe(`posting to a stand-in for Discord`, { timeout: 60_000 }, () => {
     expect(message.headers.authorization).toBe(`Bot ${fakeIds.botToken}`);
     expect(message.headers[`user-agent`]).toMatch(/^DiscordBot \(/);
     expect(message.json).toMatchObject({
-      flags: 32768,
+      flags: 32_768,
       allowed_mentions: { parse: [] },
       attachments: [{ id: 0, filename: `large-square-1.png` }]
     });
@@ -182,8 +182,9 @@ describe(`posting to a stand-in for Discord`, { timeout: 60_000 }, () => {
     );
     expect(sent).toEqual(filled);
     const printed = formatPlan(fixtures, { bot: true, webhook: true });
-    for (const request of plan.requests)
+    for (const request of plan.requests) {
       expect(printed).toContain(JSON.stringify(request.body));
+    }
   });
 
   it(`posts an edited message first as it was, then edits that message, so the client marks it "(edited)"`, async () => {
@@ -294,7 +295,7 @@ describe(`posting to a stand-in for Discord`, { timeout: 60_000 }, () => {
     discord.queue(`POST`, /^\/channels\/\d+\/messages$/, {
       status: 400,
       body: {
-        code: 50035,
+        code: 50_035,
         message: `Invalid Form Body`,
         errors: {
           components: { _errors: [{ code: `BASE_TYPE_BAD`, message: `Bad` }] }
@@ -326,7 +327,7 @@ describe(`posting to a stand-in for Discord`, { timeout: 60_000 }, () => {
   it(`never shows the webhook's token in an error`, async () => {
     discord.queue(`POST`, /^\/webhooks\//, {
       status: 403,
-      body: { code: 50013, message: `Missing Permissions` }
+      body: { code: 50_013, message: `Missing Permissions` }
     });
     const failure = await post([oneSquare]).catch((error: unknown) => error);
     const message = (failure as Error).message;
@@ -361,7 +362,7 @@ describe(`posting to a stand-in for Discord`, { timeout: 60_000 }, () => {
     const gone = manifest.entries[2].messageId;
     discord.queue(`DELETE`, new RegExp(`/messages/${gone}$`), {
       status: 404,
-      body: { code: 10008, message: `Unknown Message` }
+      body: { code: 10_008, message: `Unknown Message` }
     });
     discord.requests.length = 0;
 
@@ -395,7 +396,7 @@ describe(`posting to a stand-in for Discord`, { timeout: 60_000 }, () => {
     const manifest = await post([oneSquare]);
     discord.queue(`DELETE`, /.*/, {
       status: 403,
-      body: { code: 50013, message: `Missing Permissions` }
+      body: { code: 50_013, message: `Missing Permissions` }
     });
     discord.requests.length = 0;
     await expect(
@@ -449,8 +450,9 @@ describe(`reading the webhook URL`, () => {
 describe(`the dry run`, () => {
   it(`prints every fixture and every request with no secrets set, and says what it leaves out without them`, () => {
     const all = formatPlan(captureSet, { bot: true, webhook: true });
-    for (const fixture of captureSet)
+    for (const fixture of captureSet) {
       expect(all).toContain(`${fixture.code} · ${fixture.title}`);
+    }
     expect(all).toContain(
       `${String(planRequests(captureSet, { bot: true, webhook: true }).requests.length)} requests`
     );

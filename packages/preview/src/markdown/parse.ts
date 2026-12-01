@@ -43,7 +43,7 @@ export const parseMarkdown = (
   context: MarkdownContext = `message`
 ): MarkdownNode[] =>
   parsers[contextRuleSets[context]](
-    source.replace(/\r\n?/g, `\n`),
+    source.replaceAll(/\r\n?/g, `\n`),
     initialState,
     true
   );

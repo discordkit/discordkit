@@ -15,6 +15,17 @@ import {
 import type { LobbyId, ChannelId, GuildId } from "@discordkit/native";
 import { LOBBY_CHANNELS } from "../channels/lobbies.js";
 import type { RegisterContext } from "../internal.js";
+/** Re-resolve a live lobby by id or throw (it was left/deleted). */
+const requireLobby = (lobbyId: LobbyId): Lobby => {
+  const lobby = getLobby(lobbyId);
+  if (!lobby) {
+    throw new Error(
+      `No lobby ${lobbyId} for the current user — it may have been left or ` +
+        `deleted. Re-check membership with lobbies.getIds().`
+    );
+  }
+  return lobby;
+};
 
 /**
  * Wire the lobbies domain: id-keyed RPC handlers (the live `Lobby` stays in the
@@ -26,18 +37,6 @@ export const registerLobbies = ({
   broadcast,
   track
 }: RegisterContext): void => {
-  /** Re-resolve a live lobby by id or throw (it was left/deleted). */
-  const requireLobby = (lobbyId: LobbyId): Lobby => {
-    const lobby = getLobby(lobbyId);
-    if (!lobby) {
-      throw new Error(
-        `No lobby ${lobbyId} for the current user — it may have been left or ` +
-          `deleted. Re-check membership with lobbies.getIds().`
-      );
-    }
-    return lobby;
-  };
-
   handle(
     LOBBY_CHANNELS.createOrJoin,
     async (

@@ -34,7 +34,7 @@ const initials = (name: string): string =>
  * "Token refreshed" confirmation; read from the request URL so it survives the
  * server round-trip (no client state).
  */
-export default async function Dashboard(): Promise<ReactNode> {
+const Dashboard = async (): Promise<ReactNode> => {
   const session = await getValidSession();
   if (!hasUsableSession(session) || session === null) {
     unstable_redirect(`/`, 307);
@@ -136,6 +136,8 @@ export default async function Dashboard(): Promise<ReactNode> {
       </div>
     </div>
   );
-}
+};
+
+export default Dashboard;
 
 export const getConfig = () => ({ render: `dynamic` }) as const;

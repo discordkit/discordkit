@@ -56,23 +56,6 @@ const storeOf = (client: DiscordClient): TokenStore => {
 const isFresh = (tokens: StoredTokens): boolean =>
   tokens.expiresAt - REFRESH_SKEW_MS > Date.now();
 
-/**
- * Wire the SDK's token-expiration callback to refresh proactively. The SDK fires
- * it as the access token nears expiry; we refresh, re-apply, reconnect, and
- * re-persist — all without the player noticing. Registered once per session.
- */
-const armProactiveRefresh = (
-  client: DiscordClient,
-  store: TokenStore
-): void => {
-  const b = bindings(client.lib);
-  const cb = client.lib.registerCallback(b.expirationCb, () => {
-    void refreshAndStore(client, store);
-  });
-  client.trackCallback(cb);
-  b.setTokenExpirationCb(client.handle, cb, null, null);
-};
-
 /** Refresh using the stored refresh token, persist the new set; clear on failure. */
 const refreshAndStore = async (
   client: DiscordClient,
@@ -92,6 +75,23 @@ const refreshAndStore = async (
     await store.clear();
     throw error;
   }
+};
+
+/**
+ * Wire the SDK's token-expiration callback to refresh proactively. The SDK fires
+ * it as the access token nears expiry; we refresh, re-apply, reconnect, and
+ * re-persist — all without the player noticing. Registered once per session.
+ */
+const armProactiveRefresh = (
+  client: DiscordClient,
+  store: TokenStore
+): void => {
+  const b = bindings(client.lib);
+  const cb = client.lib.registerCallback(b.expirationCb, () => {
+    void refreshAndStore(client, store);
+  });
+  client.trackCallback(cb);
+  b.setTokenExpirationCb(client.handle, cb, null, null);
 };
 
 /**
@@ -131,6 +131,16 @@ export const resumeSession = async (
   return true;
 };
 
+/** Run the browser authorize flow and persist the issued tokens. */
+const authorizeAndStore = async (
+  client: DiscordClient,
+  store: TokenStore,
+  scopes: ScopeSet | undefined
+): Promise<void> => {
+  const tokens = await authorize({ client, scopes });
+  await store.save(tokens);
+};
+
 /**
  * Start (or resume) the session. Reconnects silently from stored tokens if it
  * can ({@link resumeSession}); otherwise runs the browser authorize flow and
@@ -146,16 +156,6 @@ export const startSession = async (
   const store = storeOf(client);
   await authorizeAndStore(client, store, options.scopes);
   armProactiveRefresh(client, store);
-};
-
-/** Run the browser authorize flow and persist the issued tokens. */
-const authorizeAndStore = async (
-  client: DiscordClient,
-  store: TokenStore,
-  scopes: ScopeSet | undefined
-): Promise<void> => {
-  const tokens = await authorize({ client, scopes });
-  await store.save(tokens);
 };
 
 /**

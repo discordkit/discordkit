@@ -342,6 +342,9 @@ const shapes = {
 
 type Shape = keyof typeof shapes;
 
+/** Both platforms the capture set is screenshotted on. */
+const both = [`desktop`, `ios`] as const;
+
 /** A gallery fixture of pictures of mixed shape: its title lists them in order. */
 const mixedFixture = (
   galleries: ReadonlyArray<readonly Shape[]>,
@@ -382,23 +385,31 @@ const caseMessage = (entry: MarkdownCase, index: number): CaptureMessage => {
 const caseEmbed = (entry: MarkdownCase, index: number): Embed => {
   const label = caseCode(index);
   switch (entry.context) {
-    case `embedTitle`:
+    case `embedTitle`: {
       return { title: entry.source, description: label };
-    case `embedDescription`:
+    }
+    case `embedDescription`: {
       return { title: label, description: entry.source };
-    case `embedFieldValue`:
+    }
+    case `embedFieldValue`: {
       return { fields: [{ name: label, value: entry.source }] };
-    case `embedFieldName`:
+    }
+    case `embedFieldName`: {
       return { fields: [{ name: entry.source, value: label }] };
-    case `embedAuthor`:
+    }
+    case `embedAuthor`: {
       return { author: { name: entry.source }, description: label };
-    case `embedFooter`:
+    }
+    case `embedFooter`: {
       return { description: label, footer: { text: entry.source } };
+    }
     case `message`:
-    case `textDisplay`:
+    case `textDisplay`: {
       throw new Error(
         `Markdown case ${label} ("${entry.name}") has the context \`${entry.context}\`, which is not an embed's, so it cannot be posted as an embed. This is a bug in scripts/calibration/captureSet.ts: message cases go through caseMessage.`
       );
+    }
+    // no default
   }
 };
 
@@ -416,7 +427,7 @@ const batches = <T>(items: readonly T[], size: number): T[][] =>
  */
 export const caseHeight = (entry: MarkdownCase): number => {
   const lines = entry.source
-    .replace(/\r\n/g, `\n`)
+    .replaceAll(`\r\n`, `\n`)
     .split(`\n`)
     .reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / 36)), 1);
   const codeBlock = /```[^`]*\n/.test(entry.source) ? 2 : 0;
@@ -456,12 +467,12 @@ const embedCasesPerMessage = 4;
  * The markdown cases are screenshotted on desktop only. Whether a string parses as bold is a property of the parser, and nothing yet suggests the iOS app parses differently from desktop; the cases' look on a phone is covered by the text fixtures. Posting is the same for both, so checking that assumption needs only the same screenshots taken on a phone (the instructions say so).
  */
 export const markdownPlatforms: readonly CapturePlatform[] = [`desktop`];
+const range = (group: ReadonlyArray<{ index: number }>): string =>
+  `${caseCode(group[0].index)}–${caseCode(group.at(-1)!.index)}`;
 
 const markdownFixtures = (): FixtureDraft[] => {
   const messageCases = indexedCases.filter(({ entry }) => isMessageCase(entry));
   const embedCases = indexedCases.filter(({ entry }) => !isMessageCase(entry));
-  const range = (group: ReadonlyArray<{ index: number }>): string =>
-    `${caseCode(group[0].index)}–${caseCode(group[group.length - 1].index)}`;
   return [
     ...packCases(messageCases).map((group) => ({
       title: `Markdown in messages, ${range(group)}`,
@@ -492,65 +503,73 @@ const markdownFixtures = (): FixtureDraft[] => {
  * The fixtures, in posting order. Galleries come first, since they are what both clients decide in code rather than a stylesheet and so what the renderer most often has to guess.
  */
 
-const both = [`desktop`, `ios`] as const;
-
 /** What a gallery of `count` large squares settles. */
 const largeSettles = (count: number): string[] => {
   switch (count) {
-    case 1:
+    case 1: {
       return [
         `Desktop: a lone large picture scaled down to 350px tall, the stylesheet's cap, observed only for a tall page; the container shrinking to it.`,
         `iPhone: a lone large picture filling the content width.`,
         `Both: the message header (name, APP tag, the time alone for a message sent today), as every fixture shows it; and the label above, from another author, not joining its group.`
       ];
-    case 2:
+    }
+    case 2: {
       return [
         `Desktop: a pair of large pictures, never captured: the renderer draws each at most 280px tall (the stylesheet's cap for a pair), side by side, shrinking the pair to the column.`,
         `iPhone: a pair in the fixed 273 × 181 box, 135 × 181 each, cover-cropped (observed for other files).`
       ];
-    case 3:
+    }
+    case 3: {
       return [
         `Desktop: the three-picture mosaic, never captured on desktop: the renderer draws one picture two thirds wide beside two stacked.`,
         `iPhone: a 181 square beside two 88 squares in the fixed box (observed for small squares).`
       ];
-    case 4:
+    }
+    case 4: {
       return [
         `Desktop: a 2 × 2 grid at most 350px tall, squares cropped to wide tiles (observed for 16:9 pictures and 32px icons, not large squares).`,
         `iPhone: four 135 × 88 tiles in the fixed box.`
       ];
-    default:
+    }
+    default: {
       return [
         `Both: how ${String(count)} pictures are arranged, which no capture shows on either client. The renderer draws rows of three squares with the remainder (${count % 3 === 0 ? `none here` : `${String(count % 3)} here`}) in a band on top, from the stylesheet's grid classes: check the band's place and height, the row height and the gaps.`
       ];
+    }
   }
 };
 
 /** What a gallery of `count` small wide pictures settles. */
 const smallSettles = (count: number): string[] => {
   switch (count) {
-    case 1:
+    case 1: {
       return [
         `Desktop and iPhone: a small picture at its own size (observed on both for 256 × 144): a check on the method, and on the container shrinking to it.`
       ];
-    case 2:
+    }
+    case 2: {
       return [
         `Desktop: a pair at their own size, 4px apart (observed for these files): a check on the method.`,
         `iPhone: a pair in the fixed box, scaled up.`
       ];
-    case 3:
+    }
+    case 3: {
       return [
         `Desktop: whether three small pictures are scaled up to fill the mosaic, or kept at their own size, which no capture shows.`,
         `iPhone: three in the fixed box.`
       ];
-    case 4:
+    }
+    case 4: {
       return [
         `Desktop: small pictures scaled up to fill the 2 × 2 grid (observed for 32px icons).`,
         `iPhone: four in the fixed box.`
       ];
-    default:
+    }
+    default: {
       return [
         `Both: the layout of ${String(count)} small pictures, never captured, against the same count of large squares: they should match if the client sizes tiles by the column and not by the files.`
       ];
+    }
   }
 };
 
@@ -1540,14 +1559,17 @@ export const selectFixtures = (
   }
   const wanted = new Set<number>();
   for (const part of selection.split(`,`)) {
-    const match = /^\s*F?(\d+)\s*(?:-\s*F?(\d+)\s*)?$/i.exec(part);
+    const match = /^\s*F?(?<first>\d+)\s*(?:-\s*F?(?<last>\d+)\s*)?$/i.exec(
+      part
+    );
     if (!match) {
       throw new Error(
         `\`--only ${selection}\` could not be read: "${part}" is not a fixture number or a range of them. Write numbers and ranges separated by commas, such as \`--only 1,3,10-12\`.`
       );
     }
-    const first = Number(match[1]);
-    const last = match[2] === undefined ? first : Number(match[2]);
+    const first = Number(match.groups!.first);
+    const last =
+      match.groups!.last === undefined ? first : Number(match.groups!.last);
     for (
       let number = Math.min(first, last);
       number <= Math.max(first, last);

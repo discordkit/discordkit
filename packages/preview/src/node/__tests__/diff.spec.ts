@@ -19,8 +19,9 @@ const image = (
   }[] = []
 ): Buffer => {
   const data = new Uint8Array(width * height * 4);
-  for (let offset = 0; offset < data.length; offset += 4)
+  for (let offset = 0; offset < data.length; offset += 4) {
     data.set(fill, offset);
+  }
   for (const { x, y, rgba } of changes) data.set(rgba, (y * width + x) * 4);
   return encodePng({ width, height, data });
 };

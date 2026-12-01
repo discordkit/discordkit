@@ -15,21 +15,28 @@ export interface MessageButtonProps {
 /** A Button component, drawn by the component for its style. */
 export const MessageButton = ({ button }: MessageButtonProps): ReactElement => {
   switch (button.style) {
-    case ButtonStyle.Primary:
+    case ButtonStyle.Primary: {
       return <PrimaryButton button={button} />;
-    case ButtonStyle.Secondary:
+    }
+    case ButtonStyle.Secondary: {
       return <SecondaryButton button={button} />;
-    case ButtonStyle.Success:
+    }
+    case ButtonStyle.Success: {
       return <SuccessButton button={button} />;
-    case ButtonStyle.Danger:
+    }
+    case ButtonStyle.Danger: {
       return <DangerButton button={button} />;
-    case ButtonStyle.Link:
+    }
+    case ButtonStyle.Link: {
       return <LinkButton button={button} />;
-    case ButtonStyle.Premium:
+    }
+    case ButtonStyle.Premium: {
       return <PremiumButton button={button} />;
-    default:
+    }
+    default: {
       throw new Error(
         `@discordkit/preview cannot draw a button of style ${String(button.style)}. Discord's styles are 1 (Primary) to 6 (Premium), and a button of any other style is refused when the message is sent. Set \`style\` to one of the ButtonStyle values.`
       );
+    }
   }
 };

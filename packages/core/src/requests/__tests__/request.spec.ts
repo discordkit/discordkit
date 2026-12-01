@@ -24,8 +24,8 @@ describe(`request`, () => {
     const guildId = `123456789`;
 
     server.use(
-      http.get(`https://discord.com/api/v10/guilds/${guildId}/channels`, () => {
-        return HttpResponse.json(
+      http.get(`https://discord.com/api/v10/guilds/${guildId}/channels`, () =>
+        HttpResponse.json(
           [
             { id: `1`, name: `general`, type: 0 },
             { id: `2`, name: `announcements`, type: 0 }
@@ -40,8 +40,8 @@ describe(`request`, () => {
               "X-RateLimit-Bucket": `guild-channels`
             }
           }
-        );
-      })
+        )
+      )
     );
 
     discord.clearSession();
@@ -238,7 +238,7 @@ describe(`request`, () => {
       server.use(
         http.post(`https://discord.com/api/v10/channels/123/messages`, () =>
           HttpResponse.json(
-            { code: 50013, message: `Missing Permissions` },
+            { code: 50_013, message: `Missing Permissions` },
             { status: 403 }
           )
         )
@@ -257,7 +257,7 @@ describe(`request`, () => {
       expect(error).toBeInstanceOf(DiscordAPIError);
       expect(error).toMatchObject({
         status: 403,
-        code: 50013,
+        code: 50_013,
         discordMessage: `Missing Permissions`
       });
       const { message } = error as Error;
@@ -280,7 +280,7 @@ describe(`request`, () => {
       server.use(
         http.all(`https://discord.com/api/v10/*`, () =>
           HttpResponse.json(
-            { code: 10062, message: `Unknown interaction` },
+            { code: 10_062, message: `Unknown interaction` },
             { status: 404 }
           )
         )

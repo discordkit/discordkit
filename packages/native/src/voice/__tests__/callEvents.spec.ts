@@ -86,6 +86,7 @@ describe(`call events (mock backend)`, () => {
     let latest:
       | { input: { id: string }[]; output: { id: string }[] }
       | undefined;
+    // oxlint-disable-next-line no-unused-vars -- held only so `using` disposes it when the test ends.
     using _s = onDeviceChange(
       (d) => {
         latest = d;
