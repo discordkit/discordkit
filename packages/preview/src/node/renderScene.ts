@@ -93,6 +93,7 @@ export interface RenderResult {
 
 /** Thrown by {@link renderScene} when the scene itself cannot be drawn, such as a component the renderer does not support yet, as opposed to a browser or file that failed. Its message says what to change in the scene. */
 export class UndrawableSceneError extends Error {
+  // oxlint-disable-next-line unicorn/custom-error-definition -- false positive: the class sets `name` to its own name, through a class field the rule does not read.
   override name = `UndrawableSceneError`;
 }
 

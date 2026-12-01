@@ -14,6 +14,7 @@ import type { RenderRequest, RenderStatus } from "./protocol.js";
 
 /** Why an export did not happen, with the HTTP status the bridge answers with. */
 export class ExportError extends Error {
+  // oxlint-disable-next-line unicorn/custom-error-definition -- false positive: the class sets `name` to its own name, through a class field the rule does not read.
   override name = `ExportError`;
   readonly status: number;
   readonly retryAfter: number | undefined;

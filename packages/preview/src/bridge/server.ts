@@ -107,6 +107,7 @@ export interface StudioServer {
 
 /** Thrown when the server cannot start, with a message that says why and what to do. */
 export class StudioServerError extends Error {
+  // oxlint-disable-next-line unicorn/custom-error-definition -- false positive: the class sets `name` to its own name, through a class field the rule does not read.
   override name = `StudioServerError`;
 }
 

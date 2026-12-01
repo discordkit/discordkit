@@ -88,7 +88,7 @@ export const localeOptions: ReadonlyArray<Option<string>> = [
 export const timeZoneOptions = (): ReadonlyArray<Option<string>> => {
   let local: string | undefined;
   try {
-    local = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    local = new Intl.DateTimeFormat().resolvedOptions().timeZone;
   } catch {
     local = undefined;
   }

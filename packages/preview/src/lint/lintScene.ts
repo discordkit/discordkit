@@ -556,25 +556,29 @@ export const lintScene = (scene: Scene): LintSceneResult => {
 
       findings.push(...fieldFindings(node, path, surface));
 
-      if (type === ComponentType.TextInput && position === `label`) {
-        if (node.label !== undefined) {
-          add(
-            `text-input-label`,
-            `warning`,
-            [...path, `label`],
-            `This text input sits in a Label and also has a \`label\` of its own, which Discord's reference calls deprecated in favour of the Label's \`label\` and \`description\`; the client shows the Label's. Remove the text input's \`label\`.`
-          );
-        }
+      if (
+        type === ComponentType.TextInput &&
+        position === `label` &&
+        node.label !== undefined
+      ) {
+        add(
+          `text-input-label`,
+          `warning`,
+          [...path, `label`],
+          `This text input sits in a Label and also has a \`label\` of its own, which Discord's reference calls deprecated in favour of the Label's \`label\` and \`description\`; the client shows the Label's. Remove the text input's \`label\`.`
+        );
       }
-      if (position === `modalActionRow` && type === ComponentType.TextInput) {
-        if (node.label === undefined) {
-          add(
-            `text-input-label`,
-            `error`,
-            [...path, `label`],
-            `This text input sits directly in an Action Row, the older form of a modal, where its own \`label\` is the only title it has, and Discord requires one there. Better, move it into a Label (\`{ "type": 18, "label": "…", "component": <this> }\`); otherwise give it a \`label\`.`
-          );
-        }
+      if (
+        position === `modalActionRow` &&
+        type === ComponentType.TextInput &&
+        node.label === undefined
+      ) {
+        add(
+          `text-input-label`,
+          `error`,
+          [...path, `label`],
+          `This text input sits directly in an Action Row, the older form of a modal, where its own \`label\` is the only title it has, and Discord requires one there. Better, move it into a Label (\`{ "type": 18, "label": "…", "component": <this> }\`); otherwise give it a \`label\`.`
+        );
       }
       if (type === ComponentType.ActionRow && surface === `modal`) {
         const children = Array.isArray(node.components)

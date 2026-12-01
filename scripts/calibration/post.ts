@@ -195,8 +195,8 @@ export const postCaptureSet = async (
     guildId,
     bot,
     webhookId: credentials.webhook?.id ?? null,
-    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    locale: Intl.DateTimeFormat().resolvedOptions().locale,
+    timeZone: new Intl.DateTimeFormat().resolvedOptions().timeZone,
+    locale: new Intl.DateTimeFormat().resolvedOptions().locale,
     fixtures: options.fixtures.map((fixture) => fixture.number),
     entries: []
   };

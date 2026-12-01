@@ -159,6 +159,7 @@ export const unknownDeviceMessage = (id: string): string =>
 
 /** Thrown by {@link resolveViewport} for a device id the registry does not have. Its message lists close matches. */
 export class UnknownDeviceError extends Error {
+  // oxlint-disable-next-line unicorn/custom-error-definition -- false positive: the class sets `name` to its own name, through a class field the rule does not read.
   override name = `UnknownDeviceError`;
 }
 

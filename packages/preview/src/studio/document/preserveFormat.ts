@@ -31,7 +31,8 @@ type Node =
   | { kind: `array`; start: number; end: number; value: unknown; items: Node[] }
   | { kind: `value`; start: number; end: number; value: unknown };
 
-class Unparsable extends Error {}
+// oxlint-disable-next-line unicorn/custom-error-definition -- an internal control-flow signal, caught within this module; its `name` is never shown.
+class UnparsableError extends Error {}
 
 const define = (
   target: Record<string, unknown>,
@@ -46,14 +47,14 @@ const define = (
   });
 };
 
-/** JSON text as a tree of values with where each one starts and ends. Throws `Unparsable` for anything that is not JSON. */
+/** JSON text as a tree of values with where each one starts and ends. Throws `UnparsableError` for anything that is not JSON. */
 const parse = (text: string): Node => {
   let index = 0;
   const space = (): void => {
     while (index < text.length && /\s/.test(text.charAt(index))) index++;
   };
   const expect = (char: string): void => {
-    if (text.charAt(index) !== char) throw new Unparsable();
+    if (text.charAt(index) !== char) throw new UnparsableError();
     index++;
   };
   const string = (): string => {
@@ -83,7 +84,7 @@ const parse = (text: string): Node => {
         const keyStart = index;
         const keyText = string();
         const key: unknown = JSON.parse(keyText);
-        if (typeof key !== `string`) throw new Unparsable();
+        if (typeof key !== `string`) throw new UnparsableError();
         const colonStart = index;
         space();
         expect(`:`);
@@ -138,7 +139,7 @@ const parse = (text: string): Node => {
       /^(?:-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null)/.exec(
         text.slice(index)
       );
-    if (literal === null) throw new Unparsable();
+    if (literal === null) throw new UnparsableError();
     index += literal[0].length;
     return {
       kind: `value`,
@@ -149,7 +150,7 @@ const parse = (text: string): Node => {
   };
   const root = value();
   space();
-  if (index !== text.length) throw new Unparsable();
+  if (index !== text.length) throw new UnparsableError();
   return root;
 };
 

@@ -57,6 +57,7 @@ export class DiscordResponseError extends Error {
   readonly discordBody: unknown;
   constructor(message: string, status: number, discordBody: unknown) {
     super(message);
+    // oxlint-disable-next-line unicorn/custom-error-definition -- false positive: the class sets `name` to its own name, as a template literal the rule does not read.
     this.name = `DiscordResponseError`;
     this.status = status;
     this.discordBody = discordBody;

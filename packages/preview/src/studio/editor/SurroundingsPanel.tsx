@@ -555,6 +555,7 @@ export const SurroundingsPanel = ({
   focusEntry
 }: SurroundingsPanelProps): ReactElement => {
   const editor = useEditor();
+  const { convertToScene } = editor;
   const { report, fileKind, define, disabledReason, control } = editor;
   const unknownHeadingId = useId();
   const context: SceneContext | undefined = useWatch({
@@ -587,7 +588,7 @@ export const SurroundingsPanel = ({
         <ConvertToScene
           fileKind={fileKind}
           fileName={editor.fileName}
-          onConvert={editor.convertToScene}
+          onConvert={convertToScene}
           isDisabled={disabledReason !== undefined}
         />
         {report.unknown.length === 0 ? null : (

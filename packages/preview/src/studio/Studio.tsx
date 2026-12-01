@@ -247,6 +247,7 @@ const download = (text: string, name: string): void => {
 /** Studio itself, on whichever backend holds the document. */
 export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
   const doc = useDocument(backend);
+  const { loadFile, keepMine } = doc;
   const { edit } = doc;
   const form = useForm<Scene>({
     resolver: lintResolver,
@@ -953,8 +954,8 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
             <div className={styles.banner}>
               <ConflictBanner
                 fileName={doc.file?.name ?? `The file`}
-                onLoadFile={doc.loadFile}
-                onKeepMine={doc.keepMine}
+                onLoadFile={loadFile}
+                onKeepMine={keepMine}
                 canKeepMine={doc.paneError === undefined}
               />
             </div>
