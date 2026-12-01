@@ -1,0 +1,98 @@
+{
+  "name": "@discordkit/preview",
+  "description": "Render Discord messages (Components V2 and embeds) the way the Discord web client draws them, in React or to a PNG from Node",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "author": "Drake Costa <drake@saeris.gg> (https://saeris.gg)",
+  "keywords": [
+    "discord",
+    "components-v2",
+    "preview",
+    "react",
+    "screenshot"
+  ],
+  "homepage": "https://github.com/discordkit/discordkit#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/discordkit/discordkit.git",
+    "directory": "packages/preview"
+  },
+  "bugs": {
+    "url": "https://github.com/discordkit/discordkit/issues"
+  },
+  "type": "module",
+  "bin": {
+    "discordkit-preview": "./bin/discordkit-preview.mjs"
+  },
+  "exports": {
+    "./react": {
+      "@discordkit/source": "./src/react/index.ts",
+      "types": "./dist/react/index.d.mts",
+      "import": "./dist/react/index.mjs"
+    },
+    "./react/styles.css": "./dist/styles.css",
+    "./node": {
+      "@discordkit/source": "./src/node/index.ts",
+      "types": "./dist/node/index.d.mts",
+      "import": "./dist/node/index.mjs"
+    },
+    "./markdown": {
+      "@discordkit/source": "./src/markdown/index.ts",
+      "types": "./dist/markdown/index.d.mts",
+      "import": "./dist/markdown/index.mjs"
+    },
+    "./scene": {
+      "@discordkit/source": "./src/scene/index.ts",
+      "types": "./dist/scene/index.d.mts",
+      "import": "./dist/scene/index.mjs"
+    },
+    "./lint": {
+      "@discordkit/source": "./src/lint/index.ts",
+      "types": "./dist/lint/index.d.mts",
+      "import": "./dist/lint/index.mjs"
+    },
+    "./codegen": {
+      "@discordkit/source": "./src/codegen/index.ts",
+      "types": "./dist/codegen/index.d.mts",
+      "import": "./dist/codegen/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "bin/**/*",
+    "dist/**/*",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "dependencies": {
+    "@discordkit/client": "workspace:^",
+    "@discordkit/core": "workspace:^",
+    "@fontsource-variable/noto-sans": "5.3.0",
+    "@fontsource-variable/noto-sans-jp": "5.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "playwright": "catalog:",
+    "react": "catalog:",
+    "react-aria-components": "catalog:",
+    "react-dom": "catalog:",
+    "react-hook-form": "^7.92.0",
+    "typescript": "catalog:",
+    "valibot": "catalog:"
+  },
+  "peerDependencies": {
+    "playwright": ">= 1.50.0",
+    "react": ">= 19.0.0",
+    "react-dom": ">= 19.0.0",
+    "valibot": ">= 1.4.0"
+  },
+  "peerDependenciesMeta": {
+    "playwright": {
+      "optional": true
+    }
+  }
+}

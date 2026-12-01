@@ -1,6 +1,6 @@
 import { defineConfig } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
-import { lint, fmt, mergeLint } from "@saeris/configs";
+import { lint, fmt, mergeLint, react } from "@saeris/configs";
 
 export default defineConfig({
   run: {
@@ -78,6 +78,27 @@ export default defineConfig({
       "docs:gateway": {
         command: `node --experimental-strip-types scripts/docs/parse-gateway.ts`,
         cache: false
+      },
+      // The calibration kit (scripts/calibration, spec §7 "Calibration"): a bot posts the capture set to a test channel, the owner screenshots it, and these file the screenshots. `calibration:post` only prints what it would send unless given --send. Secrets come from the environment only (DISCORD_CALIBRATION_BOT_TOKEN, DISCORD_CALIBRATION_WEBHOOK_URL, DISCORD_CALIBRATION_CHANNEL_ID); scripts/calibration/CAPTURE.md has the steps. It reads the packages' dist/, so build first.
+      "calibration:post": {
+        command: `node --experimental-strip-types scripts/calibration/cli.ts post`,
+        cache: false
+      },
+      "calibration:delete": {
+        command: `node --experimental-strip-types scripts/calibration/cli.ts delete`,
+        cache: false
+      },
+      "calibration:ingest": {
+        command: `node --experimental-strip-types scripts/calibration/cli.ts ingest`,
+        cache: false
+      },
+      "calibration:scenes": {
+        command: `node --experimental-strip-types scripts/calibration/cli.ts scenes`,
+        cache: false
+      },
+      "calibration:instructions": {
+        command: `node --experimental-strip-types scripts/calibration/cli.ts instructions`,
+        cache: false
       }
     }
   },
@@ -104,6 +125,10 @@ export default defineConfig({
         }
       },
       {
+        // Studio's specs pull these in. Found mid-run on a cold cache, Vite re-optimises them and the page ends up with two copies of React ("Cannot read properties of null (reading 'useRef')"); listing them up front avoids it.
+        optimizeDeps: {
+          include: [`react-hook-form`, `react-aria-components`]
+        },
         test: {
           name: `browser`,
           include: [`**/*.browser.spec.{ts,tsx}`],
@@ -219,6 +244,23 @@ export default defineConfig({
           // fanout's `<H>` exists to satisfy handler contravariance. Each `T`/`A`/
           // `H` appears once by design — that's the ergonomic, not a smell.
           "typescript/no-unnecessary-type-parameters": `off`
+        }
+      },
+      {
+        // The React preset, for the one published React package. `vp check` reads only this root `lint` block, so a `lint: mergeLint(lint, react)` in the package's own config would apply to `vp lint` run inside the package and never to `vp check`. The preset keeps its rules in a single override scoped to every JS/TS file; this re-scopes them to the package.
+        files: [`packages/preview/**/*.{ts,tsx}`],
+        plugins: react.plugins,
+        env: react.env,
+        rules: react.overrides?.[0]?.rules
+      },
+      {
+        // Studio (packages/preview/src/studio) is an app bundled into the package, not library surface. Its react-aria controls take handlers and option lists inline, as react-aria's own examples do, and memoising each one to satisfy these rules would add noise without a measurable gain in an editor that re-renders on keystrokes anyway. The library's components keep the rules.
+        files: [`packages/preview/src/studio/**/*.{ts,tsx}`],
+        plugins: react.plugins,
+        rules: {
+          "react-perf/jsx-no-new-function-as-prop": `off`,
+          "react-perf/jsx-no-new-array-as-prop": `off`,
+          "react-perf/jsx-no-new-object-as-prop": `off`
         }
       },
       {

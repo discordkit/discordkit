@@ -1,0 +1,470 @@
+/*
+ * Design tokens, under the names Discord's own stylesheets give them, so a value's origin is a one-line lookup and a re-extraction after a Discord redesign is a diff of this file.
+ *
+ * Provenance: every value below was read from the production stylesheet of the Discord web client, stable build 679963, fetched 2026-11-24. Theme values come from the rule named in each block; shared values come from that stylesheet's `:root` rule unless a comment names another. Colours are written in the same HSL form Discord uses (with its `--saturation-factor` at 1), so they are exact rather than rounded to hex; the hex in each comment is for reading only. None of this is copied CSS: it is a table of measurements, written as our own rules.
+ *
+ * Only the tokens a component in this package uses are defined. Add a token when a component needs it, with its source.
+ *
+ * Tokens live on the scene root, not on `:root`, so rendering a preview never restyles the page that hosts it.
+ *
+ * Theme classes are named after Discord's settings UI. `dark` is `.theme-darker`: the owner's desktop captures in the theme they call Dark show the chat at #1a1a1e, which is `--background-base-lower` in `.theme-darker` and in no other theme (spec §7b). That `ash` is `.theme-dark` and `onyx` is `.theme-midnight` is still inferred from the token values; no capture shows either, or the light theme.
+ *
+ * `--background-base-lower` is the chat's background: `.chatContent_*`, the column the messages sit in, paints `var(--background-gradient-chat, var(--background-base-lower))`. The `.chat_*` around it paints `--background-base-lowest` (#121214 in `.theme-darker`), which shows only outside the message column. Confirmed in the dark theme by the captures; the other three themes use the same token without a capture to check it against.
+ */
+
+.root {
+  /* `:root` spacing scale. */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  /* `.density-default` (Discord's default density): `--space-xl` is `--space-24`. */
+  --space-xl: 24px;
+  /* `:root` radius scale. */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  /* `:root`: the height of a medium form control, which a select menu is at least. */
+  --control-input-height-md: 40px;
+  /* `:root` font weights. */
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  /* `:root`: the line height of message markup. */
+  --chat-markup-line-height: 1.375rem;
+  /* `:root`: an inline emoji, relative to the text around it, and a jumbo one. */
+  --custom-emoji-size-emoji: 1.375em;
+  --custom-emoji-size-jumbo-emoji: 3rem;
+  /* `:root`: a cozy message's avatar, the gutter either side of it, and the vertical padding of each message. `--custom-message-margin-horizontal` is `var(--space-md)`, 16px at the default density; the content inset is avatar plus two gutters. */
+  --custom-message-avatar-size: 40px;
+  --chat-avatar-size: 40px;
+  --custom-message-margin-horizontal: 16px;
+  --custom-message-margin-left-content-cozy: calc(
+    var(--custom-message-avatar-size) +
+      var(--custom-message-margin-horizontal) +
+      var(--custom-message-margin-horizontal)
+  );
+  --custom-message-spacing-vertical-container-cozy: 0.125rem;
+  /* `.group-spacing-16 .groupStart_*`: the space above a message group at Discord's default "space between message groups" of 16px. */
+  --custom-group-spacing-start: 1.0625rem;
+  /*
+   * `:root` font stacks, Latin locales. gg sans is not shipped (Discord does not license it for redistribution); Noto Sans is Discord's own first fallback, and the Node renderer loads a bundled copy of it so output does not depend on installed fonts.
+   *
+   * The first family is a variable so the Node renderer can replace it: there, a gg sans or gg mono installed on the machine must not change the image, so it starts the stack at a font it controls. In a browser, the fallback names gg sans and gg mono first, as Discord does.
+   */
+  --font-primary:
+    var(--dkp-font-brand, "gg sans"), "Noto Sans", "Helvetica Neue", Helvetica,
+    Arial, sans-serif;
+  --font-code:
+    var(--dkp-font-code-brand, "gg mono"), "Source Code Pro", Consolas,
+    "Andale Mono WT", "Andale Mono", "Lucida Console", "Lucida Sans Typewriter",
+    "DejaVu Sans Mono", "Bitstream Vera Sans Mono", "Liberation Mono",
+    "Nimbus Mono L", Monaco, "Courier New", Courier, monospace;
+  /* `:root`, the same in all four themes. Blurple: brand-500 and background-brand, #5865f2; brand-05a is it at 5%, from `html`'s alpha scale; mention-background is opacity-blurple-24. */
+  --brand-500: hsl(234.935 85.556% 64.706%);
+  --background-brand: hsl(234.935 85.556% 64.706%);
+  --brand-05a: hsl(234.935 85.556% 64.706% / 0.05);
+  --mention-background: hsl(234.935 85.556% 64.706% / 0.23921568627450981);
+  /* white, #ffffff */
+  --white: hsl(0 0% 100%);
+  /*
+   * Button fills. Discord defines these per theme, with the same value in all four, so they are set once here. Primary is blurple-50 (#5865f2) with white text; success is `--control-connected-*`, green-new-50 (#008545); danger is `--control-critical-primary-*`, red-new-50 (#d22d39). Each has a white border at 7.8% (opacity-white-8). Secondary is opacity-12 (#97979f at 12.2%), with its text and border set per theme below.
+   */
+  --control-primary-background-default: hsl(234.935 85.556% 64.706%);
+  --control-primary-border-default: hsl(0 0% 100% / 0.0784313725490196);
+  --control-primary-text-default: hsl(0 0% 100%);
+  --control-secondary-background-default: hsl(
+    240 4% 60.784% / 0.12156862745098039
+  );
+  --control-connected-background-default: hsl(151.128 100% 26.078%);
+  --control-connected-border-default: hsl(0 0% 100% / 0.0784313725490196);
+  --control-critical-primary-background-default: hsl(355.636 64.706% 50%);
+  --control-critical-primary-border-default: hsl(
+    0 0% 100% / 0.0784313725490196
+  );
+  /* `:root`: how far a spoilered attachment is blurred. */
+  --custom-message-attachment-spoiler-blur-radius: 44px;
+  /* The "Spoiler" pill over a hidden attachment: `--__spoiler-warning-background-color` is opacity-black-60, and `--__spoiler-warning-text-color` is primary-200, which `.visual-refresh` maps to neutral-8 (#e4e4e6). */
+  --opacity-black-60: hsl(0 0% 0% / 0.6);
+  --primary-200: hsl(240 3.846% 89.804%);
+  /* `:root`: how far a spoilered container is blurred (the embed spoiler's radius, which `.container_*.isHidden_*` reads), and the shadow a hidden spoiler casts (`.spoilerContainer_*.hidden_*`: opacity-black-8). */
+  --custom-embed-spoiler-blur-radius: 44px;
+  --opacity-black-8: hsl(0 0% 0% / 0.0784313725490196);
+
+  font-family: var(--font-primary);
+}
+
+/* Discord switches the whole stack by interface language (`:root:lang(…)`), putting the CJK system fonts it prefers between gg sans and Noto Sans. Text in a script the stack does not cover falls through to the operating system's own fallback, as it does in the client. The scene sets `lang` from its locale. */
+.root:lang(ja) {
+  --font-primary:
+    var(--dkp-font-brand, "gg sans"), "Hiragino Sans", "ヒラギノ角ゴ ProN W3",
+    "Hiragino Kaku Gothic ProN", メイリオ, Meiryo, Osaka, "MS PGothic",
+    "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.root:lang(ko) {
+  --font-primary:
+    var(--dkp-font-brand, "gg sans"), "Apple SD Gothic Neo", NanumBarunGothic,
+    "맑은 고딕", "Malgun Gothic", Gulim, 굴림, Dotum, 돋움, "Noto Sans",
+    "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.root:lang(zh-CN) {
+  --font-primary:
+    var(--dkp-font-brand, "gg sans"), "Microsoft YaHei New", 微软雅黑,
+    "Microsoft Yahei", "Microsoft JhengHei", 宋体, SimSun, "Noto Sans",
+    "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.root:lang(zh-TW) {
+  --font-primary:
+    var(--dkp-font-brand, "gg sans"), "Microsoft JhengHei", 微軟正黑體,
+    "Microsoft JhengHei UI", "Microsoft YaHei", 微軟雅黑, 宋体, SimSun,
+    "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+/*
+ * The iOS layout's own values that more than one component reads. Ours, not Discord tokens: the app is native and ships no stylesheet, so these are measurements of captures of the app on an iPhone 14 Pro (spec §7b), in points, which are CSS pixels here.
+ */
+.root[data-discordkit-preview-layout="ios"] {
+  /* A hairline: the app draws containers' and buttons' borders one device pixel wide (`tome-019`, `tome-056`). Half a CSS pixel is one device pixel on a 2x or 3x screen; Chromium draws it one pixel wide at 1x. */
+  --dkp-ios-hairline: 0.5px;
+  /* Text in a container: about 15 points (cap height 10.6 points on `tome-025`, against 10 pixels for desktop's 14) on lines 20 points apart (`tome-025`, `tome-055`). Subtext keeps desktop's proportion to body text, and is unobserved. */
+  --dkp-ios-text-size: 15px;
+  --dkp-ios-text-line-height: 20px;
+  --dkp-ios-subtext-size: 13px;
+  --dkp-ios-subtext-line-height: 17px;
+}
+
+/* The only theme captured in the iOS app is Dark. Its separator is lighter than desktop's (`tome-019`, `tome-056`: #4d4d52 on the container's #242429, where desktop draws #3b3b41). Other themes keep desktop's colour, which is unobserved. */
+.dark[data-discordkit-preview-layout="ios"] {
+  --dkp-ios-separator: #4d4d52;
+}
+
+/* Discord's "Light" setting: `.theme-light`. */
+.light {
+  /* neutral-2, #fbfbfb */
+  --background-base-lower: hsl(0 0% 98.431%);
+  /* neutral-1, #ffffff */
+  --background-surface-high: hsl(0 0% 100%);
+  /* opacity-28: #97979f at 27.8% */
+  --border-subtle: hsl(240 4% 60.784% / 0.2784313725490196);
+  /* opacity-40: #97979f at 40% */
+  --border-normal: hsl(240 4% 60.784% / 0.4);
+  /* neutral-72, #2e2e34 */
+  --text-default: hsl(240 6.122% 19.216%);
+  /* neutral-76, #28282d */
+  --text-strong: hsl(240 5.882% 16.667%);
+  /* neutral-47, #595a63 */
+  --text-subtle: hsl(234 5.319% 36.863%);
+  /* neutral-41, #6c6d76 */
+  --text-muted: hsl(234 4.425% 44.314%);
+  /* neutral-40, #70717a */
+  --chat-text-muted: hsl(234 4.274% 45.882%);
+  /* blue-new-53, #006dd4 */
+  --text-link: hsl(209.151 100% 41.569%);
+  /* neutral-66, #36373e */
+  --text-code: hsl(232.5 6.897% 22.745%);
+  /* blurple-71, #2e3c88 */
+  --mention-foreground: hsl(230.667 49.451% 35.686%);
+  /* opacity-blurple-4: #5865f2 at 3.9% */
+  --background-code: hsl(234.935 85.556% 64.706% / 0.0392156862745098);
+  /* opacity-16: #97979f at 16.1% */
+  --background-mod-normal: hsl(240 4% 60.784% / 0.1607843137254902);
+  /* opacity-12: #97979f at 12.2% */
+  --background-mod-subtle: hsl(240 4% 60.784% / 0.12156862745098039);
+  /* neutral-16, #c5c6ca */
+  --spine-default: hsl(228 4.505% 78.235%);
+  /* neutral-31, #8f9097 */
+  --spoiler-hidden-background: hsl(232.5 3.704% 57.647%);
+  /* opacity-24: #97979f at 23.9% */
+  --background-mod-strong: hsl(240 4% 60.784% / 0.23921568627450981);
+  /* neutral-2, #fbfbfb */
+  --background-base-low: hsl(0 0% 98.431%);
+  /* opacity-20: #97979f at 20%. Also `--control-secondary-border-default`. */
+  --border-muted: hsl(240 4% 60.784% / 0.2);
+  /* neutral-76, #28282d */
+  --control-secondary-text-default: hsl(240 5.882% 16.667%);
+  /* opacity-black-1: #000000 at 2% */
+  --input-background-default: hsl(0 0% 0% / 0.0196078431372549);
+  /* opacity-40: #97979f at 40% */
+  --input-border-default: hsl(240 4% 60.784% / 0.4);
+  /* neutral-76, #28282d */
+  --interactive-text-active: hsl(240 5.882% 16.667%);
+  /* neutral-47, #595a63 */
+  --interactive-text-default: hsl(234 5.319% 36.863%);
+  /* opacity-24: #97979f at 23.9% */
+  --interactive-background-selected: hsl(240 4% 60.784% / 0.23921568627450981);
+  /* neutral-1, #ffffff */
+  --background-surface-higher: hsl(0 0% 100%);
+  /* opacity-52: #97979f at 52.2% */
+  --border-strong: hsl(240 4% 60.784% / 0.5215686274509804);
+  /* 0 1px 4px black at 8% */
+  --shadow-low: 0 1px 4px 0 hsl(0 0% 0% / 0.08);
+}
+
+/* `@media (-webkit-max-device-pixel-ratio: 1) { .theme-light … }`: on a 1x screen, Discord sets light-theme text one step heavier, message markup and the ephemeral notice at medium and user names at semibold. These are ours, not Discord tokens: they carry that rule to the components. */
+@media (max-resolution: 1dppx) {
+  .light {
+    --dkp-light-text-weight: var(--font-weight-medium);
+    --dkp-light-username-weight: var(--font-weight-semibold);
+    /* `.theme-light .embedAuthorName_*`: an embed's author name drops from semibold to medium. */
+    --dkp-light-embed-author-weight: var(--font-weight-medium);
+  }
+}
+
+/* Discord's "Ash" setting: `.theme-dark`. */
+.ash {
+  /* neutral-69, #323339 */
+  --background-base-lower: hsl(231.429 6.542% 20.98%);
+  /* neutral-64, #393a41 */
+  --background-surface-high: hsl(232.5 6.557% 23.922%);
+  /* opacity-12: #97979f at 12.2% */
+  --border-subtle: hsl(240 4% 60.784% / 0.12156862745098039);
+  /* opacity-20: #97979f at 20% */
+  --border-normal: hsl(240 4% 60.784% / 0.2);
+  /* neutral-4, #f3f3f4 */
+  --text-default: hsl(240 4.348% 95.49%);
+  /* neutral-1, #ffffff */
+  --text-strong: hsl(0 0% 100%);
+  /* neutral-16, #c5c6ca */
+  --text-subtle: hsl(228 4.505% 78.235%);
+  /* neutral-23, #abacb2 */
+  --text-muted: hsl(231.429 4.348% 68.431%);
+  /* neutral-27, #9d9ea5 */
+  --chat-text-muted: hsl(232.5 4.255% 63.137%);
+  /* blue-new-27, #76aff6 */
+  --text-link: hsl(213.281 87.671% 71.373%);
+  /* neutral-1, #ffffff */
+  --text-code: hsl(0 0% 100%);
+  /* blurple-8, #cdd7ff */
+  --mention-foreground: hsl(228 100% 90.196%);
+  /* opacity-blurple-8: #5865f2 at 7.8% */
+  --background-code: hsl(234.935 85.556% 64.706% / 0.0784313725490196);
+  /* opacity-16: #97979f at 16.1% */
+  --background-mod-normal: hsl(240 4% 60.784% / 0.1607843137254902);
+  /* opacity-12: #97979f at 12.2% */
+  --background-mod-subtle: hsl(240 4% 60.784% / 0.12156862745098039);
+  /* neutral-47, #595a63 */
+  --spine-default: hsl(234 5.319% 36.863%);
+  /* neutral-36, #7d7e87 */
+  --spoiler-hidden-background: hsl(234 4% 50.98%);
+  /* opacity-20: #97979f at 20% */
+  --background-mod-strong: hsl(240 4% 60.784% / 0.2);
+  /* neutral-66, #36373e */
+  --background-base-low: hsl(232.5 6.897% 22.745%);
+  /* opacity-4: #97979f at 3.9%. Also `--control-secondary-border-default`. */
+  --border-muted: hsl(240 4% 60.784% / 0.0392156862745098);
+  /* neutral-1, #ffffff */
+  --control-secondary-text-default: hsl(0 0% 100%);
+  /* opacity-black-8: #000000 at 7.8% */
+  --input-background-default: hsl(0 0% 0% / 0.0784313725490196);
+  /* opacity-20: #97979f at 20% */
+  --input-border-default: hsl(240 4% 60.784% / 0.2);
+  /* neutral-1, #ffffff */
+  --interactive-text-active: hsl(0 0% 100%);
+  /* neutral-16, #c5c6ca */
+  --interactive-text-default: hsl(228 4.505% 78.235%);
+  /* opacity-20: #97979f at 20% */
+  --interactive-background-selected: hsl(240 4% 60.784% / 0.2);
+  /* neutral-62, #3c3d45 */
+  --background-surface-higher: hsl(233.333 6.977% 25.294%);
+  /* opacity-44: #97979f at 43.9% */
+  --border-strong: hsl(240 4% 60.784% / 0.4392156862745098);
+  /* 0 1px 4px black at 14% */
+  --shadow-low: 0 1px 4px 0 hsl(0 0% 0% / 0.14);
+}
+
+/* Discord's "Dark" setting: `.theme-darker`. */
+.dark {
+  /* neutral-86, #1a1a1e */
+  --background-base-lower: hsl(240 7.143% 10.98%);
+  /* neutral-79, #242429 */
+  --background-surface-high: hsl(240 6.494% 15.098%);
+  /* opacity-12: #97979f at 12.2% */
+  --border-subtle: hsl(240 4% 60.784% / 0.12156862745098039);
+  /* opacity-20: #97979f at 20% */
+  --border-normal: hsl(240 4% 60.784% / 0.2);
+  /* neutral-5, #efeff1 */
+  --text-default: hsl(240 6.667% 94.118%);
+  /* neutral-2, #fbfbfb */
+  --text-strong: hsl(0 0% 98.431%);
+  /* neutral-23, #abacb2 */
+  --text-subtle: hsl(231.429 4.348% 68.431%);
+  /* neutral-29, #96979e */
+  --text-muted: hsl(232.5 3.96% 60.392%);
+  /* neutral-35, #81828a */
+  --chat-text-muted: hsl(233.333 3.704% 52.353%);
+  /* blue-new-37, #4d96ee */
+  --text-link: hsl(212.795 82.564% 61.765%);
+  /* neutral-8, #e4e4e6 */
+  --text-code: hsl(240 3.846% 89.804%);
+  /* blurple-19, #a9bbff */
+  --mention-foreground: hsl(227.442 100% 83.137%);
+  /* opacity-blurple-8: #5865f2 at 7.8% */
+  --background-code: hsl(234.935 85.556% 64.706% / 0.0784313725490196);
+  /* opacity-16: #97979f at 16.1% */
+  --background-mod-normal: hsl(240 4% 60.784% / 0.1607843137254902);
+  /* opacity-12: #97979f at 12.2% */
+  --background-mod-subtle: hsl(240 4% 60.784% / 0.12156862745098039);
+  /* neutral-55, #474851 */
+  --spine-default: hsl(234 6.579% 29.804%);
+  /* neutral-43, #666770 */
+  --spoiler-hidden-background: hsl(234 4.673% 41.961%);
+  /* opacity-20: #97979f at 20% */
+  --background-mod-strong: hsl(240 4% 60.784% / 0.2);
+  /* neutral-82, #202024 */
+  --background-base-low: hsl(240 5.882% 13.333%);
+  /* opacity-4: #97979f at 3.9%. Also `--control-secondary-border-default`. */
+  --border-muted: hsl(240 4% 60.784% / 0.0392156862745098);
+  /* neutral-2, #fbfbfb */
+  --control-secondary-text-default: hsl(0 0% 98.431%);
+  /* opacity-black-12: #000000 at 12.2% */
+  --input-background-default: hsl(0 0% 0% / 0.12156862745098039);
+  /* opacity-20: #97979f at 20% */
+  --input-border-default: hsl(240 4% 60.784% / 0.2);
+  /* neutral-2, #fbfbfb */
+  --interactive-text-active: hsl(0 0% 98.431%);
+  /* neutral-23, #abacb2 */
+  --interactive-text-default: hsl(231.429 4.348% 68.431%);
+  /* opacity-20: #97979f at 20% */
+  --interactive-background-selected: hsl(240 4% 60.784% / 0.2);
+  /* neutral-76, #28282d */
+  --background-surface-higher: hsl(240 5.882% 16.667%);
+  /* opacity-44: #97979f at 43.9% */
+  --border-strong: hsl(240 4% 60.784% / 0.4392156862745098);
+  /* 0 1px 4px black at 14% */
+  --shadow-low: 0 1px 4px 0 hsl(0 0% 0% / 0.14);
+}
+
+/* Discord's "Onyx" setting: `.theme-midnight`. */
+.onyx {
+  /* neutral-100, #000000 */
+  --background-base-lower: hsl(0 0% 0%);
+  /* neutral-96, #0a0a0c */
+  --background-surface-high: hsl(240 9.091% 4.314%);
+  /* opacity-20: #97979f at 20% */
+  --border-subtle: hsl(240 4% 60.784% / 0.2);
+  /* opacity-24: #97979f at 23.9% */
+  --border-normal: hsl(240 4% 60.784% / 0.23921568627450981);
+  /* neutral-12, #d4d5d8 */
+  --text-default: hsl(225 4.878% 83.922%);
+  /* neutral-10, #dcdcdf */
+  --text-strong: hsl(240 4.478% 86.863%);
+  /* neutral-29, #96979e */
+  --text-subtle: hsl(232.5 3.96% 60.392%);
+  /* neutral-35, #81828a */
+  --text-muted: hsl(233.333 3.704% 52.353%);
+  /* neutral-39, #73747d */
+  --chat-text-muted: hsl(234 4.167% 47.059%);
+  /* blue-new-45, #2781e7 */
+  --text-link: hsl(211.875 80% 52.941%);
+  /* neutral-15, #c9cace */
+  --text-code: hsl(228 4.854% 79.804%);
+  /* blurple-29, #8ca0fd */
+  --mention-foreground: hsl(229.381 96.581% 77.059%);
+  /* opacity-blurple-8: #5865f2 at 7.8% */
+  --background-code: hsl(234.935 85.556% 64.706% / 0.0784313725490196);
+  /* opacity-20: #97979f at 20% */
+  --background-mod-normal: hsl(240 4% 60.784% / 0.2);
+  /* opacity-12: #97979f at 12.2% */
+  --background-mod-subtle: hsl(240 4% 60.784% / 0.12156862745098039);
+  /* neutral-65, #383940 */
+  --spine-default: hsl(232.5 6.667% 23.529%);
+  /* neutral-47, #595a63 */
+  --spoiler-hidden-background: hsl(234 5.319% 36.863%);
+  /* opacity-24: #97979f at 23.9% */
+  --background-mod-strong: hsl(240 4% 60.784% / 0.23921568627450981);
+  /* neutral-100, #000000 */
+  --background-base-low: hsl(0 0% 0%);
+  /* opacity-16: #97979f at 16.1%. Also `--control-secondary-border-default`. */
+  --border-muted: hsl(240 4% 60.784% / 0.1607843137254902);
+  /* neutral-10, #dcdcdf */
+  --control-secondary-text-default: hsl(240 4.478% 86.863%);
+  /* opacity-black-12: #000000 at 12.2% */
+  --input-background-default: hsl(0 0% 0% / 0.12156862745098039);
+  /* opacity-24: #97979f at 23.9% */
+  --input-border-default: hsl(240 4% 60.784% / 0.23921568627450981);
+  /* neutral-10, #dcdcdf */
+  --interactive-text-active: hsl(240 4.478% 86.863%);
+  /* neutral-29, #96979e */
+  --interactive-text-default: hsl(232.5 3.96% 60.392%);
+  /* opacity-24: #97979f at 23.9% */
+  --interactive-background-selected: hsl(240 4% 60.784% / 0.23921568627450981);
+  /* neutral-92, #121214 */
+  --background-surface-higher: hsl(240 5.263% 7.451%);
+  /* opacity-44: #97979f at 43.9% */
+  --border-strong: hsl(240 4% 60.784% / 0.4392156862745098);
+  /* 0 1px 4px black at 14% */
+  --shadow-low: 0 1px 4px 0 hsl(0 0% 0% / 0.14);
+}
+
+/*
+ * What a modal and its fields read, from the same build. These were resolved from the token file's theme blocks to hex (with `--saturation-factor` at 1) rather than copied in Discord's HSL form; the hex is exact to the byte. Values the same in every theme are on `.root` above or repeated here only where a theme differs.
+ */
+.root {
+  /* `:root`: the modal's backdrop. The modal layer paints `--black` and sets its opacity in JavaScript, so the opacity is not in the stylesheet; `--background-scrim`, which Discord's other full-window overlays paint, is used instead: black at 72.2% in the three dark themes, 52.2% in light (below). Unverified for a modal. */
+  --background-scrim: rgb(0 0 0 / 0.7215686274509804);
+  /* `:root`: `--shadow-high`, the modal's shadow in the three dark themes. */
+  --shadow-high: 0 12px 24px 0 rgb(0 0 0 / 0.24);
+  /* The warning callout's fill: `--background-feedback-mod-warning`, #f8a300 at 7.8%, in every theme. */
+  --background-feedback-mod-warning: rgb(248 163 0 / 0.0784313725490196);
+  /* A field in error: `--input-background-error-default`, #d22d39 at 3.9%, in every theme. */
+  --input-background-error-default: rgb(210 45 57 / 0.0392156862745098);
+  /* A ticked checkbox and a chosen radio: `--checkbox-background-selected-default` and `--radio-background-selected-default`, blurple in every theme, with a white tick or dot (`--checkbox-icon-active`, `--radio-thumb-background-active`). */
+  --checkbox-background-selected-default: #5865f2;
+  --checkbox-icon-active: #ffffff;
+  /* An unticked box's fill, `--checkbox-background-default`: black at 7.8% in the three dark themes. */
+  --checkbox-background-default: rgb(0 0 0 / 0.0784313725490196);
+  /* An unchosen radio's fill, `--radio-background-default`: the same in the three dark themes. */
+  --radio-background-default: rgb(0 0 0 / 0.0784313725490196);
+  /* An unticked box's border, `--checkbox-border-default` (and the radio ring's, `--radio-border-default`): opacity-64 in the three dark themes. */
+  --checkbox-border-default: hsl(240 4% 60.784% / 0.6392156862745098);
+}
+
+.light {
+  --background-scrim: rgb(0 0 0 / 0.5215686274509804);
+  --shadow-high: 0 12px 36px 0 rgb(0 0 0 / 0.12);
+  --text-feedback-critical: #b92733;
+  --input-border-error-default: #b92733;
+  --icon-feedback-warning: #945300;
+  --input-placeholder-text-default: #696a73;
+  --control-icon-only-icon-default: #595a63;
+  --checkbox-background-default: rgb(0 0 0 / 0.0392156862745098);
+  /* opacity-4 */
+  --radio-background-default: hsl(240 4% 60.784% / 0.0392156862745098);
+  --checkbox-border-default: #84858d;
+  /* opacity-28 */
+  --checkbox-border-selected-default: hsl(240 4% 60.784% / 0.2784313725490196);
+}
+
+.ash {
+  --text-feedback-critical: #ffa09b;
+  --input-border-error-default: #ffa09b;
+  --icon-feedback-warning: #fcb529;
+  --input-placeholder-text-default: #a4a5ab;
+  --control-icon-only-icon-default: #c5c6ca;
+  /* opacity-12 */
+  --checkbox-border-selected-default: hsl(240 4% 60.784% / 0.12156862745098039);
+}
+
+.dark {
+  --text-feedback-critical: #f87e7a;
+  --input-border-error-default: #f87e7a;
+  --icon-feedback-warning: #ea9800;
+  --input-placeholder-text-default: #8f9097;
+  --control-icon-only-icon-default: #abacb2;
+  /* opacity-12 */
+  --checkbox-border-selected-default: hsl(240 4% 60.784% / 0.12156862745098039);
+}
+
+.onyx {
+  --text-feedback-critical: #eb5f5e;
+  --input-border-error-default: #eb5f5e;
+  --icon-feedback-warning: #ce8100;
+  --input-placeholder-text-default: #7d7e87;
+  --control-icon-only-icon-default: #96979e;
+  /* opacity-20 */
+  --checkbox-border-selected-default: hsl(240 4% 60.784% / 0.2);
+}
