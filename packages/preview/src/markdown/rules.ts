@@ -70,15 +70,15 @@ const stripClosingHashes = (text: string): string => {
   return text.slice(0, end);
 };
 
-const headingPrefix = /^ *(#{1,3}) +/;
+const headingPrefix = /^ *(?<hashes>#{1,3}) +/;
 const subtextPrefix = /^ *-# +/;
 const quoteAllPrefix = /^ *>>> /;
 const quoteLinePrefix = /^ *> /;
-const listItemPrefix = /^( *)([*-]|\d+\.) +(?=[^ \n])/;
-const fenceWithLang = /^```([A-Za-z0-9_+\-.#]+)\n/;
+const listItemPrefix = /^(?<indent> *)(?<marker>[*-]|\d+\.) +(?=[^ \n])/;
+const fenceWithLang = /^```(?<lang>[A-Za-z0-9_+\-.#]+)\n/;
 const urlStart = /^https?:\/\//;
 const unescapeUrl = (url: string): string =>
-  url.replaceAll(/\\([^0-9A-Za-z\s])/g, `$1`);
+  url.replaceAll(/\\(?<char>[^0-9A-Za-z\s])/g, `$<char>`);
 const emojiAtStart = /^\p{RGI_Emoji}/v;
 
 const matchLinePrefixed =
@@ -423,13 +423,13 @@ export const rules: Readonly<Record<RuleName, Rule>> = {
   escape: {
     order: 6,
     // From simple-markdown: letters, digits and whitespace cannot be escaped, so a backslash in ordinary prose is shown as written. The `u` flag keeps an escaped astral character whole.
-    match: regexMatch(/^\\([^0-9A-Za-z\s])/u),
+    match: regexMatch(/^\\(?<char>[^0-9A-Za-z\s])/u),
     parse: ([, char = ``]) => ({ type: `text`, content: char })
   },
   autolink: {
     order: 7,
     match: (source, state) =>
-      state.inLink ? null : /^<(https?:\/\/[^\s>]+)>/.exec(source),
+      state.inLink ? null : /^<(?<url>https?:\/\/[^\s>]+)>/.exec(source),
     parse: ([, url = ``]) => ({
       type: `link`,
       target: url,
@@ -469,31 +469,32 @@ export const rules: Readonly<Record<RuleName, Rule>> = {
   },
   userMention: {
     order: 10,
-    match: regexMatch(/^<@!?(\d+)>/),
+    match: regexMatch(/^<@!?(?<id>\d+)>/),
     parse: ([, id = ``]) => ({ type: `userMention`, id })
   },
   roleMention: {
     order: 11,
-    match: regexMatch(/^<@&(\d+)>/),
+    match: regexMatch(/^<@&(?<id>\d+)>/),
     parse: ([, id = ``]) => ({ type: `roleMention`, id })
   },
   channelMention: {
     order: 12,
-    match: regexMatch(/^<#(\d+)>/),
+    match: regexMatch(/^<#(?<id>\d+)>/),
     parse: ([, id = ``]) => ({ type: `channelMention`, id })
   },
   commandMention: {
     order: 13,
     // Up to three name parts. The character class is Discord's rule for command names.
     match: regexMatch(
-      /^<\/([-_'\p{L}\p{N}\p{sc=Deva}\p{sc=Thai}]{1,32}(?: [-_'\p{L}\p{N}\p{sc=Deva}\p{sc=Thai}]{1,32}){0,2}):(\d+)>/u
+      /^<\/(?<name>[-_'\p{L}\p{N}\p{sc=Deva}\p{sc=Thai}]{1,32}(?: [-_'\p{L}\p{N}\p{sc=Deva}\p{sc=Thai}]{1,32}){0,2}):(?<id>\d+)>/u
     ),
     parse: ([, name = ``, id = ``]) => ({ type: `commandMention`, name, id })
   },
   guildNavigation: {
     order: 14,
     match: (source) => {
-      const match: Capture | null = /^<id:([a-z-]+)(?::(\d+))?>/.exec(source);
+      const match: Capture | null =
+        /^<id:(?<target>[a-z-]+)(?::(?<roleId>\d+))?>/.exec(source);
       const [, target = ``, roleId] = match ?? [];
       if (!isGuildNavigationTarget(target)) return null;
       // Only linked-roles takes a role id.
@@ -513,7 +514,7 @@ export const rules: Readonly<Record<RuleName, Rule>> = {
   timestamp: {
     order: 15,
     match: (source) => {
-      const match = /^<t:(-?\d+)(?::(\w))?>/.exec(source);
+      const match = /^<t:(?<time>-?\d+)(?::(?<style>\w))?>/.exec(source);
       // An unknown style letter leaves the whole token as text.
       if (match?.[2] !== undefined && !isTimestampStyle(match[2])) return null;
       return match;
@@ -526,7 +527,7 @@ export const rules: Readonly<Record<RuleName, Rule>> = {
   },
   customEmoji: {
     order: 16,
-    match: regexMatch(/^<(a?):(\w+):(\d+)>/),
+    match: regexMatch(/^<(?<animated>a?):(?<name>\w+):(?<id>\d+)>/),
     parse: ([, animated, name = ``, id = ``]) => ({
       type: `customEmoji`,
       name,
@@ -536,7 +537,7 @@ export const rules: Readonly<Record<RuleName, Rule>> = {
   },
   globalMention: {
     order: 17,
-    match: regexMatch(/^@(everyone|here)/),
+    match: regexMatch(/^@(?<target>everyone|here)/),
     parse: ([, target]) => ({
       type: `globalMention`,
       target: target === `here` ? `here` : `everyone`
@@ -547,7 +548,7 @@ export const rules: Readonly<Record<RuleName, Rule>> = {
     nests: true,
     // simple-markdown's `em`. The `_` form needs a word boundary after the closing `_`, which is what keeps snake_case from italicising; the `*` form needs a non-space after the opening `*` and before the closing one. Wins ties against bold and underline.
     match: regexMatch(
-      /^_((?:__|\\[\s\S]|[^\\_])+?)_\b|^\*(?=\S)((?:\*\*|\\[\s\S]|\s+(?:\\[\s\S]|[^\s*\\]|\*\*)|[^\s*\\])+?)\*(?!\*)/
+      /^_(?<underscored>(?:__|\\[\s\S]|[^\\_])+?)_\b|^\*(?=\S)(?<starred>(?:\*\*|\\[\s\S]|\s+(?:\\[\s\S]|[^\s*\\]|\*\*)|[^\s*\\])+?)\*(?!\*)/
     ),
     quality: (match) => match[0].length + 0.2,
     parse: ([, underscored, starred], state, parse) => ({
@@ -558,7 +559,7 @@ export const rules: Readonly<Record<RuleName, Rule>> = {
   bold: {
     order: 18,
     nests: true,
-    match: regexMatch(/^\*\*((?:\\[\s\S]|[^\\])+?)\*\*(?!\*)/),
+    match: regexMatch(/^\*\*(?<content>(?:\\[\s\S]|[^\\])+?)\*\*(?!\*)/),
     quality: (match) => match[0].length + 0.1,
     parse: ([, content = ``], state, parse) => ({
       type: `bold`,
@@ -568,7 +569,7 @@ export const rules: Readonly<Record<RuleName, Rule>> = {
   underline: {
     order: 18,
     nests: true,
-    match: regexMatch(/^__((?:\\[\s\S]|[^\\])+?)__(?!_)/),
+    match: regexMatch(/^__(?<content>(?:\\[\s\S]|[^\\])+?)__(?!_)/),
     quality: (match) => match[0].length,
     parse: ([, content = ``], state, parse) => ({
       type: `underline`,
@@ -579,7 +580,7 @@ export const rules: Readonly<Record<RuleName, Rule>> = {
     order: 19,
     nests: true,
     // Written like bold rather than like simple-markdown's `del`, which refuses a space just inside the tildes. Unverified: assumed to match how Discord treats `** bold **`.
-    match: regexMatch(/^~~((?:\\[\s\S]|[^\\])+?)~~(?!~)/),
+    match: regexMatch(/^~~(?<content>(?:\\[\s\S]|[^\\])+?)~~(?!~)/),
     parse: ([, content = ``], state, parse) => ({
       type: `strikethrough`,
       content: parse(content, inlineState(state))
@@ -589,7 +590,7 @@ export const rules: Readonly<Record<RuleName, Rule>> = {
     order: 20,
     nests: true,
     // Lazy, crosses newlines, and does not look at the characters around the pipes. Skips escaped characters inside, like bold; unverified.
-    match: regexMatch(/^\|\|((?:\\[\s\S]|[^\\])+?)\|\|/),
+    match: regexMatch(/^\|\|(?<content>(?:\\[\s\S]|[^\\])+?)\|\|/),
     parse: ([, content = ``], state, parse) => ({
       type: `spoiler`,
       content: parse(content, inlineState(state))
