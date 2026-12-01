@@ -1,0 +1,118 @@
+.pane {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--st-surface-sunken);
+}
+
+.toolbar {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-3);
+  padding: var(--st-space-4) var(--st-space-5);
+  border-bottom: 1px solid var(--st-border);
+  background: var(--st-surface);
+}
+
+.heading {
+  margin: 0;
+  color: var(--st-text-muted);
+  font-size: var(--st-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.controls {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--st-space-4) var(--st-space-5);
+}
+
+.note {
+  margin: 0;
+  max-width: 80ch;
+  color: var(--st-text-muted);
+  font-size: var(--st-text-sm);
+}
+
+/* A bare payload's note, with the way to make the file a scene beside it. */
+.convert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--st-space-3) var(--st-space-5);
+}
+
+.note code {
+  font-family: var(--st-font-code);
+  font-size: var(--st-text-xs);
+}
+
+/* The viewports side by side, top-aligned. They are scaled together to fit (see PreviewPane.tsx); when even half size does not fit, the ones that do not fit wrap onto the next line, so every viewport stays in view as the stage scrolls down, and none hides off to the side. A viewport wider than the stage on its own (a desktop window at 100%) scrolls sideways; `safe` keeps its start from being cut off. */
+.stage {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: flex-start;
+  justify-content: safe center;
+  gap: var(--st-space-7);
+  min-height: 0;
+  overflow: auto;
+  padding: var(--st-space-6);
+}
+
+/* Lines the add button up with the fields, whose labels sit above them. */
+.add {
+  display: flex;
+  align-items: flex-end;
+  align-self: stretch;
+}
+
+.staleNote {
+  margin: 0;
+  color: var(--st-warn);
+  font-size: var(--st-text-sm);
+}
+
+.undrawn {
+  display: flex;
+  flex-direction: column;
+}
+
+.undrawnMessage {
+  box-sizing: border-box;
+  max-width: 600px;
+  margin: 0;
+  padding: var(--st-space-4) var(--st-space-5);
+  border-left: 3px solid var(--st-error);
+  background: var(--st-error-soft);
+  color: var(--st-text);
+  font-family: var(--st-font-ui);
+  font-size: var(--st-text-sm);
+  line-height: 1.45;
+}
+
+.stale {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+  pointer-events: none;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

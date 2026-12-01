@@ -1,0 +1,246 @@
+/*
+ * Discord build 679963: the attachment mosaic a Media Gallery is drawn with. Which arrangement a count gets is in format/galleryLayout.ts; this file is each arrangement's sizing.
+ *
+ * From the stylesheet: items 4px apart, each rounded by 2px (`.mosaicItemMediaMosaic_*`), the whole gallery clipped to an 8px radius at up to 600px wide in a Components V2 message (`.visualMediaItemContainer_*.isInAppComponentsV2_*`), a lone item rounded by 8px and up to 350px tall (`.oneByOneGrid_*`, `.oneByOneGridSingle_*`), a pair or a lone item over a grid up to 280px tall (`.oneByTwoGrid_*`, `.oneByOneGridMosaic_*`), three items and the 2×2 grid up to 350px (`.oneByTwoLayoutThreeGrid_*`, `.twoByTwoGrid_*`), the three-item split 2:1 (`.oneByTwoSoloItem_*`, `.oneByTwoDuoItem_*`, `.twoByOneGrid_*`), squares in the 3-column grid, and 4px between a lone item or a pair and a grid below it.
+ *
+ * Ours, because Discord sizes items in JavaScript. An item knows its picture's width and aspect ratio (`--dkp-width` and `--dkp-ratio`, from the payload's `width` and `height`, or measured once the picture loads). How it uses them depends on the count, as format/galleryLayout.ts says:
+ *
+ * - One or two items (`.ownSize`): each picture at its file's own size, never scaled up, scaled down to fit: one to the column's width and 350px tall, each of two to 280px tall and, when the pair is wider than the column, in proportion to their widths. The gallery is only as wide as its pictures, so a container holding it shrinks to it. Seen in the desktop client for one picture of every size and for a pair of small ones (spec §7b); a pair of large or mixed pictures has not been seen.
+ * - Three or more: the gallery asks for the full 600px, and a band of items is as tall as its tallest item would be at the band's width, up to the band's limit, every item filling that height, cropped rather than letterboxed. Seen in the desktop client for four (which scales 32px icons up into wide tiles); three and five to ten have not been seen on desktop.
+ *
+ * A picture whose size is not known (no size in the payload, and nothing loaded) is drawn as a square at its slot's height cap.
+ */
+.gallery {
+  /* A picture that has not arrived is Discord's loading box, `.imagePlaceholder_*`. */
+  --dkp-placeholder-background: var(--background-base-low);
+  width: 600px;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.ownSize {
+  width: fit-content;
+}
+
+.oneByOne {
+  display: block;
+}
+
+.mosaic {
+  display: flex;
+  width: 100%;
+  max-height: 280px;
+}
+
+.oneByTwo {
+  display: flex;
+  flex-direction: row;
+  gap: 4px;
+  max-height: 280px;
+}
+
+.layoutThree {
+  max-height: 350px;
+}
+
+.twoByTwo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  max-height: 350px;
+}
+
+.threeByThree {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.oneByOne + .threeByThree,
+.oneByTwo + .threeByThree {
+  margin-top: 4px;
+}
+
+.item {
+  position: relative;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+.mosaic > .item,
+.oneByTwo > .item {
+  flex: 1;
+}
+
+/* A lone item: its picture's own width, or narrower if that would make it taller than 350px or wider than the column. */
+.single {
+  width: min(
+    calc(var(--dkp-width, 350) * 1px),
+    calc(350px * var(--dkp-ratio, 1))
+  );
+  max-width: 100%;
+  border-radius: 8px;
+}
+
+/* Each of a pair: its picture's own width, or narrower if that would make it taller than 280px. A pair too wide for the column shrinks in proportion to the pictures' widths, so two of one size split the width evenly. Pictures of different shapes keep their shapes, top-aligned. Only a pair of small pictures of one shape has been seen. */
+.ownSize .oneByTwo {
+  align-items: flex-start;
+}
+
+.ownSize .oneByTwo > .item {
+  flex: 0 1 auto;
+  width: min(
+    calc(var(--dkp-width, 280) * 1px),
+    calc(280px * var(--dkp-ratio, 1))
+  );
+}
+
+.oneByTwo > .solo {
+  flex: 2;
+}
+
+.duo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.duo > .item {
+  flex: 1;
+}
+
+.media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: var(--dkp-ratio, 1);
+  object-fit: cover;
+}
+
+.threeByThree .media {
+  aspect-ratio: 1 / 1;
+}
+
+/* The two stacked items take whatever height the large one gives the band, and none of their own. */
+.duo .media {
+  height: 0;
+  min-height: 100%;
+}
+
+/*
+ * A spoilered item: blurred by Discord's 44px (`.hiddenMosaicItem_*.hiddenSpoiler_*`) over the hidden spoiler colour, with a "Spoiler" pill in its middle (`.obscureWarning_*`, `.spoilerWarning_*`). Clicking reveals it with no script, as a text spoiler does: the item is a label around a visually hidden checkbox.
+ */
+.spoiler {
+  background-color: var(--spoiler-hidden-background);
+  cursor: pointer;
+}
+
+.spoiler .media {
+  filter: blur(var(--custom-message-attachment-spoiler-blur-radius));
+}
+
+.toggle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.warning {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  inset-inline-start: 50%;
+  padding: 8px 12px;
+  border-radius: 20px;
+  background-color: var(--opacity-black-60);
+  color: var(--primary-200);
+  font-size: 15px;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  transform: translate(-50%, -50%);
+  user-select: none;
+}
+
+.toggle:checked ~ .media {
+  filter: none;
+}
+
+.toggle:checked ~ .warning {
+  display: none;
+}
+
+.toggle:focus-visible ~ .warning {
+  outline: 2px solid Highlight;
+  outline-offset: 2px;
+}
+
+/*
+ * The iOS layout (spec §7b), measured from captures of the app on an iPhone 14 Pro in points, which are CSS pixels here. Which count gets which sizing is `iosGalleryArrangements` in format/galleryLayout.ts.
+ *
+ * Every gallery: outer corners of about 12 (`tome-023`, read from the corner's curve), and 3.5 more space above it than the container's 8-point gap (`tome-023`: 11.5 points from the line of text above to a lone picture).
+ */
+[data-discordkit-preview-layout="ios"] .gallery {
+  margin-top: 3.5px;
+  border-radius: 12px;
+}
+
+[data-discordkit-preview-layout="ios"] .single {
+  border-radius: 12px;
+}
+
+/*
+ * Two, three or four pictures: one box, 2 points in from the content column on every side (`tome-019`, `tome-023`: 411×272 px at 129 px, where the column starts at 126.5, and 2.3 points more below it than the gap to the separator), 273 by 181 points on the 14 Pro. Its shape is kept on wider and narrower phones, which is unobserved. Every slot is filled and the picture cropped: two are 135×181 each, three a 181-point square beside two stacked, four 135×88 each.
+ */
+[data-discordkit-preview-layout="ios"] .box {
+  width: calc(100% - 4px);
+  margin: 5.5px 2px 2px;
+  aspect-ratio: 273 / 181;
+}
+
+.box > .oneByTwo,
+.box > .twoByTwo {
+  height: 100%;
+  max-height: none;
+}
+
+.box .media {
+  aspect-ratio: auto;
+}
+
+/* Three: the large picture is as wide as the box is tall, a square; the two beside it share what is left. */
+.box .solo {
+  flex: none;
+  aspect-ratio: 1 / 1;
+}
+
+/*
+ * The "ALT" badge the app draws bottom-left on a picture that has a description; desktop draws none. Measured on `tome-020`, `tome-021` and `tome-056`: 31 to 32 points wide and 16 to 20 tall, 5 to 8 from the picture's left edge and 9 to 10 from its bottom, white capitals on a near-black fill over the picture. The size and offsets here are the middle of those readings; the fill's opacity is read from one badge over a known colour.
+ */
+.altBadge {
+  position: absolute;
+  bottom: 10px;
+  inset-inline-start: 7px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: hsl(0 0% 0% / 0.65);
+  color: var(--white);
+  font-size: 13px;
+  font-weight: var(--font-weight-normal);
+  line-height: 18px;
+  pointer-events: none;
+}

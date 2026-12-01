@@ -1,0 +1,221 @@
+/*
+ * Discord build 679963: a chat message at the default cozy density. The rules are the message wrapper (`.wrapper_*` with `.cozy_*`, and `.message_*`, whose `padding-inline-end` is `!important`), the group start (`.cozyMessage_*.groupStart_*`), the avatar, header, user name, timestamp and edited mark, the accessories grid the components sit in (`.container_*` with `grid-row-gap: .25rem`), and the ephemeral treatment (`.ephemeral_*` and `.ephemeralMessage_*`).
+ */
+.message {
+  position: relative;
+  min-height: 1.375rem;
+  padding-block: var(--custom-message-spacing-vertical-container-cozy);
+  padding-inline: var(--custom-message-margin-left-content-cozy) var(--space-xl);
+  border-start-end-radius: var(--radius-xs);
+  border-end-end-radius: var(--radius-xs);
+  overflow-wrap: break-word;
+}
+
+.groupStart {
+  min-height: 2.75rem;
+  margin-top: var(--custom-group-spacing-start);
+}
+
+/* An ephemeral reply is tinted blurple, with a 2px bar on its leading edge. */
+.ephemeral {
+  background: var(--brand-05a);
+}
+
+.ephemeral::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 2px;
+  background: var(--brand-500);
+  content: "";
+  pointer-events: none;
+}
+
+/* In the gutter, 4px below the top of the message. */
+.avatar {
+  position: absolute;
+  inset-inline-start: var(--custom-message-margin-horizontal);
+  width: var(--chat-avatar-size);
+  height: var(--chat-avatar-size);
+  margin-top: calc(4px - var(--custom-message-spacing-vertical-container-cozy));
+  overflow: hidden;
+  border-radius: 50%;
+  user-select: none;
+}
+
+.header {
+  position: relative;
+  display: block;
+  min-height: 1.375rem;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 1rem;
+  font-weight: inherit;
+  line-height: 1.375rem;
+  white-space: break-spaces;
+}
+
+.headerText {
+  margin-inline-end: 0.25rem;
+}
+
+.username {
+  position: relative;
+  display: inline;
+  color: var(--text-strong);
+  font-size: 1rem;
+  font-weight: var(--dkp-light-username-weight, var(--font-weight-medium));
+  line-height: 1.375rem;
+  vertical-align: baseline;
+}
+
+.timestamp {
+  display: inline-block;
+  height: 1.25rem;
+  color: var(--chat-text-muted);
+  font-size: 0.75rem;
+  font-weight: var(--font-weight-medium);
+  line-height: 1.375rem;
+  vertical-align: baseline;
+  cursor: default;
+}
+
+.timestampInline {
+  margin-inline-start: 0.25rem;
+}
+
+/* The content line: a classic message's `content`, drawn as Discord's message markup (`.markup_*`), or for a Components V2 message only the edited mark. */
+.content {
+  color: var(--text-default);
+  font-size: 1rem;
+  font-weight: var(--dkp-light-text-weight, var(--font-weight-normal));
+  line-height: var(--chat-markup-line-height);
+  white-space: break-spaces;
+  overflow-wrap: break-word;
+}
+
+/*
+ * A Components V2 message's edited mark, on its own line under the components. Ours, measured, since the rule Discord draws it with is not identified: in the desktop captures (spec §7b) the mark starts at the components' leading edge, with no space before it, its baseline is 19px under the container's bottom edge, and the next message in the group starts 32px under that edge where it would otherwise start 8px under it. The content line alone gives 18px and 30px, so the line is padded by 1px above and below.
+ */
+.editedLine {
+  padding-block: 1px;
+}
+
+.editedLine .timestampInline {
+  margin-inline-start: 0;
+}
+
+.edited {
+  font-size: 0.625rem;
+  font-weight: var(--font-weight-normal);
+  line-height: 1;
+  user-select: none;
+}
+
+.accessories {
+  position: relative;
+  display: grid;
+  grid-auto-flow: row;
+  grid-template-columns: repeat(auto-fill, minmax(100%, 1fr));
+  row-gap: 0.25rem;
+  height: fit-content;
+  min-width: 0;
+  min-height: 0;
+  padding-block: 0.125rem;
+  text-indent: 0;
+}
+
+.ephemeralNotice {
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: var(--dkp-light-text-weight, var(--font-weight-normal));
+}
+
+/* `.icon_*` beside the notice: 4px before the text, sitting on the text's bottom. Its 16px size is assumed. */
+.ephemeralIcon {
+  width: 16px;
+  height: 16px;
+  margin-inline-end: 4px;
+  vertical-align: text-bottom;
+}
+
+.dismiss {
+  color: var(--text-link);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/*
+ * The iOS layout's message chrome, measured on `tome-019`, `tome-023` (1.5038 px per point) and `tome-054` (2.3461), all on a 393-point iPhone 14 Pro:
+ *
+ * - The content column starts 68 points from the screen's left edge and ends 16 from its right: a 40-point avatar 16 in, then 12.
+ * - The header's line is 22 points: the name's baseline is 17.2 points under the avatar's top (17.0 and 17.3), which a 22-point line gives a 17-point name with this font's metrics, and the components start 27.3 points under the avatar's top (on all three), so 5 under the header.
+ * - The name is about 17 points (cap height 11.3 to 11.9 points against desktop's 11 pixels at 16) and semibold (143.6 points wide where desktop's medium is 133 pixels at 16); the time about 13 (its digits 9.3 to 10 points tall), on the name's baseline, 5 points after the tag (4.7); the tag 38 by 16, 5 points after the name (5.3) and 3.4 to 4 under the avatar's top.
+ *
+ * The space above a message group, a message continuing a group, "(edited)", an ephemeral reply and a classic message's text have not been seen in the app: they keep desktop's rules at this column.
+ */
+[data-discordkit-preview-layout="ios"] .message {
+  min-height: 0;
+  padding-block: 0;
+  padding-inline: 68px 16px;
+}
+
+[data-discordkit-preview-layout="ios"] .groupStart {
+  min-height: 40px;
+}
+
+/* Unobserved: a message continuing a group starts 8 points under the one above, the space desktop leaves. */
+[data-discordkit-preview-layout="ios"] .message:not(.groupStart) {
+  padding-top: 8px;
+}
+
+[data-discordkit-preview-layout="ios"] .avatar {
+  margin-top: 0;
+}
+
+/* The header is one line: the name, tag and time on the name's baseline. In every capture they fit; a name too long to fit is cut with an ellipsis, which is ours (unobserved), so that Noto Sans, wider than gg sans, does not push the time onto a second line the app would not draw. */
+[data-discordkit-preview-layout="ios"] .header {
+  display: flex;
+  align-items: baseline;
+  min-height: 22px;
+  margin-bottom: 5px;
+  line-height: 22px;
+  white-space: nowrap;
+}
+
+[data-discordkit-preview-layout="ios"] .headerText {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  margin-inline-end: 5px;
+}
+
+[data-discordkit-preview-layout="ios"] .username {
+  display: block;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: var(--font-weight-semibold);
+  line-height: 22px;
+  text-overflow: ellipsis;
+}
+
+[data-discordkit-preview-layout="ios"] .header .timestamp {
+  flex: none;
+  height: auto;
+  font-size: 13px;
+  line-height: 16px;
+}
+
+[data-discordkit-preview-layout="ios"] .header .timestampInline {
+  margin-inline-start: 0;
+}
+
+[data-discordkit-preview-layout="ios"] .accessories {
+  padding-block: 0;
+}
+
+[data-discordkit-preview-layout="ios"] .content {
+  font-size: var(--dkp-ios-text-size);
+  line-height: var(--dkp-ios-text-line-height);
+}

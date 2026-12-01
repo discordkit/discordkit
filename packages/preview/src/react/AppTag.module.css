@@ -1,0 +1,52 @@
+/*
+ * Discord build 679963: the bot tag (`.botTag_*` with its `rem` size and `botTagRegular` colours, `.botText_*`, `.botTagVerified_*`), plus the message header's own `.botTag_*` and `.botTagCozy_*` offsets. Which of the tag's two sizes (`rem` or `px`) a message header uses is decided in the client's JavaScript; `rem` is assumed.
+ */
+.tag {
+  position: relative;
+  top: 0.1rem;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  height: 0.9375rem;
+  margin-top: 0.2em;
+  margin-inline-start: 0.25rem;
+  padding: 0 0.275rem;
+  border-radius: 4px;
+  background: var(--background-brand);
+  color: var(--white);
+  font-size: 0.625rem;
+  text-indent: 0;
+  text-transform: uppercase;
+  vertical-align: top;
+}
+
+.text {
+  position: relative;
+  font-size: 0.8rem;
+  font-weight: var(--font-weight-semibold);
+  line-height: 0.9375rem;
+  vertical-align: top;
+}
+
+/* The iOS layout's tag: 38 by 16 points, 5 after the name and with its top about 4 under the avatar's (`tome-023`, `tome-054`; see Message.module.css). The text's size is chosen to give that width with Noto Sans; the app's own is not measured. A verified app's check mark has not been seen in the app. */
+[data-discordkit-preview-layout="ios"] .tag {
+  top: 4px;
+  align-self: flex-start;
+  height: 16px;
+  margin-top: 0;
+  margin-inline-start: 5px;
+  padding: 0 7.5px;
+}
+
+[data-discordkit-preview-layout="ios"] .text {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.verified {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  margin-top: -0.02rem;
+  margin-inline-start: -0.2rem;
+}
