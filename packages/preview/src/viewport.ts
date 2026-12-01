@@ -142,7 +142,7 @@ export const closeDevices = (id: string, count = 3): Device[] => {
   };
   return [...devices]
     .map((device) => ({ device, score: score(device) }))
-    .sort((a, b) => a.score - b.score)
+    .toSorted((a, b) => a.score - b.score)
     .slice(0, count)
     .map(({ device }) => device);
 };

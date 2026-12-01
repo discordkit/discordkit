@@ -43,7 +43,7 @@ export default defineConfig({
       "build:done": async ({ options }) => {
         const sheets = (await readdir(options.outDir, { recursive: true }))
           .filter((file) => file.endsWith(`.css`) && file !== stylesheet)
-          .sort();
+          .toSorted();
         const css = await Promise.all(
           sheets.map(async (sheet) =>
             readFile(join(options.outDir, sheet), `utf8`)

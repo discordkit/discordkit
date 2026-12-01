@@ -210,7 +210,7 @@ describe(`the bridge's PNG export`, () => {
   it(`draws one at a time, and no more than its limit a minute, saying when to try again`, async () => {
     await start({ perMinute: 2 });
     const [first, second] = await Promise.all([exportPng(), exportPng()]);
-    expect([first.status, second.status].sort((a, b) => a - b)).toEqual([
+    expect([first.status, second.status].toSorted((a, b) => a - b)).toEqual([
       200, 429
     ]);
     expect((await exportPng()).status).toBe(200);

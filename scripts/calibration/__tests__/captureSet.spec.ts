@@ -275,7 +275,7 @@ describe(`the essential tier`, () => {
         )
       )
     );
-    expect([...counts].sort((a, b) => a - b)).toEqual([1, 2, 3]);
+    expect([...counts].toSorted((a, b) => a - b)).toEqual([1, 2, 3]);
   });
 });
 

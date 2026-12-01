@@ -422,7 +422,7 @@ export const sceneParts = (scene: Scene): SceneParts => {
 
   const order = Object.keys(parts);
   return {
-    parts: [...found].sort((a, b) => order.indexOf(a) - order.indexOf(b)),
+    parts: [...found].toSorted((a, b) => order.indexOf(a) - order.indexOf(b)),
     unicodeEmoji
   };
 };

@@ -55,7 +55,7 @@ describe(`filing screenshots`, { timeout: 30_000 }, () => {
       now: () => new Date(`2026-11-27T20:00:00.000Z`)
     });
 
-    expect(readdirSync(dest).sort()).toEqual([
+    expect(readdirSync(dest).toSorted()).toEqual([
       `IMG_0001.jpg`,
       `Screenshot 1.png`,
       `index.json`
@@ -102,7 +102,7 @@ describe(`filing screenshots`, { timeout: 30_000 }, () => {
       }
     ]);
     // The originals stay where they were.
-    expect(readdirSync(source).sort()).toEqual([
+    expect(readdirSync(source).toSorted()).toEqual([
       `IMG_0001.jpg`,
       `Screenshot 1.png`,
       `notes.txt`

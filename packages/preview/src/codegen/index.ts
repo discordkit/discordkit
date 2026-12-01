@@ -153,7 +153,7 @@ const toDoc = (value: unknown, place: Place, enums: Enums): Doc => {
 };
 
 const importLine = (values: string[], types: string[]): string => {
-  const names = [...values, ...types.map((type) => `type ${type}`)].sort(
+  const names = [...values, ...types.map((type) => `type ${type}`)].toSorted(
     (a, b) =>
       a.replace(/^type /, ``).localeCompare(b.replace(/^type /, ``), `en`)
   );

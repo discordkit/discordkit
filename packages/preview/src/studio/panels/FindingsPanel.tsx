@@ -55,7 +55,7 @@ const byMessage = <T,>(
     groups.set(message, [...(groups.get(message) ?? []), item]);
   }
   return [...groups.entries()]
-    .sort(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))
+    .toSorted(([a], [b]) => (a ?? Infinity) - (b ?? Infinity))
     .map(([message, grouped]) => ({ message, items: grouped }));
 };
 

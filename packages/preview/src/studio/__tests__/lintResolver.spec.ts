@@ -52,7 +52,7 @@ describe(`the lint resolver`, () => {
     const errors = findingsToErrors(lint(scene).findings, scene);
     const codes = lint(scene)
       .findings.map((finding) => finding.code)
-      .sort();
+      .toSorted();
     const collected: string[] = [];
     const walk = (node: unknown): void => {
       if (typeof node !== `object` || node === null) return;
@@ -67,7 +67,7 @@ describe(`the lint resolver`, () => {
       for (const child of Object.values(node)) walk(child);
     };
     walk(errors);
-    expect(collected.sort()).toEqual(codes);
+    expect(collected.toSorted()).toEqual(codes);
   });
 
   it(`passes a clean scene through with no errors`, async () => {

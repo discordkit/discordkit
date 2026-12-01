@@ -77,7 +77,7 @@ const pushNode = (nodes: MarkdownNode[], node: MarkdownNode): void => {
 const sortRules = (rules: readonly Rule[]): Rule[] =>
   rules
     .map((rule, index) => ({ rule, index }))
-    .sort(
+    .toSorted(
       (a, b) =>
         a.rule.order - b.rule.order ||
         (a.rule.quality ? 0 : 1) - (b.rule.quality ? 0 : 1) ||

@@ -117,7 +117,7 @@ const ggSansFiles = async (given: string): Promise<string[]> => {
   }
   const files = (await readdir(path))
     .filter((name) => fontFormats[extname(name).toLowerCase()] !== undefined)
-    .sort()
+    .toSorted()
     .map((name) => join(path, name));
   if (files.length === 0) {
     throw new Error(

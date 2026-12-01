@@ -126,8 +126,8 @@ export const latestManifest = (folder: string): string | null => {
   if (!existsSync(folder)) return null;
   const names = readdirSync(folder)
     .filter((name) => name.endsWith(`.json`))
-    .sort()
-    .reverse();
+    .toSorted()
+    .toReversed();
   const found = names.find((name) =>
     readManifest(join(folder, name)).entries.some((entry) => !entry.deletedAt)
   );
