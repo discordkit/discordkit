@@ -42,7 +42,8 @@ export const LegacyTextInputRow = ({
             // oxlint-disable-next-line react/no-array-index-key -- payload order is the identity.
             key={index}
             component={input}
-            title={input.label}
+            // Discord requires a label in this form, and lint reports a missing one (`text-input-label`); the field is still drawn, with no title.
+            title={input.label ?? ``}
             required={input.required !== false}
             problem={problem}
             noun="characters"
