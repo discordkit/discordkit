@@ -337,8 +337,10 @@ describe(`decodePng`, () => {
       );
       expect(files.length).toBeGreaterThan(0);
       for (const file of files) {
+        // oxlint-disable-next-line no-await-in-loop -- one Chromium page per image, one at a time; this test already runs long on CI.
         const png = await readFile(new URL(file, directory));
         const same = pixels(decodePng(png)).equals(
+          // oxlint-disable-next-line no-await-in-loop -- one Chromium page per image, one at a time; this test already runs long on CI.
           pixels(await chromiumDecode(png))
         );
         expect({ file, same }).toStrictEqual({ file, same: true });

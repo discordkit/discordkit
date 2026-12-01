@@ -234,6 +234,7 @@ export const postCaptureSet = async (
       })),
       purpose: purpose(request)
     };
+    // oxlint-disable-next-line no-await-in-loop -- messages are posted in the capture set's order, which the screenshots rely on.
     const response = await client.send(outgoing);
     if (request.kind === `edit`) {
       const entry = posted.get(request.edits ?? -1);
@@ -299,6 +300,7 @@ export const deletePosted = async (options: DeleteOptions): Promise<number> => {
       );
     }
     try {
+      // oxlint-disable-next-line no-await-in-loop -- deletes one message at a time, under Discord's rate limits.
       await client.send({
         method: `DELETE`,
         path: viaWebhook

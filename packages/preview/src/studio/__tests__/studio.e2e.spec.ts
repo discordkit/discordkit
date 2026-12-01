@@ -352,6 +352,7 @@ describe(`discordkit-preview studio, editing with the tree and the forms`, () =>
     await add(page, `Action Row`, /^After it/);
     await button(page, /^Inside Action Row/, `1`, `vote:1`);
     for (const label of [`2`, `3`, `4`]) {
+      // oxlint-disable-next-line no-await-in-loop -- UI steps, which must happen in order.
       await button(page, /^After it/, label, `vote:${label}`);
     }
 

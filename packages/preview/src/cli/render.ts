@@ -400,6 +400,7 @@ export const runRender = async (args: readonly string[]): Promise<number> => {
   try {
     for (const [index, input] of inputs.entries()) {
       // A side-by-side image of devices with different densities cannot take `--scale device`; the renderer's error says so and what to pass instead.
+      // oxlint-disable-next-line no-await-in-loop -- renders one input at a time in the one shared browser.
       const result = await render(input.text, { ...options, browser });
       const images = result.images ?? (result.image ? [result.image] : []);
       const files = values.separate
@@ -407,6 +408,7 @@ export const runRender = async (args: readonly string[]): Promise<number> => {
         : images.length === 0
           ? []
           : [outputs[index]];
+      // oxlint-disable-next-line no-await-in-loop -- renders one input at a time in the one shared browser.
       await Promise.all(
         images.map(async (image, at) =>
           write(files[at], values.html ? (image.html ?? ``) : image.png)

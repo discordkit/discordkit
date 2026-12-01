@@ -168,7 +168,9 @@ export const createDiscordClient = (
 
     for (let attempt = 0; ; attempt += 1) {
       const now = Date.now();
+      // oxlint-disable-next-line no-await-in-loop -- requests go out one at a time and in order, waiting out Discord's rate limits between them.
       await pause(globalResumeAt - now, `Discord's global rate limit`);
+      // oxlint-disable-next-line no-await-in-loop -- requests go out one at a time and in order, waiting out Discord's rate limits between them.
       await pause(
         (resumeAt.get(key) ?? 0) - Date.now(),
         `the rate limit on ${key}`
@@ -195,6 +197,7 @@ export const createDiscordClient = (
         body = JSON.stringify(request.body);
       }
 
+      // oxlint-disable-next-line no-await-in-loop -- requests go out one at a time and in order, waiting out Discord's rate limits between them.
       const response = await doFetch(url, {
         method: request.method,
         headers,
@@ -208,6 +211,7 @@ export const createDiscordClient = (
         resumeAt.set(key, Date.now() + resetAfter * 1000);
       }
 
+      // oxlint-disable-next-line no-await-in-loop -- requests go out one at a time and in order, waiting out Discord's rate limits between them.
       const text = await response.text();
       let parsed: unknown = text;
       try {

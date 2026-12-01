@@ -453,10 +453,12 @@ describe(`renderScene`, () => {
         const themes = [`light`, `ash`, `dark`, `onyx`] as const;
         const renders = [];
         for (const theme of themes) {
+          // oxlint-disable-next-line no-await-in-loop -- each theme renders twice, in order, to test the render cache.
           const first = await renderScene(
             { ...fixture, theme },
             { browser, cacheDir }
           );
+          // oxlint-disable-next-line no-await-in-loop -- each theme renders twice, in order, to test the render cache.
           const again = await renderScene(
             { ...fixture, theme },
             { browser, cacheDir, offline: true }

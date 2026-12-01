@@ -139,6 +139,7 @@ type Read = { exists: true; bytes: Buffer } | { exists: false };
 const readBytes = async (path: string): Promise<Read> => {
   for (let attempt = 0; ; attempt++) {
     try {
+      // oxlint-disable-next-line no-await-in-loop -- retry loop: each attempt waits for the previous one.
       return { exists: true, bytes: await readFile(path) };
     } catch (error) {
       const code = codeOf(error);
@@ -148,6 +149,7 @@ const readBytes = async (path: string): Promise<Read> => {
         if (code === `ENOENT`) return { exists: false };
         throw error;
       }
+      // oxlint-disable-next-line no-await-in-loop -- retry loop: back off before the next attempt.
       await sleep(40);
     }
   }

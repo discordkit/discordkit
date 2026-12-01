@@ -108,6 +108,7 @@ const until = async (
         `Timed out after ${String(timeout)} ms waiting for ${what}.`
       );
     }
+    // oxlint-disable-next-line no-await-in-loop -- polls until the condition holds or the time runs out.
     await new Promise((resolve) => {
       setTimeout(resolve, 10);
     });
@@ -168,8 +169,12 @@ describe(`the Studio file bridge`, () => {
   describe(`needs the per-run secret`, () => {
     it(`refuses every route without it, so a page that guesses the port gets nothing`, async () => {
       const port = String(server.port);
-      for (const path of [`/`, `/api/file`, `/index.html`, `/0000/api/file`]) {
-        const reply = await send(`http://127.0.0.1:${port}${path}`);
+      const replies = await Promise.all(
+        [`/`, `/api/file`, `/index.html`, `/0000/api/file`].map(async (path) =>
+          send(`http://127.0.0.1:${port}${path}`)
+        )
+      );
+      for (const reply of replies) {
         expect(reply.status).toBe(403);
         expect(reply.body).not.toContain(server.secret);
         expect(reply.body).not.toContain(sceneText);

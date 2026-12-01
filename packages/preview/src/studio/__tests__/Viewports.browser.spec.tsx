@@ -194,11 +194,11 @@ describe(`the preview's viewports`, () => {
     await expect.element(list).toBeVisible();
     const options = list.getByRole(`option`).elements();
     expect(options[0]?.textContent).toMatch(/^Responsive/);
-    for (const group of [`Desktop windows`, `iOS`, `Android`]) {
-      await expect
-        .element(list.getByText(group, { exact: true }))
-        .toBeVisible();
-    }
+    await Promise.all(
+      [`Desktop windows`, `iOS`, `Android`].map(async (group) =>
+        expect.element(list.getByText(group, { exact: true })).toBeVisible()
+      )
+    );
     await userEvent.keyboard(`{Escape}`);
   });
 
