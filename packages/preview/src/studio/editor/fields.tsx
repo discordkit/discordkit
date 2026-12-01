@@ -297,7 +297,7 @@ export const NumberControl = ({
       className={styles.field}
       data-field-path={name}
       value={typeof value === `number` ? value : Number.NaN}
-      onChange={(value) => commit(Number.isNaN(value) ? undefined : value)}
+      onChange={(next) => commit(Number.isNaN(next) ? undefined : next)}
       onBlur={onBlur}
       minValue={minValue}
       maxValue={maxValue}
@@ -424,7 +424,7 @@ export const ListChoice = <T extends string | number>({
   isDisabled,
   help,
   error,
-  fieldPath
+  fieldPath: pathAttribute
 }: {
   label: string;
   value: T | undefined;
@@ -437,7 +437,7 @@ export const ListChoice = <T extends string | number>({
 }): ReactElement => (
   <Select
     className={styles.field}
-    data-field-path={fieldPath}
+    data-field-path={pathAttribute}
     value={value === undefined ? null : String(value)}
     onChange={(key: Key | null) => {
       const option = options.find((candidate) => String(candidate.id) === key);
@@ -454,7 +454,7 @@ export const ListChoice = <T extends string | number>({
       </SelectValue>
       <ChevronIcon className={controls.chevron} />
     </Button>
-    <Description help={help} error={error} name={fieldPath} />
+    <Description help={help} error={error} name={pathAttribute} />
     <Popover className={controls.popover} placement="bottom start">
       <ListBox
         className={controls.listBox}

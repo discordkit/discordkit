@@ -488,8 +488,10 @@ export const renderScene = async (
       );
       // An open select's list hangs over what is below it, as the client's does, and can reach past the last message. The screenshot is of the scene's box, so grow the box's bottom padding until the list fits inside it with the usual space below.
       await page.evaluate(
-        ({ scene, overlay }) => {
-          for (const root of document.querySelectorAll<HTMLElement>(scene)) {
+        ({ scene: sceneQuery, overlay }) => {
+          for (const root of document.querySelectorAll<HTMLElement>(
+            sceneQuery
+          )) {
             const box = root.getBoundingClientRect();
             const padding = Number.parseFloat(
               getComputedStyle(root).paddingBottom
@@ -522,25 +524,34 @@ export const renderScene = async (
         viewports === undefined
           ? []
           : await page.evaluate(
-              ({ target, panel, scene, screen, fit, fold, scale, visible }) => {
+              ({
+                target: targetSelector,
+                panel,
+                scene: sceneQuery,
+                screen,
+                fit,
+                fold,
+                scale: scaleFactor,
+                visible
+              }) => {
                 const origin = document
-                  .querySelector(target)
+                  .querySelector(targetSelector)
                   ?.getBoundingClientRect() ?? { left: 0, top: 0 };
                 const box = (
                   rect: DOMRect
                 ): { x: number; y: number; width: number; height: number } => ({
-                  x: Math.round((rect.left - origin.left) * scale),
-                  y: Math.round((rect.top - origin.top) * scale),
-                  width: Math.round(rect.width * scale),
-                  height: Math.round(rect.height * scale)
+                  x: Math.round((rect.left - origin.left) * scaleFactor),
+                  y: Math.round((rect.top - origin.top) * scaleFactor),
+                  width: Math.round(rect.width * scaleFactor),
+                  height: Math.round(rect.height * scaleFactor)
                 });
                 // A bare drawing is its own one panel.
                 const panels = [
                   ...document.querySelectorAll<HTMLElement>(panel)
                 ].map((element, index) => {
-                  const content = element.matches(scene)
+                  const content = element.matches(sceneQuery)
                     ? element
-                    : element.querySelector<HTMLElement>(scene);
+                    : element.querySelector<HTMLElement>(sceneQuery);
                   // A framed screen is the drawing; whether the message fits is still the messages' own height, without the room a short one is given to fill the chat.
                   const drawn = element.querySelector(`[${screen}]`) ?? content;
                   const first = content?.firstElementChild;

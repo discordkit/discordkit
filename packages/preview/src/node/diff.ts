@@ -109,10 +109,10 @@ export const diffImages = (
         out.set([255, 0, 0, 255], offset);
       } else {
         // The first image's luminance over white, faded towards white so red stands out on light and dark themes alike.
-        const [r, g, b, alpha] = inFirst
+        const [r, g, blue, alpha] = inFirst
           ? premultiplied(first, x, y)
           : [0, 0, 0, 0];
-        const grey = 0.299 * r + 0.587 * g + 0.114 * b + (255 - alpha);
+        const grey = 0.299 * r + 0.587 * g + 0.114 * blue + (255 - alpha);
         const faded = Math.round(255 - (255 - grey) * 0.25);
         out.set([faded, faded, faded, 255], offset);
       }

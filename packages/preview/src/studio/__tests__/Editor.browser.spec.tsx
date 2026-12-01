@@ -142,12 +142,12 @@ describe(`the structured editor`, () => {
       `## From the form`
     );
     await userEvent.click(page.getByRole(`tab`, { name: `JSON` }));
-    const json = page.getByRole(`textbox`, { name: `Scene JSON` });
+    const jsonEditor = page.getByRole(`textbox`, { name: `Scene JSON` });
     await expect
-      .element(json)
+      .element(jsonEditor)
       .toHaveValue(card.replace(`## Question 4`, `## From the form`));
     await userEvent.fill(
-      json,
+      jsonEditor,
       card.replace(`## Question 4`, `## From the JSON`)
     );
     await userEvent.click(page.getByRole(`tab`, { name: `Edit` }));

@@ -209,9 +209,9 @@ export const createExporter = ({
       const { baseVersion: _, ...options } = request;
       const outcome = await new Promise<
         { drawn: true; png: Buffer } | { drawn: false; error: unknown }
-      >((resolve) => {
+      >((done) => {
         // Whichever comes first, the drawing or the time limit, settles it; the other is ignored.
-        const settle = resolve;
+        const settle = done;
         const timer = setTimeout(() => {
           // Closing the browser ends the drawing, so nothing keeps running after the person was told it stopped.
           void closeBrowser();

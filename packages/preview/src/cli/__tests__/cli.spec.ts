@@ -510,8 +510,8 @@ describe(`discordkit-preview`, () => {
       findings: unknown[];
       counts: unknown[];
     }
-    const results = (run: Run): Result[] =>
-      (json(run) as { results: Result[] }).results;
+    const results = (output: Run): Result[] =>
+      (json(output) as { results: Result[] }).results;
 
     /** The pixels of `box` in a PNG, row by row. */
     const crop = (

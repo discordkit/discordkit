@@ -148,9 +148,9 @@ export const MediaGallery = ({
   /* oxlint-disable react/no-array-index-key */
   return (
     <div className={className} {...inspect}>
-      {bands.map(({ layout, items }, band) => (
-        <div key={band} className={bandClasses[layout]}>
-          {layout === `oneByTwoLayoutThree` ? (
+      {bands.map(({ layout: bandLayout, items }, band) => (
+        <div key={band} className={bandClasses[bandLayout]}>
+          {bandLayout === `oneByTwoLayoutThree` ? (
             <>
               <GalleryItem item={items[0]} className={styles.solo} />
               <div className={styles.duo}>
@@ -164,7 +164,9 @@ export const MediaGallery = ({
               <GalleryItem
                 key={index}
                 item={item}
-                className={layout === `oneByOne` ? styles.single : undefined}
+                className={
+                  bandLayout === `oneByOne` ? styles.single : undefined
+                }
               />
             ))
           )}

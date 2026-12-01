@@ -120,8 +120,8 @@ const codeOf = (error: unknown): string | undefined =>
     : undefined;
 
 const sleep = async (ms: number): Promise<void> =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
+  new Promise((done) => {
+    setTimeout(done, ms);
   });
 
 /** What one read of the file found: its bytes, or that it is not there. */
@@ -252,7 +252,7 @@ const isInside = (root: string, child: string): boolean => {
 };
 
 const listen = async (server: Server, port: number): Promise<number> =>
-  new Promise((resolve, reject) => {
+  new Promise((done, reject) => {
     const onError = (error: Error): void => {
       server.off(`listening`, onListening);
       reject(error);
@@ -260,7 +260,7 @@ const listen = async (server: Server, port: number): Promise<number> =>
     const onListening = (): void => {
       server.off(`error`, onError);
       const address = server.address();
-      resolve(
+      done(
         typeof address === `object` && address !== null ? address.port : port
       );
     };
@@ -350,8 +350,8 @@ export const startStudioServer = async ({
   const exclusive = async <T>(task: () => Promise<T>): Promise<T> => {
     const previous = queue;
     let release = (): void => undefined;
-    queue = new Promise((resolve) => {
-      release = resolve;
+    queue = new Promise((done) => {
+      release = done;
     });
     try {
       await previous;
@@ -932,7 +932,7 @@ export const startStudioServer = async ({
     `${host}:${String(listening)}`,
     `localhost:${String(listening)}`
   ]);
-  origins = new Set([...hosts].map((name) => `http://${name}`));
+  origins = new Set([...hosts].map((hostName) => `http://${hostName}`));
 
   // Keeps the change stream open through proxies and sleeping laptops, and lets the browser notice a dead one.
   const heartbeat = setInterval(() => {
@@ -950,8 +950,8 @@ export const startStudioServer = async ({
       await exporter.close();
       for (const client of clients) client.end();
       clients.clear();
-      await new Promise<void>((resolve) => {
-        server.close(() => resolve());
+      await new Promise<void>((done) => {
+        server.close(() => done());
         server.closeAllConnections();
       });
     }

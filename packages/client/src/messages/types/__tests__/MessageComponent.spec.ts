@@ -126,7 +126,7 @@ describe(`messageComponentSchema limits across the component tree`, () => {
     // 1 container + 7 action rows + 35 buttons = 43. Counting rows but not their children would see 8.
     const rows = Array.from({ length: 7 }, (_, r) => ({
       type: ComponentType.ActionRow,
-      components: Array.from({ length: 5 }, (_, b) => button(`r${r}b${b}`))
+      components: Array.from({ length: 5 }, (_entry, b) => button(`r${r}b${b}`))
     }));
 
     expect(v.safeParse(messageComponentSchema, [container(rows)]).success).toBe(

@@ -844,15 +844,16 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
     if (diskVersion === undefined || exportWaitingFor !== undefined) {
       return undefined;
     }
-    const sceneFile = shape?.kind === `scene`;
+    const exportsScene = shape?.kind === `scene`;
     const viewports =
-      sceneFile && (scene.viewports !== undefined || scene.width !== undefined)
+      exportsScene &&
+      (scene.viewports !== undefined || scene.width !== undefined)
         ? undefined
         : sceneViewports(scene, defaultViewports);
     return {
       baseVersion: diskVersion,
       ...(viewports === undefined ? {} : { viewports }),
-      ...(sceneFile
+      ...(exportsScene
         ? {}
         : Object.fromEntries(
             ([`theme`, `now`, `timeZone`, `locale`] as const).flatMap((field) =>
