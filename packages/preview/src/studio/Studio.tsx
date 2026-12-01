@@ -267,6 +267,10 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
   const editScene = useMemo(() => prune(values), [values]);
   const deferred = useDeferredValue(values);
   const scene = useMemo(() => prune(deferred), [deferred]);
+  // Lint is published again once each deferred scene is on screen. The selected form's fields mount in that deferred render, which React may pause between drawing a field and committing it, and react-hook-form tells only the fields subscribed at the time, which a field becomes on commit. A lint that lands in such a pause never reaches the new fields, so the findings panel would name a problem its own field does not show.
+  useEffect(() => {
+    relint();
+  }, [scene, relint]);
 
   // The text Studio last wrote from the form. The pane holding it is the form's own echo: it is not read back into the form, which already holds it (and reading it back would reset every field array under the person's caret).
   const [echo, setEcho] = useState<string>();
