@@ -260,21 +260,21 @@ describe(`the scene's language`, () => {
     expect(style(root).fontFamily).toMatch(/^"gg sans", "Noto Sans", /);
   });
 });
+const weightIn = (theme: SceneProps[`theme`]): string[] => {
+  const [first] = messagesIn(
+    mountScene({ ...base, theme, messages: [message()] })
+  );
+  const text = find(first, byClass(textDisplayStyles.textDisplay));
+  return [
+    style(text).fontWeight,
+    style(find(first, `h3 span span`)).fontWeight
+  ];
+};
 
 describe(`the light theme`, () => {
   it(`draws text one weight heavier on a 1x screen, as Discord does, and leaves the dark theme alone`, () => {
     // The browser project renders at 1x; at 2x this rule does not apply.
     expect(window.devicePixelRatio).toBe(1);
-    const weightIn = (theme: SceneProps[`theme`]): string[] => {
-      const [first] = messagesIn(
-        mountScene({ ...base, theme, messages: [message()] })
-      );
-      const text = find(first, byClass(textDisplayStyles.textDisplay));
-      return [
-        style(text).fontWeight,
-        style(find(first, `h3 span span`)).fontWeight
-      ];
-    };
     expect(weightIn(`light`)).toStrictEqual([`500`, `600`]);
     expect(weightIn(`dark`)).toStrictEqual([`400`, `500`]);
   });

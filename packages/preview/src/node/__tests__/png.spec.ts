@@ -243,6 +243,14 @@ const cases: Record<string, Spec> = {
     interlace: true
   }
 };
+/** The pixels with colour cleared under full transparency, where a canvas keeps none, so two decodes compare byte for byte. */
+const pixels = ({ data }: Bitmap): Buffer => {
+  const out = Buffer.from(data);
+  for (let offset = 0; offset < out.length; offset += 4) {
+    if (out[offset + 3] === 0) out.fill(0, offset, offset + 3);
+  }
+  return out;
+};
 
 describe(`decodePng`, () => {
   let browser: Browser;
@@ -303,15 +311,6 @@ describe(`decodePng`, () => {
     } finally {
       await page.close();
     }
-  };
-
-  /** The pixels with colour cleared under full transparency, where a canvas keeps none, so two decodes compare byte for byte. */
-  const pixels = ({ data }: Bitmap): Buffer => {
-    const out = Buffer.from(data);
-    for (let offset = 0; offset < out.length; offset += 4) {
-      if (out[offset + 3] === 0) out.fill(0, offset, offset + 3);
-    }
-    return out;
   };
 
   it.each(Object.entries(cases))(

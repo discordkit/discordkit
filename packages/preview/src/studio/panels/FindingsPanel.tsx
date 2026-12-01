@@ -156,6 +156,13 @@ const CountMeter = ({ count }: { count: Count }): ReactElement => {
     </Meter>
   );
 };
+const meters = (list: readonly ShownCount[]): ReactElement[] =>
+  list.map((count) => (
+    <CountMeter
+      key={`${count.metric}:${formatPath(count.path)}`}
+      count={count}
+    />
+  ));
 
 /** What `lint` says about the scene: the overall state, every finding with where it is in the file, and how much of each of Discord's limits is used. */
 export const FindingsPanel = memo(
@@ -189,13 +196,6 @@ export const FindingsPanel = memo(
         ))}
       </ul>
     );
-    const meters = (list: readonly ShownCount[]): ReactElement[] =>
-      list.map((count) => (
-        <CountMeter
-          key={`${count.metric}:${formatPath(count.path)}`}
-          count={count}
-        />
-      ));
     return (
       <div className={styles.panel}>
         <output className={styles.summary}>

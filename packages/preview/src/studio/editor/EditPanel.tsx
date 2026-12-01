@@ -125,6 +125,14 @@ const findNode = (
   }
   return undefined;
 };
+const duplicateVerb = (name: string): string => `Duplicate ${name}`;
+
+const removeVerb = (name: string): string => `Remove ${name}`;
+
+const moveVerb =
+  (delta: -1 | 1) =>
+  (name: string): string =>
+    `Move ${name} ${delta === -1 ? `up` : `down`}`;
 
 /** The structured editor: the component tree, with what can be done to the selected row above it, and the selected row's form below. On an empty scene, the starting points. */
 export const EditPanel = ({
@@ -331,12 +339,6 @@ export const EditPanel = ({
       `tree`,
       verb(findNode(nodes, id)?.name ?? `component`)
     );
-  const duplicateVerb = (name: string): string => `Duplicate ${name}`;
-  const removeVerb = (name: string): string => `Remove ${name}`;
-  const moveVerb =
-    (delta: -1 | 1) =>
-    (name: string): string =>
-      `Move ${name} ${delta === -1 ? `up` : `down`}`;
 
   const menuItem = (slot: ChildSlot, after: boolean): ReactElement => (
     <MenuItem

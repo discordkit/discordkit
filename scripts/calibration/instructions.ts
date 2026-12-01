@@ -103,14 +103,14 @@ const settlesList = (tier: CaptureTier): string[] =>
     `- **${fixture.code}** ${fixture.title} (${fixture.platforms.map((platform) => platformNames[platform]).join(`, `)})`,
     ...fixture.settles.map((line) => `  - ${line}`)
   ]);
+const count = (platform: CapturePlatform, tier: CaptureTier): string =>
+  String(totalScreenshots(platform, tier));
 
 /** The whole document. */
 export const renderInstructions = (): string => {
   const essential = tierFixtures(`essential`);
   const extended = tierFixtures(`extended`);
   const markdown = tierFixtures(`markdown`);
-  const count = (platform: CapturePlatform, tier: CaptureTier): string =>
-    String(totalScreenshots(platform, tier));
   const lines = [
     `# Capturing the real Discord client`,
     ``,

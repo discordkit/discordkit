@@ -275,6 +275,10 @@ const listen = async (server: Server, port: number): Promise<number> =>
     server.once(`listening`, onListening);
     server.listen(port, host);
   });
+const same = (a: FileSnapshot | undefined, b: FileSnapshot): boolean =>
+  a !== undefined &&
+  a.exists === b.exists &&
+  (!a.exists || !b.exists || a.version === b.version);
 
 /**
  * Starts the file bridge `discordkit-preview studio` runs: a small HTTP server on the loopback interface that serves Studio's web app, the one scene file it was given, a write endpoint for that file, and a stream of change events from watching it.
@@ -341,10 +345,6 @@ export const startStudioServer = async ({
       text: read.bytes.subarray(bom ? 3 : 0).toString(`utf8`)
     };
   };
-  const same = (a: FileSnapshot | undefined, b: FileSnapshot): boolean =>
-    a !== undefined &&
-    a.exists === b.exists &&
-    (!a.exists || !b.exists || a.version === b.version);
 
   const clients = new Set<ServerResponse>();
   const broadcast = (snapshot: FileSnapshot): void => {

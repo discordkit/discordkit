@@ -117,6 +117,19 @@ const modal = JSON.stringify({
     }
   ]
 });
+/** The pixels of `box` in a PNG, row by row. */
+const crop = (
+  png: Buffer,
+  box: { x: number; y: number; width: number; height: number }
+): Buffer => {
+  const { width, data } = decodePng(png);
+  const rows: Buffer[] = [];
+  for (let y = box.y; y < box.y + box.height; y++) {
+    const start = (y * width + box.x) * 4;
+    rows.push(Buffer.from(data.subarray(start, start + box.width * 4)));
+  }
+  return Buffer.concat(rows);
+};
 
 describe(`discordkit-preview`, () => {
   let out: string;
@@ -512,20 +525,6 @@ describe(`discordkit-preview`, () => {
     }
     const results = (output: Run): Result[] =>
       (json(output) as { results: Result[] }).results;
-
-    /** The pixels of `box` in a PNG, row by row. */
-    const crop = (
-      png: Buffer,
-      box: { x: number; y: number; width: number; height: number }
-    ): Buffer => {
-      const { width, data } = decodePng(png);
-      const rows: Buffer[] = [];
-      for (let y = box.y; y < box.y + box.height; y++) {
-        const start = (y * width + box.x) * 4;
-        rows.push(Buffer.from(data.subarray(start, start + box.width * 4)));
-      }
-      return Buffer.concat(rows);
-    };
 
     it(
       `draws a desktop window and the iPhone 14 Pro side by side in one image, reports where each is, and lists for the phone the parts of this message nobody has seen in the iOS app`,

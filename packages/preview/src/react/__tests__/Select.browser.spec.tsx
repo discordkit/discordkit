@@ -224,35 +224,34 @@ describe(`a closed select menu`, () => {
     ).toBe(`study-hall`);
   });
 });
+/** Mounts a message whose `openSelect` names the select, and returns its control and list. */
+const mountOpen = (
+  select: Select
+): { control: HTMLElement; list: HTMLElement; options: HTMLElement[] } => {
+  const root = mountScene({
+    context,
+    messages: [
+      {
+        openSelect: `level`,
+        payload: {
+          components: [
+            { type: ComponentType.Container, components: [row(select)] }
+          ]
+        }
+      }
+    ]
+  });
+  const list = find(root, byClass(popoutStyles.popout));
+  return {
+    control: find(root, byClass(controlStyles.select)),
+    list,
+    options: [
+      ...list.querySelectorAll<HTMLElement>(byClass(popoutStyles.option))
+    ]
+  };
+};
 
 describe(`an open string select`, () => {
-  /** Mounts a message whose `openSelect` names the select, and returns its control and list. */
-  const mountOpen = (
-    select: Select
-  ): { control: HTMLElement; list: HTMLElement; options: HTMLElement[] } => {
-    const root = mountScene({
-      context,
-      messages: [
-        {
-          openSelect: `level`,
-          payload: {
-            components: [
-              { type: ComponentType.Container, components: [row(select)] }
-            ]
-          }
-        }
-      ]
-    });
-    const list = find(root, byClass(popoutStyles.popout));
-    return {
-      control: find(root, byClass(controlStyles.select)),
-      list,
-      options: [
-        ...list.querySelectorAll<HTMLElement>(byClass(popoutStyles.option))
-      ]
-    };
-  };
-
   it(`hangs its list 8px below the control, as wide as it`, () => {
     const { control, list } = mountOpen(stringSelect());
     expect(box(list).top - box(control).bottom).toBe(8);

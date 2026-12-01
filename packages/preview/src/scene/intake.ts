@@ -299,6 +299,7 @@ const wrap = (kind: InputKind, value: unknown): unknown => {
 /** A value shaped enough like a scene for lint, codegen and the renderer to walk. Whether its parts can be trusted is what the findings say. */
 const isSceneShaped = (value: unknown): value is Scene =>
   isObject(value) && Array.isArray(value.messages);
+const identity: Translate = (path) => [...path];
 
 /**
  * Reads whatever an agent hands over as a scene: a full scene, one message body, one modal (the `data` of a `MODAL` interaction response), an array of components or one component, as an object or a JSON string, in Discord's snake_case or discordkit's camelCase or a mix. Keys are normalised to camelCase except where they are data (the ids and file names keying a scene's context, and the field ids keying a modal's `values`).
@@ -311,7 +312,6 @@ const isSceneShaped = (value: unknown): value is Scene =>
  * const { kind, scene, findings } = readScene(`{"components":[{"type":17,"accent_color":3099502,"components":[]}],"flags":32768}`);
  */
 export const intake = (input: unknown): Intake => {
-  const identity: Translate = (path) => [...path];
   let raw = input;
   if (typeof input === `string`) {
     const parsed = parseJson(input);

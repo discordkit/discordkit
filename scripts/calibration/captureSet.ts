@@ -467,12 +467,12 @@ const embedCasesPerMessage = 4;
  * The markdown cases are screenshotted on desktop only. Whether a string parses as bold is a property of the parser, and nothing yet suggests the iOS app parses differently from desktop; the cases' look on a phone is covered by the text fixtures. Posting is the same for both, so checking that assumption needs only the same screenshots taken on a phone (the instructions say so).
  */
 export const markdownPlatforms: readonly CapturePlatform[] = [`desktop`];
+const range = (group: ReadonlyArray<{ index: number }>): string =>
+  `${caseCode(group[0].index)}–${caseCode(group.at(-1)!.index)}`;
 
 const markdownFixtures = (): FixtureDraft[] => {
   const messageCases = indexedCases.filter(({ entry }) => isMessageCase(entry));
   const embedCases = indexedCases.filter(({ entry }) => !isMessageCase(entry));
-  const range = (group: ReadonlyArray<{ index: number }>): string =>
-    `${caseCode(group[0].index)}–${caseCode(group.at(-1)!.index)}`;
   return [
     ...packCases(messageCases).map((group) => ({
       title: `Markdown in messages, ${range(group)}`,

@@ -66,6 +66,29 @@ const stubImage = async (): Promise<Response> =>
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><rect width="2" height="2" fill="#5865f2"/></svg>`,
     { headers: { "content-type": `image/svg+xml` } }
   );
+const galleryOf = (file: string): NodeApi.Scene => ({
+  context: {
+    attachments: {
+      [file]: {
+        path: fileURLToPath(
+          new URL(`../../__tests__/assets/${file}`, import.meta.url)
+        )
+      }
+    }
+  },
+  messages: [
+    {
+      payload: {
+        components: [
+          {
+            type: ComponentType.MediaGallery,
+            items: [{ media: { url: `attachment://${file}` } }]
+          }
+        ]
+      }
+    }
+  ]
+});
 
 describe(`renderScene`, () => {
   let renderScene: typeof NodeApi.renderScene;
@@ -345,29 +368,6 @@ describe(`renderScene`, () => {
   });
 
   it(`sizes a lone gallery picture from its own file when the payload does not give one, drawing it at the file's own size as the desktop client does`, async () => {
-    const galleryOf = (file: string): NodeApi.Scene => ({
-      context: {
-        attachments: {
-          [file]: {
-            path: fileURLToPath(
-              new URL(`../../__tests__/assets/${file}`, import.meta.url)
-            )
-          }
-        }
-      },
-      messages: [
-        {
-          payload: {
-            components: [
-              {
-                type: ComponentType.MediaGallery,
-                items: [{ media: { url: `attachment://${file}` } }]
-              }
-            ]
-          }
-        }
-      ]
-    });
     const wide = await renderScene(galleryOf(`panorama-21x9.png`), {
       browser,
       cacheDir

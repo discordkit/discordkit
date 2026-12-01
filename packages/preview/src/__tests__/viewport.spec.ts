@@ -24,6 +24,10 @@ import {
  */
 
 const message = { payload: { content: `Hi` } };
+const widths = (platform: string, form: string): number[] =>
+  devices
+    .filter((device) => device.platform === platform && device.form === form)
+    .map((device) => device.width);
 
 describe(`the device registry`, () => {
   it(`has the owner's phone, the iPhone 14 Pro, at 393 by 852 points and 3x, so a render of it at its own density is 1179 pixels wide like a screenshot from it`, () => {
@@ -49,12 +53,6 @@ describe(`the device registry`, () => {
   });
 
   it(`covers the smallest and largest iPhones people use, Android phones, tablets and desktop windows`, () => {
-    const widths = (platform: string, form: string): number[] =>
-      devices
-        .filter(
-          (device) => device.platform === platform && device.form === form
-        )
-        .map((device) => device.width);
     expect(Math.min(...widths(`ios`, `phone`))).toBe(375);
     expect(Math.max(...widths(`ios`, `phone`))).toBe(440);
     expect(widths(`android`, `phone`).length).toBeGreaterThanOrEqual(3);

@@ -36,6 +36,7 @@ const mountSpoiler = (
     card: find(root, byClass(containerStyles.container))
   };
 };
+const middle = (rect: DOMRect): number => rect.top + rect.height / 2;
 
 describe(`a spoilered container`, () => {
   it(`is blurred by 44px over the hidden spoiler colour, clipped to 8px corners`, () => {
@@ -64,7 +65,6 @@ describe(`a spoilered container`, () => {
     expect(style.textTransform).toBe(`uppercase`);
     expect(style.fontSize).toBe(`15px`);
     expectColor(style.backgroundColor, dark.spoilerWarning);
-    const middle = (rect: DOMRect): number => rect.top + rect.height / 2;
     expect(middle(pill.getBoundingClientRect())).toBeCloseTo(
       middle(cover.getBoundingClientRect()),
       0

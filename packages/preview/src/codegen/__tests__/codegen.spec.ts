@@ -87,6 +87,7 @@ const loadConfig = (): ts.ParsedCommandLine => {
   if (config === undefined) throw new Error(`No tsconfig for ${packageDir}`);
   return config;
 };
+const normal = (name: string): string => name.replaceAll(`\\`, `/`);
 
 /**
  * Type-checks generated files against @discordkit/client with the package's own compiler options, the way `vp check` would if the files were in the repo, and returns each error as text. One program for all files, since loading the client's types is most of the cost.
@@ -99,7 +100,6 @@ const typecheck = (files: Record<string, string>): string[] => {
       text
     ])
   );
-  const normal = (name: string): string => name.replaceAll(`\\`, `/`);
   const host = ts.createCompilerHost(options);
   const getSourceFile = host.getSourceFile.bind(host);
   host.getSourceFile = (name, version, ...rest) => {

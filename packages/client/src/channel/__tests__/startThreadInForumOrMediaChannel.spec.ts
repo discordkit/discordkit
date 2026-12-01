@@ -26,20 +26,19 @@ describe(`startThreadInForumOrMediaChannel`, { repeats: 5 }, () => {
     ).resolves.toEqual(expected);
   });
 });
+const request = (count: number) => ({
+  channel: `1234567890123456789`,
+  body: {
+    name: `Patch notes`,
+    message: {
+      embeds: Array.from({ length: count }, (_, i) => ({
+        title: `Embed ${i}`
+      }))
+    }
+  }
+});
 
 describe(`startThreadInForumOrMediaChannelSchema embeds`, () => {
-  const request = (count: number) => ({
-    channel: `1234567890123456789`,
-    body: {
-      name: `Patch notes`,
-      message: {
-        embeds: Array.from({ length: count }, (_, i) => ({
-          title: `Embed ${i}`
-        }))
-      }
-    }
-  });
-
   it(`accepts ten embeds on the thread's first message`, () => {
     expect(
       v.safeParse(startThreadInForumOrMediaChannelSchema, request(10)).success

@@ -178,25 +178,24 @@ describe(`pointing a finding into the file`, () => {
     expect(toFilePath([`locale`], shape)).toBeUndefined();
   });
 });
+/** A message holding one String Select, read the way Studio reads a file. */
+const card = (customId: string): Scene =>
+  open(
+    json([
+      {
+        type: 1,
+        components: [
+          {
+            type: 3,
+            custom_id: customId,
+            options: [{ label: `A`, value: `a` }]
+          }
+        ]
+      }
+    ])
+  ).scene;
 
 describe(`keeping the person's view settings`, () => {
-  /** A message holding one String Select, read the way Studio reads a file. */
-  const card = (customId: string): Scene =>
-    open(
-      json([
-        {
-          type: 1,
-          components: [
-            {
-              type: 3,
-              custom_id: customId,
-              options: [{ label: `A`, value: `a` }]
-            }
-          ]
-        }
-      ])
-    ).scene;
-
   it(`carries them over an agent's change to a bare payload, which could not hold them`, () => {
     const previous: Scene = {
       ...card(`pick`),

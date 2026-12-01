@@ -49,6 +49,16 @@ const premultiplied = (bitmap: Bitmap, x: number, y: number): number[] => {
 
 const inside = (bitmap: Bitmap, x: number, y: number): boolean =>
   x < bitmap.width && y < bitmap.height;
+const decode = (file: Buffer, which: string): Bitmap => {
+  try {
+    return decodePng(file);
+  } catch (error) {
+    throw new Error(
+      `@discordkit/preview could not read the ${which} image as a PNG, because ${error instanceof Error ? error.message : String(error)}. Both images must be PNG files. Check that the right file was given; an image in another format has to be converted to PNG first.`,
+      { cause: error }
+    );
+  }
+};
 
 /**
  * Compares two PNGs pixel by pixel, aligned at their top-left corners, and draws where they differ. Takes any PNG, not only this package's renders: a screenshot of the Discord client taken by another tool compares the same way. Throws when either is not a PNG, with a message that says which.
@@ -67,16 +77,6 @@ export const diffImages = (
       `@discordkit/preview cannot compare with a tolerance of ${String(tolerance)}. The tolerance is how far apart two pixels' colour channels may be and still match, on the 0 to 255 scale of an 8-bit channel. Give a number from 0 to 255, such as 8.`
     );
   }
-  const decode = (file: Buffer, which: string): Bitmap => {
-    try {
-      return decodePng(file);
-    } catch (error) {
-      throw new Error(
-        `@discordkit/preview could not read the ${which} image as a PNG, because ${error instanceof Error ? error.message : String(error)}. Both images must be PNG files. Check that the right file was given; an image in another format has to be converted to PNG first.`,
-        { cause: error }
-      );
-    }
-  };
   const first = decode(a, `first`);
   const second = decode(b, `second`);
   const width = Math.max(first.width, second.width);
