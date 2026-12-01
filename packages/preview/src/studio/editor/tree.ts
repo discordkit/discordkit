@@ -65,7 +65,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 export const isSelectType = (type: unknown): boolean =>
   selectTypes.some((select) => select === type);
 
-/** A list of child components as an array, accepting the bare object the client's action-row schema allows (#106). */
+/** A list of child components as an array, accepting the bare object a file can hold where Discord expects an array, so the tree still shows that child. */
 export const asList = (value: unknown): Array<Record<string, unknown>> =>
   (Array.isArray(value) ? value : isRecord(value) ? [value] : []).filter(
     isRecord

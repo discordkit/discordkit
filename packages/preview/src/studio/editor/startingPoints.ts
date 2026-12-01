@@ -1,5 +1,6 @@
 import { ButtonStyle } from "@discordkit/client/components/types/ButtonStyle";
 import { ComponentType } from "@discordkit/client/components/types/ComponentType";
+import { TextInputStyle } from "@discordkit/client/components/types/TextInputStyle";
 import type { Button } from "@discordkit/client/components/types/Button";
 import type { Separator } from "@discordkit/client/components/types/Separator";
 import type { TextDisplay } from "@discordkit/client/components/types/TextDisplay";
@@ -197,7 +198,7 @@ export const startingPoints: readonly StartingPoint[] = [
   {
     id: `modal`,
     name: `A button that opens a modal`,
-    description: `A message with a button, and the form it opens drawn over it: a radio group, a checkbox group and a checkbox, each in a Label.`,
+    description: `A message with a button, and the form it opens drawn over it: a radio group, a text input, a checkbox group and a checkbox, each in a Label.`,
     scene: {
       messages: [
         {
@@ -243,7 +244,17 @@ export const startingPoints: readonly StartingPoint[] = [
                 ]
               }
             },
-            // No Text Input here, though it is the commonest field: @discordkit/client's TextInput requires the deprecated `label` that a Text Input in a Label leaves out, so a correct one would open Studio on a schema error. Adding a Label from the tree starts one around a text input.
+            {
+              type: ComponentType.Label,
+              label: `What made it so?`,
+              component: {
+                type: ComponentType.TextInput,
+                customId: `reason`,
+                style: TextInputStyle.Paragraph,
+                required: false,
+                maxLength: 1000
+              }
+            },
             {
               type: ComponentType.Label,
               label: `Which part?`,

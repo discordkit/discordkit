@@ -27,13 +27,9 @@ import {
   tomeSpoilerAnswer
 } from "../../__tests__/fixtures.js";
 import {
-  checkboxGroupSheet,
-  checkboxSheet,
-  fileUploadSheet,
   modalOpening,
   modalScenes,
-  paragraphTextInputSheet,
-  radioGroupSheet
+  paragraphTextInputSheet
 } from "../../__tests__/modalFixtures.js";
 import inbouQuestionWire from "../../__tests__/wire/inbou-question.json" with { type: "json" };
 import { codegen, templateLiteral } from "../index.js";
@@ -46,11 +42,7 @@ const scenes = {
   tomeHeroCard,
   tomeSpoilerAnswer,
   sectionSheet,
-  thumbnailSheet
-};
-
-/** Scenes with select rows or File components, which @discordkit/client's schema and types reject until #106. */
-const awaitingClientFix = {
+  thumbnailSheet,
   inbouStudyPack,
   inbouSettings,
   inbouLevelPicker,
@@ -197,38 +189,12 @@ describe(`codegen output compiles and round-trips`, () => {
       });
     }
   );
-
-  /** These hold select rows and File components written the way Discord expects, which @discordkit/client's schema and types still reject (#106): intake reports `schema` findings for them and their source would not type-check yet. Until #106 lands they are only round-tripped; then they belong in `scenes` above. */
-  it.each(Object.entries(awaitingClientFix))(
-    `evaluates %s back to the payloads it was generated from, though the client's types reject its selects and files until #106`,
-    (_, scene) => {
-      const { source } = codegen(scene);
-      if (source === undefined) throw new Error(`No source generated`);
-      const messages = evaluate(source);
-      scene.messages.forEach((message, index) => {
-        const suffix = scene.messages.length === 1 ? `` : String(index + 1);
-        expect(messages[`message${suffix}`]).toStrictEqual(message.payload);
-      });
-    }
-  );
 });
 
 describe(`codegen output for modals compiles and round-trips`, () => {
-  /** Modals whose every field @discordkit/client's types describe as Discord does. */
-  const typed = {
-    radioGroupSheet,
-    checkboxGroupSheet,
-    checkboxSheet,
-    fileUploadSheet
-  };
-  /** Modals with a Text Input in a Label (the client's `TextInput` requires the deprecated `label`), a select's modal-only `required` (absent from the client's select types) or the older Action Row of a Text Input in an array (the client's `ActionRow` takes it bare). Correct for Discord, so they are round-tripped; their source does not type-check until the client's types are fixed, and then they belong in `typed`. */
-  const awaitingClientTypes = Object.fromEntries(
-    Object.entries(modalScenes).filter(([name]) => !(name in typed))
-  );
-
-  it(`type-checks every modal whose fields the client's types describe, as ModalCallbackData`, () => {
+  it(`type-checks every modal fixture against @discordkit/client, as ModalCallbackData, and a scene's message and modal written together`, () => {
     const sources = Object.fromEntries(
-      Object.entries(typed).map(([name, scene]) => [
+      Object.entries(modalScenes).map(([name, scene]) => [
         name,
         generate(scene.modal?.payload)
       ])
@@ -236,7 +202,9 @@ describe(`codegen output for modals compiles and round-trips`, () => {
     expect(Object.values(sources)[0]).toContain(
       `export const modal: ModalCallbackData = {`
     );
-    expect(typecheck(sources)).toStrictEqual([]);
+    expect(
+      typecheck({ ...sources, modalOpeningScene: generate(modalOpening) })
+    ).toStrictEqual([]);
   }, 120_000);
 
   it.each(Object.entries(modalScenes))(
@@ -257,7 +225,6 @@ describe(`codegen output for modals compiles and round-trips`, () => {
     const exports = evaluate(source);
     expect(exports.message).toStrictEqual(modalOpening.messages[0]?.payload);
     expect(exports.modal).toStrictEqual(modalOpening.modal?.payload);
-    expect(Object.keys(awaitingClientTypes)).toContain(`modalOpening`);
   });
 
   it(`writes the components a Label wraps with enum members, as it does a message's`, () => {

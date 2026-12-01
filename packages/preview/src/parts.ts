@@ -258,7 +258,7 @@ export const sceneParts = (scene: Scene): SceneParts => {
   };
 
   const row = (target: ActionRow): void => {
-    // As `ActionRow` reads it: an array, or a bare select (the client's schema, until #106).
+    // As `ActionRow` reads it: an array, or a bare object, which untyped JSON can hold.
     const children: ReadonlyArray<Button | Select | TextInput> = Array.isArray(
       target.components
     )
@@ -368,7 +368,7 @@ export const sceneParts = (scene: Scene): SceneParts => {
         field(top.component);
       } else if (top.type === ComponentType.ActionRow) {
         add(`modalLabel`);
-        // As `LegacyTextInputRow` reads it: an array, or a bare text input (the client's schema).
+        // As `LegacyTextInputRow` reads it: an array, or a bare text input, which untyped JSON can hold.
         const children: ReadonlyArray<Button | Select | TextInput> =
           Array.isArray(top.components) ? top.components : [top.components];
         for (const child of children) field(child);

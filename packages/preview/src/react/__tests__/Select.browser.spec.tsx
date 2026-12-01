@@ -19,12 +19,11 @@ import {
  * A select menu is how a card offers more choices than five buttons hold, and an author choosing its placeholder and option labels needs to see them. Values from Discord build 679963: the message select is up to 400px wide and at least 40px tall, padded 8px with 12px at the start, its placeholder in the subtle colour, 60% opacity when disabled; several chosen options are tags on the low background with 3px corners, and a member, role or channel select's are pills in a 1px muted border. Open, its list is 8px below it on the higher surface, in a 1px subtle border with 8px corners, each option padded 8px at 16px on a 20px line.
  */
 
-/** A select in its action row, in the array Discord expects. The client's `ActionRow` type has a select as a bare object (a schema defect, fixed in #106), so the row is cast. */
-const row = (select: Select): ActionRow =>
-  ({
-    type: ComponentType.ActionRow,
-    components: [select]
-  }) as unknown as ActionRow;
+/** A select in its action row. */
+const row = (select: Select): ActionRow => ({
+  type: ComponentType.ActionRow,
+  components: [select]
+});
 
 const options = (chosen: string[] = []): SelectOption[] =>
   [`N5`, `N4`, `N3`].map((label) => ({

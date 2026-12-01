@@ -17,7 +17,7 @@ export interface ActionRowProps {
 /** An Action Row: up to five buttons, or one select menu. */
 export const ActionRow = ({ component }: ActionRowProps): ReactElement => {
   const inspect = useInspect(component);
-  // Discord sends and expects an array. The client's schema has a select as a bare object (fixed in #106), so a payload typed against it may hold one; draw it the same.
+  // The type says an array, but untyped JSON can hold one child as a bare object. Intake reports that as a `schema-position` error; it is drawn the same, so the image still shows instead of the render failing.
   const children: ReadonlyArray<Button | Select | TextInput> = Array.isArray(
     component.components
   )

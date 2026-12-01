@@ -138,7 +138,7 @@ describe(`an iPhone's report`, () => {
           emoji: { name: `✅` }
         }
       ]
-    } as never);
+    });
     expect(viewportFidelity(button, iphone).limits).toHaveLength(1);
     // A server's own emoji is an image the app draws as we do.
     expect(

@@ -120,7 +120,7 @@ export type OpenSelectLookup =
   | { select: Record<string, unknown> }
   | { problem: `missing` | `notStringSelect` };
 
-/** Finds the first component in a message's tree with this `customId`, searching every `components` list (an action row's may be a bare object, as the client's schema has it), and says whether it is a string select, the only kind the preview can draw open. Shared by lint and the renderer, so they agree. */
+/** Finds the first component in a message's tree with this `customId`, searching every `components` list (in untyped input an action row's may be a bare object), and says whether it is a string select, the only kind the preview can draw open. Shared by lint and the renderer, so they agree. */
 export const findOpenSelect = (
   components: unknown,
   customId: string

@@ -1,5 +1,5 @@
 /**
- * Turns the capture set into the requests that post it: Discord's wire format (snake_case keys, through `@discordkit/core`'s own key utility), the files a fixture names with `attachment://` as a multipart upload, and the order of posts and edits. The client's validated functions are not used, because on this branch its schemas refuse payloads Discord accepts (a select in an action row, a File without `name` and `size`, an embed that leaves fields out), fixed in #106.
+ * Turns the capture set into the requests that post it: Discord's wire format (snake_case keys, through `@discordkit/core`'s own key utility), the files a fixture names with `attachment://` as a multipart upload, and the order of posts and edits. The requests are built here as plain data rather than through the client's validated functions.
  *
  * Pure: the plan is data, so the dry run prints it and the poster sends it, and they cannot disagree.
  */

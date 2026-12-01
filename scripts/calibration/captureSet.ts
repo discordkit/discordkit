@@ -180,12 +180,11 @@ const row = (...components: Button[]): ActionRow => ({
   components
 });
 
-/** A select in its action row, in the array Discord expects; cast past the client's type, which holds a bare select (#106). */
-const selectRow = (select: Select): ActionRow =>
-  ({
-    type: ComponentType.ActionRow,
-    components: [select]
-  }) as unknown as ActionRow;
+/** A select in its action row. */
+const selectRow = (select: Select): ActionRow => ({
+  type: ComponentType.ActionRow,
+  components: [select]
+});
 
 const separator = (
   spacing: 1 | 2,

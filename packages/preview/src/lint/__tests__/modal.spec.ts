@@ -49,29 +49,18 @@ const codes = (input: unknown): string[] =>
   lint(input).findings.map(({ code }) => code);
 
 describe(`lint on the modal fixtures`, () => {
-  /** What intake reports for shapes that are right for Discord but not for @discordkit/client's schemas (see `modalFixtures.ts`): a Text Input in a Label without the deprecated `label` the client requires, and a Text Input in an Action Row's array, which the client's `ActionRow` takes only bare. Lint's own warning about the deprecated row is expected too. */
-  const clientDefects = new Set([`schema`, `schema-position`]);
-  const expectedWarnings = new Set([`text-input-legacy-row`]);
+  /** The sheet of the older form shows three Action Rows of a Text Input on purpose, and lint warns that each is deprecated. */
+  const expected: Partial<Record<string, string[]>> = {
+    legacyTextInputSheet: Array.from(
+      { length: 3 },
+      () => `text-input-legacy-row`
+    )
+  };
 
   it.each(Object.entries(modalScenes))(
-    `finds nothing wrong with %s beyond the client schema's known defects`,
-    (_, scene) => {
-      const result = lint(scene);
-      const ours = result.findings.filter(
-        (finding) =>
-          !clientDefects.has(finding.code) &&
-          !expectedWarnings.has(finding.code)
-      );
-      expect(ours).toStrictEqual([]);
-      for (const finding of result.findings.filter((item) =>
-        clientDefects.has(item.code)
-      )) {
-        // Tighten to "no findings" once the client's TextInput no longer requires `label` and its ActionRow takes an array.
-        expect(
-          finding.path.at(-1) === `label` ||
-            finding.path.at(-1) === `components`
-        ).toBe(true);
-      }
+    `finds nothing wrong with %s, beyond the deprecated rows the older form's sheet shows on purpose`,
+    (name, scene) => {
+      expect(codes(scene)).toStrictEqual(expected[name] ?? []);
     }
   );
 

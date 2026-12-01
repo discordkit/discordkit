@@ -176,7 +176,7 @@ const FileForm = ({ name }: { name: string }): ReactElement => (
       label="File"
       code
       placeholder="attachment://notes.txt"
-      help="attachment://name of a file uploaded with the message. Discord fills in its name and size on the message it returns. Until #106 lands, the client's schema asks for those too, so a finding about them shows here."
+      help="attachment://name of a file uploaded with the message. Discord fills in its name and size on the message it returns."
     />
     <SwitchControl name={at(name, `spoiler`)} label="Spoiler" />
   </>

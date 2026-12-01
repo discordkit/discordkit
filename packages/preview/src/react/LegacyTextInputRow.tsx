@@ -22,7 +22,7 @@ export const LegacyTextInputRow = ({
 }: LegacyTextInputRowProps): ReactElement => {
   const { values, submitted } = useModalState();
   const inspect = useInspect(component);
-  // Discord sends and expects an array; the client's schema has a text input here as a bare object (see `ActionRow.tsx`).
+  // Untyped JSON can hold the text input as a bare object rather than in an array; drawn the same, as `ActionRow.tsx` does.
   const children = Array.isArray(component.components)
     ? component.components
     : [component.components];

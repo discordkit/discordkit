@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import { renderToStaticMarkup } from "react-dom/server";
+import type { ActionRow } from "@discordkit/client/components/types/ActionRow";
 import { ComponentType } from "@discordkit/client/components/types/ComponentType";
+import type { Select } from "@discordkit/client/components/types/Select";
 import { MessageFlag } from "@discordkit/client/messages/types/MessageFlag";
+import { lint } from "../../lint/index.js";
+import { sceneParts } from "../../parts.js";
 import type { SceneMessage } from "../../scene.js";
 import { isComponentsV2 } from "../Message.js";
 import { Scene } from "../Scene.js";
@@ -24,9 +28,11 @@ const v2WithContent: SceneMessage[] = [
   }
 ];
 
-/** A select in its action row, in the array Discord expects. The client's `ActionRow` type has a select as a bare object (#106), so the row is cast. */
-const selectRow = (select: Record<string, unknown>): never =>
-  ({ type: ComponentType.ActionRow, components: [select] }) as never;
+/** A select in its action row. */
+const selectRow = (select: Select): ActionRow => ({
+  type: ComponentType.ActionRow,
+  components: [select]
+});
 
 /** A message holding a user select and a string select, with `openSelect` naming the given `customId`. */
 const withOpenSelect = (openSelect: string): SceneMessage[] => [
@@ -93,6 +99,54 @@ describe(`scene`, () => {
     expect(markup).toContain(`anchor-name:--dkp-open-select-0`);
     expect(markup).toContain(`position-anchor:--dkp-open-select-0`);
   });
+
+  it.each([
+    [
+      `a select in a message`,
+      {
+        components: [
+          {
+            type: 1,
+            components: {
+              type: 3,
+              custom_id: `pick`,
+              placeholder: `Pick one`,
+              options: [{ label: `A`, value: `a` }]
+            }
+          }
+        ]
+      },
+      [`schema-position`],
+      `select`,
+      `Pick one`
+    ],
+    [
+      `a text input in a modal`,
+      {
+        custom_id: `form`,
+        title: `Form`,
+        components: [
+          {
+            type: 1,
+            components: { type: 4, custom_id: `name`, style: 1, label: `Name` }
+          }
+        ]
+      },
+      [`schema-position`, `text-input-legacy-row`],
+      `shortTextInput`,
+      `Name`
+    ]
+  ] as const)(
+    `reports an Action Row holding %s as a bare object, where Discord expects an array, and still draws it, since untyped JSON can hold one`,
+    (_, input, codes, part, drawn) => {
+      const { scene, findings } = lint(input);
+      expect(findings.map(({ code }) => code)).toStrictEqual(codes);
+      expect(findings[0]?.path).toStrictEqual([`components`, 0, `components`]);
+      if (scene === undefined) throw new Error(`No scene read`);
+      expect(sceneParts(scene).parts).toContain(part);
+      expect(renderToStaticMarkup(<Scene {...scene} />)).toContain(drawn);
+    }
+  );
 
   it(`writes the scene's locale as the page language, which is what switches Discord's font stack`, () => {
     expect(renderToStaticMarkup(<Scene locale="ja" messages={one} />)).toMatch(

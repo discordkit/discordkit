@@ -1,12 +1,7 @@
 import type { ReactElement } from "react";
 import { ComponentType } from "@discordkit/client/components/types/ComponentType";
 import type { Label } from "@discordkit/client/components/types/Label";
-import {
-  fieldCount,
-  fieldProblem,
-  fieldValue,
-  type FieldLike
-} from "../modal.js";
+import { fieldCount, fieldProblem, fieldValue } from "../modal.js";
 import { CheckboxField } from "./CheckboxField.js";
 import { FieldFrame, type FieldFrameProps } from "./FieldFrame.js";
 import { ModalFieldControl } from "./ModalFieldControl.js";
@@ -40,17 +35,16 @@ export const ModalLabel = ({ component }: ModalLabelProps): ReactElement => {
       />
     );
   }
-  // Every field but a checkbox has `required`, defaulting to true; the client's schema types leave it off the selects, which accept it in a modal.
-  const read: FieldLike = field;
+  // Every field but a checkbox has `required`, defaulting to true.
   const problem = submitted
-    ? fieldProblem(read, fieldCount(read, value))
+    ? fieldProblem(field, fieldCount(field, value))
     : null;
   return (
     <FieldFrame
       component={component}
       title={component.label}
       description={component.description}
-      required={read.required !== false}
+      required={field.required !== false}
       problem={problem}
       noun={nounFor(field.type)}
     >

@@ -10,21 +10,12 @@ import type { Scene, SceneModal } from "../scene.js";
 
 /**
  * Modals, written the way Discord's component reference has them, for the renderer's, lint's and codegen's specs and for review renders. The scenes are invented: an app that collects bug reports.
- *
- * Two shapes here are correct for Discord but not for @discordkit/client's types and schemas, and are cast through `unknown` where they are built, so intake reports `schema` findings for them that the specs expect:
- * - A Text Input inside a Label has no `label` of its own (the reference calls that field deprecated), but the client's `TextInput` requires one.
- * - The older form of a field, an Action Row holding a Text Input, holds it in an array, as Discord sends and expects; the client's `ActionRow` takes a text input only as a bare object (the same defect as a select in a row, fixed for selects by #106).
- * - A select's `required` is a modal-only field the client's select types do not have; it is not a schema finding, since the schema drops unknown keys.
  */
 
 const app = `1311000000000000301`;
 
 /** A file in `./assets`, relative to the package, where the specs and the command line run. Written as a plain path, not through `node:url`, so the browser specs can import these fixtures; nothing reads these files, since an upload's card shows only the name and the size given here. */
 const asset = (name: string): string => `src/__tests__/assets/${name}`;
-
-/** A field component as Discord expects it, which the client's types do not describe (see above). */
-const field = (value: Record<string, unknown>): Label[`component`] =>
-  value as unknown as Label[`component`];
 
 const label = (
   text: string,
@@ -37,12 +28,11 @@ const label = (
   component
 });
 
-/** The older form: an Action Row holding one Text Input with its own `label`, in an array (see above). */
-const legacyRow = (input: TextInput): ActionRow =>
-  ({
-    type: ComponentType.ActionRow,
-    components: [input]
-  }) as unknown as ActionRow;
+/** The older form: an Action Row holding one Text Input with its own `label`. */
+const legacyRow = (input: TextInput): ActionRow => ({
+  type: ComponentType.ActionRow,
+  components: [input]
+});
 
 const context: Scene[`context`] = {
   users: { [app]: { name: `Bug Catcher`, bot: true, verified: true } },
@@ -73,51 +63,42 @@ const reportModal = {
       type: ComponentType.TextDisplay,
       content: `Tell us what went wrong. A moderator reads every report.`
     },
-    label(
-      `Where did it happen?`,
-      field({
-        type: ComponentType.StringSelect,
-        customId: `bug_area`,
-        placeholder: `Choose an area`,
-        options: [
-          { label: `Quiz cards`, value: `quiz` },
-          { label: `Study packs`, value: `packs` },
-          { label: `Settings`, value: `settings` }
-        ]
-      })
-    ),
-    label(
-      `What happened?`,
-      field({
-        type: ComponentType.TextInput,
-        customId: `bug_summary`,
-        style: TextInputStyle.Short,
-        maxLength: 80,
-        placeholder: `One line, like "the timer never stops"`
-      })
-    ),
+    label(`Where did it happen?`, {
+      type: ComponentType.StringSelect,
+      customId: `bug_area`,
+      placeholder: `Choose an area`,
+      options: [
+        { label: `Quiz cards`, value: `quiz` },
+        { label: `Study packs`, value: `packs` },
+        { label: `Settings`, value: `settings` }
+      ]
+    }),
+    label(`What happened?`, {
+      type: ComponentType.TextInput,
+      customId: `bug_summary`,
+      style: TextInputStyle.Short,
+      maxLength: 80,
+      placeholder: `One line, like "the timer never stops"`
+    }),
     label(
       `Steps to reproduce`,
-      field({
+      {
         type: ComponentType.TextInput,
         customId: `bug_steps`,
         style: TextInputStyle.Paragraph,
         minLength: 20,
         maxLength: 1000,
         placeholder: `1. Open a quiz\n2. …`
-      }),
+      },
       `The more detail, the faster we can fix it.`
     ),
-    label(
-      `Screenshots`,
-      field({
-        type: ComponentType.FileUpload,
-        customId: `bug_files`,
-        minValues: 0,
-        maxValues: 3,
-        required: false
-      })
-    )
+    label(`Screenshots`, {
+      type: ComponentType.FileUpload,
+      customId: `bug_files`,
+      minValues: 0,
+      maxValues: 3,
+      required: false
+    })
   ] satisfies Component[]
 };
 
@@ -182,42 +163,33 @@ export const shortTextInputSheet = modalScene({
     components: [
       label(
         `Empty`,
-        field({
+        {
           type: ComponentType.TextInput,
           customId: `empty`,
           style: TextInputStyle.Short,
           required: false,
           placeholder: `A placeholder`
-        }),
+        },
         `Optional, so no error after Submit.`
       ),
-      label(
-        `Filled`,
-        field({
-          type: ComponentType.TextInput,
-          customId: `filled`,
-          style: TextInputStyle.Short,
-          placeholder: `A placeholder`
-        })
-      ),
-      label(
-        `Required`,
-        field({
-          type: ComponentType.TextInput,
-          customId: `required`,
-          style: TextInputStyle.Short,
-          placeholder: `A placeholder`
-        })
-      ),
-      label(
-        `Too short`,
-        field({
-          type: ComponentType.TextInput,
-          customId: `short`,
-          style: TextInputStyle.Short,
-          minLength: 10
-        })
-      )
+      label(`Filled`, {
+        type: ComponentType.TextInput,
+        customId: `filled`,
+        style: TextInputStyle.Short,
+        placeholder: `A placeholder`
+      }),
+      label(`Required`, {
+        type: ComponentType.TextInput,
+        customId: `required`,
+        style: TextInputStyle.Short,
+        placeholder: `A placeholder`
+      }),
+      label(`Too short`, {
+        type: ComponentType.TextInput,
+        customId: `short`,
+        style: TextInputStyle.Short,
+        minLength: 10
+      })
     ]
   },
   values: { filled: `Something typed in`, short: `Too few` },
@@ -232,34 +204,28 @@ export const paragraphTextInputSheet = modalScene({
     components: [
       label(
         `Empty`,
-        field({
+        {
           type: ComponentType.TextInput,
           customId: `empty`,
           style: TextInputStyle.Paragraph,
           required: false,
           maxLength: 4000,
           placeholder: `Write your feedback here...`
-        }),
+        },
         `Optional, with a counter.`
       ),
-      label(
-        `Filled`,
-        field({
-          type: ComponentType.TextInput,
-          customId: `filled`,
-          style: TextInputStyle.Paragraph,
-          maxLength: 200,
-          value: `Pre-filled by the bot.\nA second line, and a third that runs on long enough to wrap onto the next line of the box.`
-        })
-      ),
-      label(
-        `Required`,
-        field({
-          type: ComponentType.TextInput,
-          customId: `required`,
-          style: TextInputStyle.Paragraph
-        })
-      )
+      label(`Filled`, {
+        type: ComponentType.TextInput,
+        customId: `filled`,
+        style: TextInputStyle.Paragraph,
+        maxLength: 200,
+        value: `Pre-filled by the bot.\nA second line, and a third that runs on long enough to wrap onto the next line of the box.`
+      }),
+      label(`Required`, {
+        type: ComponentType.TextInput,
+        customId: `required`,
+        style: TextInputStyle.Paragraph
+      })
     ]
   },
   submitted: true
@@ -271,23 +237,20 @@ export const stringSelectModalSheet = modalScene({
     customId: `string_sheet`,
     title: `String select`,
     components: [1, 2, 3].map((index) =>
-      label(
-        [`Empty`, `Chosen`, `Required`][index - 1],
-        field({
-          type: ComponentType.StringSelect,
-          customId: `select_${String(index)}`,
-          placeholder: `Make a choice`,
-          options: [
-            {
-              label: `Quiz cards`,
-              value: `quiz`,
-              emoji: { id: null, name: `🃏` }
-            },
-            { label: `Study packs`, value: `packs` }
-          ],
-          ...(index === 1 ? { required: false } : {})
-        })
-      )
+      label([`Empty`, `Chosen`, `Required`][index - 1], {
+        type: ComponentType.StringSelect,
+        customId: `select_${String(index)}`,
+        placeholder: `Make a choice`,
+        options: [
+          {
+            label: `Quiz cards`,
+            value: `quiz`,
+            emoji: { id: null, name: `🃏` }
+          },
+          { label: `Study packs`, value: `packs` }
+        ],
+        ...(index === 1 ? { required: false } : {})
+      })
     )
   },
   values: { select_2: [`quiz`] },
@@ -300,29 +263,23 @@ export const otherSelectsModalSheet = modalScene({
     customId: `other_selects_sheet`,
     title: `User, role, mentionable, channel`,
     components: [
-      label(
-        `User select`,
-        field({ type: ComponentType.UserSelect, customId: `user` })
-      ),
-      label(
-        `Role select`,
-        field({ type: ComponentType.RoleSelect, customId: `role` })
-      ),
-      label(
-        `Mentionable select`,
-        field({
-          type: ComponentType.MentionableSelect,
-          customId: `mentionable`
-        })
-      ),
-      label(
-        `Channel select`,
-        field({
-          type: ComponentType.ChannelSelect,
-          customId: `channel`,
-          required: false
-        })
-      )
+      label(`User select`, {
+        type: ComponentType.UserSelect,
+        customId: `user`
+      }),
+      label(`Role select`, {
+        type: ComponentType.RoleSelect,
+        customId: `role`
+      }),
+      label(`Mentionable select`, {
+        type: ComponentType.MentionableSelect,
+        customId: `mentionable`
+      }),
+      label(`Channel select`, {
+        type: ComponentType.ChannelSelect,
+        customId: `channel`,
+        required: false
+      })
     ]
   },
   values: { user: [app], role: [`1311000000000000401`] },
@@ -335,27 +292,21 @@ export const fileUploadSheet = modalScene({
     customId: `upload_sheet`,
     title: `File upload`,
     components: [
-      label(
-        `Empty`,
-        field({
-          type: ComponentType.FileUpload,
-          customId: `empty`,
-          required: false,
-          minValues: 0
-        })
-      ),
-      label(
-        `Two files`,
-        field({
-          type: ComponentType.FileUpload,
-          customId: `files`,
-          maxValues: 10
-        })
-      ),
-      label(
-        `Required`,
-        field({ type: ComponentType.FileUpload, customId: `required` })
-      )
+      label(`Empty`, {
+        type: ComponentType.FileUpload,
+        customId: `empty`,
+        required: false,
+        minValues: 0
+      }),
+      label(`Two files`, {
+        type: ComponentType.FileUpload,
+        customId: `files`,
+        maxValues: 10
+      }),
+      label(`Required`, {
+        type: ComponentType.FileUpload,
+        customId: `required`
+      })
     ]
   },
   values: {
@@ -376,32 +327,26 @@ export const radioGroupSheet = modalScene({
     customId: `radio_sheet`,
     title: `Radio group`,
     components: [
-      label(
-        `Empty`,
-        field({
-          type: ComponentType.RadioGroup,
-          customId: `empty`,
-          required: false,
-          options: classes
-        })
-      ),
+      label(`Empty`, {
+        type: ComponentType.RadioGroup,
+        customId: `empty`,
+        required: false,
+        options: classes
+      }),
       label(
         `Chosen`,
-        field({
+        {
           type: ComponentType.RadioGroup,
           customId: `chosen`,
           options: classes
-        }),
+        },
         `Your class decides how you play.`
       ),
-      label(
-        `Required`,
-        field({
-          type: ComponentType.RadioGroup,
-          customId: `required`,
-          options: classes.slice(0, 2)
-        })
-      )
+      label(`Required`, {
+        type: ComponentType.RadioGroup,
+        customId: `required`,
+        options: classes.slice(0, 2)
+      })
     ]
   },
   values: { chosen: `rogue` },
@@ -420,34 +365,28 @@ export const checkboxGroupSheet = modalScene({
     customId: `checkbox_group_sheet`,
     title: `Checkbox group`,
     components: [
-      label(
-        `Empty`,
-        field({
-          type: ComponentType.CheckboxGroup,
-          customId: `empty`,
-          required: false,
-          minValues: 0,
-          options: days
-        })
-      ),
+      label(`Empty`, {
+        type: ComponentType.CheckboxGroup,
+        customId: `empty`,
+        required: false,
+        minValues: 0,
+        options: days
+      }),
       label(
         `Ticked`,
-        field({
+        {
           type: ComponentType.CheckboxGroup,
           customId: `ticked`,
           options: days
-        }),
+        },
         `Choose every day you are free.`
       ),
-      label(
-        `Too few`,
-        field({
-          type: ComponentType.CheckboxGroup,
-          customId: `few`,
-          minValues: 2,
-          options: days
-        })
-      )
+      label(`Too few`, {
+        type: ComponentType.CheckboxGroup,
+        customId: `few`,
+        minValues: 2,
+        options: days
+      })
     ]
   },
   values: { ticked: [`mon`, `sat`], few: [`wed`] },
@@ -462,20 +401,20 @@ export const checkboxSheet = modalScene({
     components: [
       label(
         `Send me a copy`,
-        field({ type: ComponentType.Checkbox, customId: `copy` }),
+        { type: ComponentType.Checkbox, customId: `copy` },
         `Unticked.`
       ),
-      label(
-        `I have read the rules`,
-        field({ type: ComponentType.Checkbox, customId: `rules` })
-      ),
+      label(`I have read the rules`, {
+        type: ComponentType.Checkbox,
+        customId: `rules`
+      }),
       label(
         `Notify the moderators`,
-        field({
+        {
           type: ComponentType.Checkbox,
           customId: `notify`,
           default: true
-        }),
+        },
         `Ticked by its default.`
       )
     ]

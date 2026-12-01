@@ -336,7 +336,7 @@ describe(`components`, () => {
 });
 
 /**
- * Selects in rows here are written as Discord expects, in an array, which @discordkit/client's schema still rejects (#106), and File components leave out `name` and `size`, which it still requires (#106). So these tests look for the lint finding they are about rather than asserting the whole list of findings; once #106 lands, each could assert that its finding is the only one.
+ * Each test here asserts that its finding is the only one, so a payload that breaks exactly one rule is reported for exactly that rule.
  */
 describe(`sections, files and select menus`, () => {
   const select = (
@@ -349,15 +349,17 @@ describe(`sections, files and select menus`, () => {
   });
   const thumbnail = { type: 11, media: { url: `https://example.com/a.png` } };
 
+  /** The one finding lint reports for this input, failing unless it is the one with this code. */
+  const onlyFinding = (input: unknown, code: LintCode) => {
+    const { findings } = lint(input);
+    expect(findings.map((finding) => finding.code)).toStrictEqual([code]);
+    return findings[0];
+  };
+
   it.each(Object.entries(componentFixtures))(
-    `finds no lint problem in the %s card, whose only findings are the client's schema defects (#106)`,
+    `finds nothing wrong with the %s card`,
     (_, scene) => {
-      const result = lint(scene);
-      expect(
-        result.findings.filter(
-          ({ code }) => code !== `schema` && code !== `schema-position`
-        )
-      ).toStrictEqual([]);
+      expect(lint(scene).findings).toStrictEqual([]);
     }
   );
 
@@ -372,7 +374,7 @@ describe(`sections, files and select menus`, () => {
         accessory: thumbnail
       };
       expect(
-        findingFor(card(section), `section-component-count`)
+        onlyFinding(card(section), `section-component-count`)
       ).toMatchObject({
         severity: `error`,
         path: [`components`, 0, `components`, 0, `components`]
@@ -391,16 +393,14 @@ describe(`sections, files and select menus`, () => {
 
   it(`catches a File that points at a web address, since a File shows only a file uploaded with the message`, () => {
     const file = { type: 13, file: { url: `https://example.com/notes.txt` } };
-    expect(findingFor(card(file), `file-not-attachment`)).toMatchObject({
+    expect(onlyFinding(card(file), `file-not-attachment`)).toMatchObject({
       severity: `error`,
       path: [`components`, 0, `components`, 0, `file`, `url`]
     });
+    // A bare payload has no scene to supply the uploaded file, so the only finding is that it is missing.
     expect(
-      findingFor(
-        card({ type: 13, file: { url: `attachment://notes.txt` } }),
-        `file-not-attachment`
-      )
-    ).toBeUndefined();
+      codes(card({ type: 13, file: { url: `attachment://notes.txt` } }))
+    ).toStrictEqual([`attachment-missing`]);
   });
 
   it(`catches a string select with more than 25 options`, () => {
@@ -409,7 +409,7 @@ describe(`sections, files and select menus`, () => {
       value: String(index)
     }));
     expect(
-      findingFor(card(row(select({ options }))), `select-option-count`)?.path
+      onlyFinding(card(row(select({ options }))), `select-option-count`)?.path
     ).toStrictEqual([
       `components`,
       0,
@@ -420,11 +420,8 @@ describe(`sections, files and select menus`, () => {
       `options`
     ]);
     expect(
-      findingFor(
-        card(row(select({ options: options.slice(0, 25) }))),
-        `select-option-count`
-      )
-    ).toBeUndefined();
+      codes(card(row(select({ options: options.slice(0, 25) }))))
+    ).toStrictEqual([]);
   });
 
   it.each([
@@ -438,7 +435,7 @@ describe(`sections, files and select menus`, () => {
     const ok = select({
       options: [{ label: `N5`, value: `n5`, [field]: `x`.repeat(100) }]
     });
-    expect(findingFor(card(row(long)), code)?.path).toStrictEqual([
+    expect(onlyFinding(card(row(long)), code)?.path).toStrictEqual([
       `components`,
       0,
       `components`,
@@ -449,45 +446,39 @@ describe(`sections, files and select menus`, () => {
       0,
       field
     ]);
-    expect(findingFor(card(row(ok)), code)).toBeUndefined();
+    expect(codes(card(row(ok)))).toStrictEqual([]);
   });
 
   it(`catches a placeholder over 150 characters on any select`, () => {
     for (const type of [3, 5, 6, 7, 8]) {
       const menu = { ...select({ type }), placeholder: `x`.repeat(151) };
       expect(
-        findingFor(card(row(menu)), `select-placeholder-length`)
+        onlyFinding(card(row(menu)), `select-placeholder-length`)
       ).toMatchObject({
         severity: `error`
       });
     }
     expect(
-      findingFor(
-        card(row(select({ placeholder: `x`.repeat(150) }))),
-        `select-placeholder-length`
-      )
-    ).toBeUndefined();
+      codes(card(row(select({ placeholder: `x`.repeat(150) }))))
+    ).toStrictEqual([]);
   });
 
   it(`catches min_values or max_values above 25`, () => {
     expect(
-      findingFor(
+      onlyFinding(
         card(row(select({ max_values: 26 }))),
         `select-values-range`
       )?.path.at(-1)
     ).toBe(`max_values`);
     expect(
-      findingFor(
+      onlyFinding(
         card(row(select({ min_values: 26 }))),
         `select-values-range`
       )?.path.at(-1)
     ).toBe(`min_values`);
     expect(
-      findingFor(
-        card(row(select({ min_values: 0, max_values: 25 }))),
-        `select-values-range`
-      )
-    ).toBeUndefined();
+      codes(card(row(select({ min_values: 0, max_values: 25 }))))
+    ).toStrictEqual([]);
   });
 
   it(`catches more default values than max_values allows, counting Discord's default of 1 when it is unset`, () => {
@@ -499,21 +490,21 @@ describe(`sections, files and select menus`, () => {
         { id: `1311000000000000102`, type: `user` }
       ]
     };
-    expect(findingFor(card(row(users)), `select-default-count`)).toMatchObject({
-      severity: `error`,
-      path: [
-        `components`,
-        0,
-        `components`,
-        0,
-        `components`,
-        0,
-        `default_values`
-      ]
-    });
-    expect(
-      findingFor(card(row({ ...users, max_values: 2 })), `select-default-count`)
-    ).toBeUndefined();
+    expect(onlyFinding(card(row(users)), `select-default-count`)).toMatchObject(
+      {
+        severity: `error`,
+        path: [
+          `components`,
+          0,
+          `components`,
+          0,
+          `components`,
+          0,
+          `default_values`
+        ]
+      }
+    );
+    expect(codes(card(row({ ...users, max_values: 2 })))).toStrictEqual([]);
   });
 
   it(`catches fewer default values than min_values asks for`, () => {
@@ -524,7 +515,7 @@ describe(`sections, files and select menus`, () => {
       max_values: 3,
       default_values: [{ id: `1311000000000000201`, type: `role` }]
     };
-    expect(findingFor(card(row(roles)), `select-default-count`)).toBeDefined();
+    expect(onlyFinding(card(row(roles)), `select-default-count`)).toBeDefined();
   });
 
   it(`catches a scene's openSelect that names no component, or a select that is not a string select`, () => {
@@ -536,15 +527,15 @@ describe(`sections, files and select menus`, () => {
         }
       ]
     });
-    expect(findingFor(scene(`nothing`), `open-select-missing`)).toMatchObject({
+    expect(onlyFinding(scene(`nothing`), `open-select-missing`)).toMatchObject({
       severity: `error`,
       path: [`messages`, 0, `open_select`],
       message: expect.stringMatching(/no component in this message/)
     });
-    expect(findingFor(scene(`buddy`), `open-select-missing`)?.message).toMatch(
+    expect(onlyFinding(scene(`buddy`), `open-select-missing`)?.message).toMatch(
       /not a String Select/
     );
-    expect(findingFor(scene(`level`), `open-select-missing`)).toBeUndefined();
+    expect(codes(scene(`level`))).toStrictEqual([]);
   });
 });
 

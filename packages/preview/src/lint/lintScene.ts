@@ -118,7 +118,7 @@ const visitComponents = (
     position: Position,
     insideUnsupported: boolean
   ): void => {
-    // The client's schema has a select menu in an action row as a bare object; Discord expects an array. Accept either.
+    // Discord expects an array, but untyped input can hold one component as a bare object, which intake reports; lint still checks the component.
     const entries = Array.isArray(items)
       ? items.map((item: unknown, index): [unknown, Path] => [
           item,
@@ -557,7 +557,7 @@ export const lintScene = (scene: Scene): LintSceneResult => {
             `text-input-label`,
             `warning`,
             [...path, `label`],
-            `This text input sits in a Label and also has a \`label\` of its own, which Discord's reference calls deprecated in favour of the Label's \`label\` and \`description\`; the client shows the Label's. Remove the text input's \`label\`. (@discordkit/client's schema still requires it, which is a defect in the schema.)`
+            `This text input sits in a Label and also has a \`label\` of its own, which Discord's reference calls deprecated in favour of the Label's \`label\` and \`description\`; the client shows the Label's. Remove the text input's \`label\`.`
           );
         }
       }

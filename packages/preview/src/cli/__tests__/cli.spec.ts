@@ -88,7 +88,7 @@ const unsupported = JSON.stringify({
   ]
 });
 
-/** A modal in Discord's wire format, as a bot passes it as a `MODAL` response's `data`, holding only fields @discordkit/client's schema accepts as Discord does. */
+/** A modal in Discord's wire format, as a bot passes it as a `MODAL` response's `data`. */
 const modal = JSON.stringify({
   custom_id: `class_modal`,
   title: `Class Selection`,

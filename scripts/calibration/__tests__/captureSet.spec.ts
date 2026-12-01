@@ -318,19 +318,10 @@ describe(`every fixture would be accepted by Discord`, () => {
     expect(refused).toEqual([]);
   });
 
-  it(`passes the preview's lint with no errors but the client schema's known false ones (#106)`, () => {
+  it(`passes the preview's lint with no errors`, () => {
     const errors = captureSet.flatMap((fixture) =>
       lint(fixtureScene(fixture))
-        .findings.filter(
-          (finding) =>
-            finding.severity === `error` &&
-            // The client's schemas refuse a select in an action row and a File without `name` and `size`, both of which Discord takes; fixed in #106.
-            finding.code !== `schema-position` &&
-            !(
-              finding.code === `schema` &&
-              [`name`, `size`].includes(String(finding.path.at(-1)))
-            )
-        )
+        .findings.filter((finding) => finding.severity === `error`)
         .map((finding) => `${fixture.code}: ${finding.message}`)
     );
     expect(errors).toEqual([]);

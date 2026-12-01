@@ -53,7 +53,7 @@ const shift =
 
 const listAt = (scene: Scene, list: readonly PathSegment[]): unknown[] => {
   const value = valueAt(scene, list);
-  // An action row's lone select as a bare object (#106) becomes the array Discord expects once it is edited.
+  // A lone child a file holds as a bare object, such as an action row's select, becomes the array Discord expects once it is edited.
   return Array.isArray(value) ? [...value] : isObject(value) ? [value] : [];
 };
 

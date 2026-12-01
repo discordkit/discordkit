@@ -603,8 +603,6 @@ export const embedSheet: Scene = {
 
 /*
  * Sections, thumbnails, files, select menus and spoilered containers. Neither bot posts these yet, so the cards below are shaped like ones they plausibly would: a hero card, a study pack, a settings panel and a spoilered answer. Each is followed by a review sheet that puts one component through its cases.
- *
- * Two schema defects in @discordkit/client affect these, both fixed in #106: the client's `ActionRow` type holds a select as a bare object where Discord expects an array, and its `File` type requires `name` and `size`, which only Discord's responses carry. The payloads here are written the way Discord expects, so they are cast past the client's types, and intake reports `schema` errors for every select row and every File without `name` and `size` until #106 lands. Tighten the specs that note this once it has.
  */
 
 const text = (content: string): TextDisplay => ({
@@ -612,20 +610,18 @@ const text = (content: string): TextDisplay => ({
   content
 });
 
-/** A select menu in its action row, in the array Discord expects. Cast past the client's `ActionRow` type, which holds a select as a bare object (#106). */
-const selectRow = (select: Select): ActionRow =>
-  ({
-    type: ComponentType.ActionRow,
-    components: [select]
-  }) as unknown as ActionRow;
+/** A select menu in its action row. */
+const selectRow = (select: Select): ActionRow => ({
+  type: ComponentType.ActionRow,
+  components: [select]
+});
 
-/** A File component as a request sends it, naming an uploaded file. Discord fills in `name` and `size` on the message it returns; the client's `File` type requires them (#106), so this is cast. */
-const fileComponent = (name: string, spoiler = false): File =>
-  ({
-    type: ComponentType.File,
-    file: { url: `attachment://${name}` },
-    ...(spoiler ? { spoiler } : {})
-  }) as unknown as File;
+/** A File component as a request sends it, naming an uploaded file. Discord fills in `name` and `size` on the message it returns. */
+const fileComponent = (name: string, spoiler = false): File => ({
+  type: ComponentType.File,
+  file: { url: `attachment://${name}` },
+  ...(spoiler ? { spoiler } : {})
+});
 
 /** A section of text beside a thumbnail of one of the test pictures. */
 const thumbnailSection = (

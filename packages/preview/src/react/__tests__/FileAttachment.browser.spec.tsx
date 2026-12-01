@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { ComponentType } from "@discordkit/client/components/types/ComponentType";
+import type { File as FileComponent } from "@discordkit/client/components/types/File";
 import type { MessageComponent } from "@discordkit/client/messages/types/MessageComponent";
 import styles from "../FileAttachment.module.css";
 import { byClass, dark, expectColor, find, mountComponents } from "./mount.js";
@@ -8,16 +9,15 @@ import { byClass, dark, expectColor, find, mountComponents } from "./mount.js";
  * A File component shows an uploaded file the way Discord shows any attachment that is not a picture. Values from Discord build 679963: a row up to 432px wide, padded 16px on the surface colour inside a 1px subtle border with 8px corners, a 30 by 40 icon 8px before the name, the name in the link colour, and the size in the muted colour under it.
  */
 
-/** A File component as a request sends it, without `name` and `size`. The client's type requires them (a schema defect, fixed in #106), so it is cast. */
+/** A File component as a request sends it, without `name` and `size`, unless `extra` gives them as Discord's responses do. */
 const fileComponent = (
   url: string,
-  extra: Record<string, unknown> = {}
-): MessageComponent[number] =>
-  ({
-    type: ComponentType.File,
-    file: { url },
-    ...extra
-  }) as unknown as MessageComponent[number];
+  extra: Partial<FileComponent> = {}
+): FileComponent => ({
+  type: ComponentType.File,
+  file: { url },
+  ...extra
+});
 
 const mountFile = (
   component: MessageComponent[number],

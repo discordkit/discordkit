@@ -576,7 +576,7 @@ interface EmojiValue {
 }
 
 /**
- * A button's or option's emoji: a Unicode emoji, or a server's custom emoji by its id and name. Written as Discord's partial emoji, `{ id: null, name: "🔥" }` for Unicode (the client's schema requires the `id` key) and `{ id, name }` for a custom one; cleared, the key is removed.
+ * A button's or option's emoji: a Unicode emoji, or a server's custom emoji by its id and name. Written as Discord's partial emoji, `{ id: null, name: "🔥" }` for Unicode and `{ id, name }` for a custom one; cleared, the key is removed.
  */
 export const EmojiControl = ({
   name,
