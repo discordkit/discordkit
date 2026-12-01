@@ -334,27 +334,27 @@ describe(`components`, () => {
     ]);
   });
 });
+const select = (
+  fields: Record<string, unknown> = {}
+): Record<string, unknown> => ({
+  type: 3,
+  custom_id: `level`,
+  options: [{ label: `N5`, value: `n5` }],
+  ...fields
+});
+
+/** The one finding lint reports for this input, failing unless it is the one with this code. */
+const onlyFinding = (input: unknown, code: LintCode) => {
+  const { findings } = lint(input);
+  expect(findings.map((finding) => finding.code)).toStrictEqual([code]);
+  return findings[0];
+};
 
 /**
  * Each test here asserts that its finding is the only one, so a payload that breaks exactly one rule is reported for exactly that rule.
  */
 describe(`sections, files and select menus`, () => {
-  const select = (
-    fields: Record<string, unknown> = {}
-  ): Record<string, unknown> => ({
-    type: 3,
-    custom_id: `level`,
-    options: [{ label: `N5`, value: `n5` }],
-    ...fields
-  });
   const thumbnail = { type: 11, media: { url: `https://example.com/a.png` } };
-
-  /** The one finding lint reports for this input, failing unless it is the one with this code. */
-  const onlyFinding = (input: unknown, code: LintCode) => {
-    const { findings } = lint(input);
-    expect(findings.map((finding) => finding.code)).toStrictEqual([code]);
-    return findings[0];
-  };
 
   it.each(Object.entries(componentFixtures))(
     `finds nothing wrong with the %s card`,
@@ -519,6 +519,7 @@ describe(`sections, files and select menus`, () => {
   });
 
   it(`catches a scene's openSelect that names no component, or a select that is not a string select`, () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- a fixture for this test only; other tests in the file declare their own `scene`, so lifting it would collide.
     const scene = (openSelect: string): unknown => ({
       messages: [
         {

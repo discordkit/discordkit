@@ -86,6 +86,7 @@ describe(`subtext`, () => {
 });
 
 describe(`inline styles`, () => {
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- a fixture for this test only; other tests in the file declare their own `text`, so lifting it would collide.
   const text = (): HTMLElement =>
     mountText(`**b** *i* __u__ ~~s~~ [label](https://example.com)`);
 
@@ -321,23 +322,22 @@ describe(`timestamps`, () => {
     expect(style(pill).paddingLeft).toBe(`2px`);
   });
 });
+/** Hands every image a blank pixel and records what was asked for, so nothing loads from the network. */
+const recording = (): {
+  asked: string[];
+  assetUrl: (url: string) => string;
+} => {
+  const asked: string[] = [];
+  return {
+    asked,
+    assetUrl: (url) => {
+      asked.push(url);
+      return transparentPixel;
+    }
+  };
+};
 
 describe(`emoji`, () => {
-  /** Hands every image a blank pixel and records what was asked for, so nothing loads from the network. */
-  const recording = (): {
-    asked: string[];
-    assetUrl: (url: string) => string;
-  } => {
-    const asked: string[] = [];
-    return {
-      asked,
-      assetUrl: (url) => {
-        asked.push(url);
-        return transparentPixel;
-      }
-    };
-  };
-
   it(`draws a Unicode emoji as its Twemoji image, sized 1.375em of the text around it`, () => {
     const { asked, assetUrl } = recording();
     const image = find(mountText(`Correct ✅`, { assetUrl }), `img`);

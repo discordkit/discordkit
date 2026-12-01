@@ -328,6 +328,7 @@ describe(`the Studio file bridge`, () => {
   });
 
   describe(`writes only on top of the version it was based on`, () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- false positive: it reads `server`, which the outer describe sets up.
     const put = async (
       body: unknown,
       type = `application/json`

@@ -89,6 +89,8 @@ describe(`lint on the modal fixtures`, () => {
     );
   });
 });
+const at = (title: string) =>
+  found({ ...modal(label(textInput())), title }, `modal-title-length`);
 
 describe(`the modal itself`, () => {
   it(`refuses a modal with no components or more than five, which Discord's interaction response rejects`, () => {
@@ -105,8 +107,6 @@ describe(`the modal itself`, () => {
   });
 
   it(`refuses a title over 45 characters, and leaves one of 45 alone`, () => {
-    const at = (title: string) =>
-      found({ ...modal(label(textInput())), title }, `modal-title-length`);
     expect(at(`t`.repeat(46))).toStrictEqual([
       { severity: `error`, path: [`title`] }
     ]);
@@ -140,6 +140,7 @@ describe(`the modal itself`, () => {
     ]);
   });
 });
+const row = (...inputs: unknown[]) => ({ type: 1, components: inputs });
 
 describe(`placement, which names where a misplaced component belongs`, () => {
   it(`refuses a modal's component in a message and says to move it into a modal`, () => {
@@ -208,7 +209,6 @@ describe(`placement, which names where a misplaced component belongs`, () => {
   });
 
   it(`warns that a text input in an action row is the deprecated form, and refuses a row of two`, () => {
-    const row = (...inputs: unknown[]) => ({ type: 1, components: inputs });
     expect(
       found(modal(row(textInput({ label: `Name` }))), `text-input-legacy-row`)
     ).toStrictEqual([{ severity: `warning`, path: [`components`, 0] }]);
@@ -323,6 +323,11 @@ describe(`labels and text inputs`, () => {
     ]);
   });
 });
+const group = (count: number) => ({
+  type: 22,
+  custom_id: `c`,
+  options: options(count)
+});
 
 describe(`selects, groups, uploads and checkboxes`, () => {
   const select = (fields: Record<string, unknown> = {}) => ({
@@ -377,14 +382,10 @@ describe(`selects, groups, uploads and checkboxes`, () => {
   );
 
   it(`refuses a radio group of fewer than 2 or more than 10 options, and a checkbox group of none or more than 10`, () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- a fixture for this test only; other tests in the file declare their own `radio`, so lifting it would collide.
     const radio = (count: number) => ({
       type: 21,
       custom_id: `r`,
-      options: options(count)
-    });
-    const group = (count: number) => ({
-      type: 22,
-      custom_id: `c`,
       options: options(count)
     });
     expect(found(modal(label(radio(1))), `group-option-count`)).toHaveLength(1);
@@ -432,6 +433,7 @@ describe(`selects, groups, uploads and checkboxes`, () => {
   });
 
   it(`refuses min_values and max_values outside 0 to 10 and 1 to 10, a minimum above the maximum, and a minimum a group's options cannot reach`, () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- a fixture for this test only; other tests in the file declare their own `upload`, so lifting it would collide.
     const upload = (fields: Record<string, unknown>) => ({
       type: 19,
       custom_id: `f`,
@@ -467,6 +469,7 @@ describe(`selects, groups, uploads and checkboxes`, () => {
   });
 
   it(`refuses more than 10 file types, and warns about one that is neither a category nor a dotted extension`, () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- a fixture for this test only; other tests in the file declare their own `upload`, so lifting it would collide.
     const upload = (fileTypes: unknown[]) => ({
       type: 19,
       custom_id: `f`,
@@ -512,19 +515,15 @@ describe(`selects, groups, uploads and checkboxes`, () => {
     ]);
   });
 });
+const scene = (values: Record<string, unknown>) => ({
+  messages: [],
+  modal: {
+    payload: modal(label(textInput()), label({ type: 23, custom_id: `tick` })),
+    values
+  }
+});
 
 describe(`what the scene says is filled in`, () => {
-  const scene = (values: Record<string, unknown>) => ({
-    messages: [],
-    modal: {
-      payload: modal(
-        label(textInput()),
-        label({ type: 23, custom_id: `tick` })
-      ),
-      values
-    }
-  });
-
   it(`warns about a value for a field the modal does not have, naming the fields it does`, () => {
     const finding = lint(scene({ nope: `x` })).findings.find(
       ({ code }) => code === `modal-value-invalid`

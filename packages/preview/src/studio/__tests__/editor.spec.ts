@@ -143,6 +143,7 @@ describe(`what each parent may hold`, () => {
   });
 
   it(`stops at five buttons to a row, and keeps a select menu on a row of its own`, () => {
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- a fixture for this test only; other tests in the file declare their own `row`, so lifting it would collide.
     const row = (children: unknown[]) =>
       childSlots(
         v2([{ type: ComponentType.ActionRow, components: children }]),

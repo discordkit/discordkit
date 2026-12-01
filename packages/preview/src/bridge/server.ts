@@ -356,6 +356,7 @@ export const startStudioServer = async ({
   let queue: Promise<void> = Promise.resolve();
   const exclusive = async <T>(task: () => Promise<T>): Promise<T> => {
     const previous = queue;
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- a no-op placeholder the queued promise replaces with its resolver.
     let release = (): void => undefined;
     queue = new Promise((resolve) => {
       release = resolve;

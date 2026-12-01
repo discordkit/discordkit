@@ -27,10 +27,15 @@ describe(`colorToHex`, () => {
   );
 });
 
-describe(`the media gallery arrangement`, () => {
-  const items = (count: number): number[] =>
-    Array.from({ length: count }, (_, index) => index);
+/** `count` items, numbered in payload order. */
+const items = (count: number): number[] =>
+  Array.from({ length: count }, (_, index) => index);
+const layouts = (count: number): string[] =>
+  arrangeGallery(items(count)).map(
+    (band) => `${band.layout}:${String(band.items.length)}`
+  );
 
+describe(`the media gallery arrangement`, () => {
   it.each(Object.entries(galleryArrangements))(
     `places all %s items, each once and in payload order, since the order is the answer order in Tome's picture questions`,
     (count) => {
@@ -82,10 +87,6 @@ describe(`the media gallery arrangement`, () => {
   });
 
   it(`puts what is left over from rows of three in a band on top, with the rest in the 3-column grid`, () => {
-    const layouts = (count: number): string[] =>
-      arrangeGallery(items(count)).map(
-        (band) => `${band.layout}:${String(band.items.length)}`
-      );
     expect(layouts(5)).toStrictEqual([`oneByTwo:2`, `threeByThree:3`]);
     expect(layouts(7)).toStrictEqual([`oneByOneMosaic:1`, `threeByThree:6`]);
     expect(layouts(9)).toStrictEqual([`threeByThree:9`]);
@@ -104,11 +105,12 @@ describe(`the media gallery arrangement`, () => {
     }
   );
 });
+const bands = (count: number): string[] =>
+  arrangeGallery(items(count), `ios`).map(
+    (band) => `${band.layout}:${String(band.items.length)}`
+  );
 
 describe(`the media gallery arrangement in the iOS app`, () => {
-  const items = (count: number): number[] =>
-    Array.from({ length: count }, (_, index) => index);
-
   it(`puts two, three and four pictures in the app's one fixed box, whatever their sizes, and a lone picture at its own size, as every iOS capture shows`, () => {
     expect(
       [1, 2, 3, 4].map((count) => gallerySizing(count, `ios`))
@@ -119,10 +121,6 @@ describe(`the media gallery arrangement in the iOS app`, () => {
   });
 
   it(`arranges the pictures in the box as the app does: two side by side, a large one beside two stacked, and a 2×2 grid`, () => {
-    const bands = (count: number): string[] =>
-      arrangeGallery(items(count), `ios`).map(
-        (band) => `${band.layout}:${String(band.items.length)}`
-      );
     expect(bands(2)).toStrictEqual([`oneByTwo:2`]);
     expect(bands(3)).toStrictEqual([`oneByTwoLayoutThree:3`]);
     expect(bands(4)).toStrictEqual([`twoByTwo:4`]);
