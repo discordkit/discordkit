@@ -46,7 +46,7 @@ const text = (content: string): NodeApi.Scene => ({
   messages: [
     {
       payload: {
-        flags: 32768,
+        flags: 32_768,
         components: [
           {
             type: ComponentType.Container,
@@ -96,7 +96,7 @@ describe(`render`, () => {
     it(`reports a missing attachment once, from lint, where the caller's snake_case input names it`, async () => {
       const result = await draw(
         JSON.stringify({
-          flags: 32768,
+          flags: 32_768,
           components: [
             { type: 12, items: [{ media: { url: `attachment://card.png` } }] }
           ]
@@ -151,7 +151,7 @@ describe(`render`, () => {
 
     it(`returns no image and an error finding, not a thrown error, for a component the renderer cannot draw`, async () => {
       const result = await draw({
-        flags: 32768,
+        flags: 32_768,
         components: [
           {
             // An action row inside an action row, which nothing draws.

@@ -187,8 +187,9 @@ const runIngest = (args: string[]): void => {
   const dest =
     values.dest ?? join(root, `.discord-reference`, `captures`, `calibration`);
   const result = ingestScreenshots({ source, dest, log: warn });
-  for (const { file, reason } of result.skipped)
+  for (const { file, reason } of result.skipped) {
     warn(`skipped ${file}: ${reason}`);
+  }
   warn(
     `Filed ${String(result.added.length)} screenshots. The index is ${shown(result.indexPath, root)}; its platform, fixture and scale fields are for whoever matches them.`
   );
@@ -258,16 +259,16 @@ const commands: Record<string, (args: string[]) => Promise<void> | void> = {
 
 const [name, ...rest] = process.argv.slice(2);
 const command = name === undefined ? undefined : commands[name];
-if (!command) {
-  warn(
-    `The calibration kit has no command ${name === undefined ? `given` : `called "${name}"`}. Its commands are ${Object.keys(commands).join(`, `)}; run them through the root tasks, such as \`vp run calibration:post\`. ${guide} says what each is for.`
-  );
-  process.exitCode = 2;
-} else {
+if (command) {
   try {
     await command(rest);
   } catch (error) {
     warn(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;
   }
+} else {
+  warn(
+    `The calibration kit has no command ${name === undefined ? `given` : `called "${name}"`}. Its commands are ${Object.keys(commands).join(`, `)}; run them through the root tasks, such as \`vp run calibration:post\`. ${guide} says what each is for.`
+  );
+  process.exitCode = 2;
 }

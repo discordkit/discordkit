@@ -13,8 +13,8 @@ export const twemojiVersion = `17.0.3`;
 export const twemojiBase = `https://cdn.jsdelivr.net/gh/jdecked/twemoji@${twemojiVersion}/assets/svg`;
 
 // As numbers, since both are invisible when written as characters.
-const zeroWidthJoiner = 0x200d;
-const variationSelector16 = 0xfe0f;
+const zeroWidthJoiner = 0x20_0d;
+const variationSelector16 = 0xfe_0f;
 
 /**
  * Twemoji's file name for an emoji: its code points in lowercase hex, joined by `-`. Variation selector 16 (U+FE0F) is dropped unless the sequence has a zero-width joiner, which is the rule Twemoji names its files by.
@@ -23,7 +23,7 @@ export const twemojiCodePoints = (emoji: string): string => {
   const codePoints: number[] = [];
   for (let i = 0; i < emoji.length; i++) {
     const codePoint = emoji.codePointAt(i) ?? 0;
-    if (codePoint > 0xffff) i++;
+    if (codePoint > 0xff_ff) i++;
     codePoints.push(codePoint);
   }
   const keep = codePoints.includes(zeroWidthJoiner)

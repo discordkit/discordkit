@@ -28,7 +28,7 @@ export const resolveClock = ({
 }: Pick<Scene, `now` | `timeZone` | `locale`>): Clock => {
   const ms = Date.parse(now);
   if (Number.isNaN(ms)) {
-    throw new Error(
+    throw new TypeError(
       `@discordkit/preview could not read the scene's \`now\` (${JSON.stringify(now)}) as a date. It is the clock that relative timestamps and the day in each message header are measured from, so it has to be an ISO 8601 date-time. Write it like "2026-11-25T16:05:00Z".`
     );
   }

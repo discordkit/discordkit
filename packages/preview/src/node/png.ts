@@ -66,25 +66,31 @@ const unfilter = (
         line > 0 && index >= step ? out[previous + index - step] : 0;
       let decoded: number;
       switch (filter) {
-        case 0:
+        case 0: {
           decoded = value;
           break;
-        case 1:
+        }
+        case 1: {
           decoded = value + left;
           break;
-        case 2:
+        }
+        case 2: {
           decoded = value + up;
           break;
-        case 3:
+        }
+        case 3: {
           decoded = value + ((left + up) >> 1);
           break;
-        case 4:
+        }
+        case 4: {
           decoded = value + paeth(left, up, upLeft);
           break;
-        default:
+        }
+        default: {
           throw new Error(
             `it uses scanline filter ${String(filter)}, which PNG does not define`
           );
+        }
       }
       out[row + index] = decoded & 0xff;
     }
@@ -132,10 +138,11 @@ export const decodePng = (file: Buffer): Bitmap => {
       `it uses bit depth ${String(depth)}, which PNG does not define`
     );
   }
-  if (colour === 3 && !palette)
+  if (colour === 3 && !palette) {
     throw new Error(
       `it has a colour type that needs a palette, and no PLTE chunk`
     );
+  }
   if (compressed.length === 0) throw new Error(`it has no image data`);
   let raw: Buffer;
   try {
@@ -229,15 +236,15 @@ export const decodePng = (file: Buffer): Bitmap => {
 const crcTable = Array.from({ length: 256 }, (_, index) => {
   let value = index;
   for (let bit = 0; bit < 8; bit++) {
-    value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
+    value = value & 1 ? 0xed_b8_83_20 ^ (value >>> 1) : value >>> 1;
   }
   return value >>> 0;
 });
 
 const crc32 = (bytes: Buffer): number => {
-  let crc = 0xffffffff;
+  let crc = 0xff_ff_ff_ff;
   for (const byte of bytes) crc = crcTable[(crc ^ byte) & 0xff] ^ (crc >>> 8);
-  return (crc ^ 0xffffffff) >>> 0;
+  return (crc ^ 0xff_ff_ff_ff) >>> 0;
 };
 
 const chunk = (type: string, body: Buffer): Buffer => {

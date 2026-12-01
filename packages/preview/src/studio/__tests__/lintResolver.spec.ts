@@ -12,7 +12,7 @@ const scene: Scene = {
   messages: [
     {
       payload: {
-        flags: 32768,
+        flags: 32_768,
         components: [
           { type: 10, content: `-#Small print` },
           {

@@ -143,7 +143,7 @@ describe(`the modal itself`, () => {
 
 describe(`placement, which names where a misplaced component belongs`, () => {
   it(`refuses a modal's component in a message and says to move it into a modal`, () => {
-    const message = { flags: 32768, components: [label(textInput())] };
+    const message = { flags: 32_768, components: [label(textInput())] };
     const result = lint(message);
     const finding = result.findings.find(
       ({ code }) => code === `component-modal-only`

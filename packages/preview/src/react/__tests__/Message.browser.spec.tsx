@@ -96,7 +96,7 @@ describe(`a message's header`, () => {
     const [first] = mountMessages(message());
     const name = find(first, `h3 span span`);
     const tag = name.nextElementSibling;
-    if (!(tag instanceof HTMLElement)) throw new Error(`No tag was drawn.`);
+    if (!(tag instanceof HTMLElement)) throw new TypeError(`No tag was drawn.`);
     expect(tag.textContent).toBe(`App`);
     expect(style(tag).textTransform).toBe(`uppercase`);
     expectColor(style(tag).backgroundColor, dark.brand);

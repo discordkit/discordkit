@@ -45,14 +45,17 @@ const forcedBreak = (doc: Doc): boolean => {
 
 const flat = (doc: Doc): string => {
   switch (doc.kind) {
-    case `atom`:
+    case `atom`: {
       return doc.text;
-    case `object`:
+    }
+    case `object`: {
       return doc.entries.length === 0
         ? `{}`
         : `{ ${doc.entries.map(([key, value]) => `${key}: ${flat(value)}`).join(`, `)} }`;
-    case `array`:
+    }
+    case `array`: {
       return `[${doc.items.map(flat).join(`, `)}]`;
+    }
   }
 };
 
@@ -105,19 +108,19 @@ export const templateLiteral = (text: string): string => {
     else if (char === `\r`) out += `\\r`;
     else if (char === `\t`) out += `\\t`;
     else if (
-      code >= 0xd800 &&
-      code <= 0xdbff &&
-      next >= 0xdc00 &&
-      next <= 0xdfff
+      code >= 0xd8_00 &&
+      code <= 0xdb_ff &&
+      next >= 0xdc_00 &&
+      next <= 0xdf_ff
     ) {
       out += text.slice(index, index + 2);
       index++;
     } else if (
       code < 0x20 ||
       code === 0x7f ||
-      code === 0x2028 ||
-      code === 0x2029 ||
-      (code >= 0xd800 && code <= 0xdfff)
+      code === 0x20_28 ||
+      code === 0x20_29 ||
+      (code >= 0xd8_00 && code <= 0xdf_ff)
     ) {
       out += `\\u${code.toString(16).padStart(4, `0`)}`;
     } else out += char;

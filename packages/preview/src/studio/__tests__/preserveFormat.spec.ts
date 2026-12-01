@@ -110,7 +110,7 @@ describe(`preserveFormat`, () => {
       preserveFormat(
         text,
         {
-          flags: 32768,
+          flags: 32_768,
           components: [
             { type: 10, content: `a` },
             { type: 10, content: `b` }

@@ -16,11 +16,9 @@ import { loadAssets, type LoadAssetsOptions } from "../assets.js";
  */
 
 const svg = async (): Promise<Response> =>
-  Promise.resolve(
-    new Response(`<svg xmlns="http://www.w3.org/2000/svg"/>`, {
-      headers: { "content-type": `image/svg+xml; charset=utf-8` }
-    })
-  );
+  new Response(`<svg xmlns="http://www.w3.org/2000/svg"/>`, {
+    headers: { "content-type": `image/svg+xml; charset=utf-8` }
+  });
 
 const avatar = `https://cdn.example/avatar.png`;
 const emoji = `https://cdn.example/emoji.svg`;
@@ -51,7 +49,7 @@ describe(`loadAssets`, () => {
   it(`fetches an image once and serves it from the disk cache after, so a second render never touches the network`, async () => {
     const first = await loadAssets([emoji], options());
     const second = await loadAssets([emoji], options());
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledOnce();
     expect(second.assets.get(emoji)).toStrictEqual(first.assets.get(emoji));
     // The parameter is dropped: the browser is told the bare type.
     expect(second.assets.get(emoji)?.contentType).toBe(`image/svg+xml`);
@@ -78,7 +76,7 @@ describe(`loadAssets`, () => {
   it(`still draws what is cached when offline`, async () => {
     await loadAssets([emoji], options());
     const offline = await loadAssets([emoji], options({ offline: true }));
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledOnce();
     expect(offline.assets.has(emoji)).toBe(true);
     expect(offline.findings).toStrictEqual([]);
   });
@@ -87,23 +85,20 @@ describe(`loadAssets`, () => {
     [
       `the server refuses`,
       async (): Promise<Response> =>
-        Promise.resolve(
-          new Response(`gone`, { status: 404, statusText: `Not Found` })
-        ),
+        new Response(`gone`, { status: 404, statusText: `Not Found` }),
       /answered 404 Not Found/
     ],
     [
       `the response is not an image`,
       async (): Promise<Response> =>
-        Promise.resolve(
-          new Response(`<html>`, { headers: { "content-type": `text/html` } })
-        ),
+        new Response(`<html>`, { headers: { "content-type": `text/html` } }),
       /was text\/html, not an image/
     ],
     [
       `the network fails`,
-      async (): Promise<Response> =>
-        Promise.reject(new TypeError(`fetch failed`)),
+      async (): Promise<Response> => {
+        throw new TypeError(`fetch failed`);
+      },
       /fetch failed/
     ]
   ])(

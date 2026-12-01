@@ -90,7 +90,7 @@ const isColor = (value: unknown): value is number =>
   typeof value === `number` &&
   Number.isInteger(value) &&
   value >= 0 &&
-  value <= 0xffffff;
+  value <= 0xff_ff_ff;
 
 const atom = (text: string): Doc => ({ kind: `atom`, text });
 

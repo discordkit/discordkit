@@ -74,7 +74,7 @@ const pngSignature = Buffer.from([
 
 /** An action row inside an action row, which the renderer does not draw. */
 const unsupported = JSON.stringify({
-  flags: 32768,
+  flags: 32_768,
   components: [
     {
       type: 1,
@@ -152,8 +152,9 @@ describe(`discordkit-preview`, () => {
         `diff`,
         `devices`,
         `studio`
-      ])
+      ]) {
         expect(result.stdout).toContain(command);
+      }
       expect(result.stdout).toMatch(/Exit status:\s+0[\s\S]+1[\s\S]+2/);
     });
 
@@ -334,7 +335,7 @@ describe(`discordkit-preview`, () => {
       const result = await run(
         [`render`, `--out`, join(out, `x.png`), `--json`, ...offline()],
         JSON.stringify({
-          flags: 32768,
+          flags: 32_768,
           components: [
             {
               type: 18,
@@ -837,7 +838,7 @@ describe(`discordkit-preview`, () => {
         identical: false,
         sameSize: true,
         differentPixels: expect.any(Number),
-        totalPixels: 16384,
+        totalPixels: 16_384,
         box: expect.objectContaining({ x: expect.any(Number) }),
         output
       });

@@ -252,11 +252,11 @@ export const EditPanel = ({
   const messageUnavailable = sceneFile
     ? undefined
     : `This file holds one message's payload, with no room for another. Make it a scene first (Convert to a scene, in the message's form).`;
-  const modalUnavailable = !sceneFile
-    ? `This file holds one payload, with no room for a modal beside it. Make it a scene first (Convert to a scene).`
-    : scene.modal === undefined
+  const modalUnavailable = sceneFile
+    ? scene.modal === undefined
       ? undefined
-      : `The scene already has a modal; Discord shows one at a time.`;
+      : `The scene already has a modal; Discord shows one at a time.`
+    : `This file holds one payload, with no room for a modal beside it. Make it a scene first (Convert to a scene).`;
   const addMessage = (kind: `v2` | `classic`): void => {
     run(
       (current) => insertMessage(current, kind, messageIndex),
@@ -477,12 +477,13 @@ export const EditPanel = ({
             isMovable={(at) => isMovable(at, sceneFile)}
             onMove={(id, delta) => {
               const at = parsePathKey(id);
-              if (canMove(scene, at, delta))
+              if (canMove(scene, at, delta)) {
                 byId(
                   id,
                   (current) => moveBy(current, at, delta),
                   moveVerb(delta)
                 );
+              }
             }}
             onRemove={(id) => byId(id, removeAt, removeVerb)}
             onDuplicate={(id) => byId(id, duplicateAt, duplicateVerb)}

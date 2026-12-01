@@ -144,13 +144,15 @@ export const contextUsage = (scene: Scene): ContextReport => {
     const node = record(value);
     if (node === undefined) return;
     switch (node.type) {
-      case ComponentType.TextDisplay:
+      case ComponentType.TextDisplay: {
         text(node.content, [...path, `content`], `textDisplay`);
         break;
-      case ComponentType.Button:
+      }
+      case ComponentType.Button: {
         partialEmoji(node.emoji, [...path, `emoji`]);
         break;
-      case ComponentType.StringSelect:
+      }
+      case ComponentType.StringSelect: {
         list(node.options).forEach((option, index) =>
           partialEmoji(record(option)?.emoji, [
             ...path,
@@ -160,10 +162,11 @@ export const contextUsage = (scene: Scene): ContextReport => {
           ])
         );
         break;
+      }
       case ComponentType.UserSelect:
       case ComponentType.RoleSelect:
       case ComponentType.ChannelSelect:
-      case ComponentType.MentionableSelect:
+      case ComponentType.MentionableSelect: {
         list(node.defaultValues).forEach((entry, index) => {
           const chosen = record(entry);
           if (typeof chosen?.id !== `string`) return;
@@ -181,8 +184,10 @@ export const contextUsage = (scene: Scene): ContextReport => {
           );
         });
         break;
-      default:
+      }
+      default: {
         break;
+      }
     }
     list(node.components).forEach((child, index) =>
       component(child, [...path, `components`, index])
@@ -310,13 +315,16 @@ export const newEntry = (
   reference: Pick<UnknownReference, `kind` | `name`>
 ): Record<string, unknown> => {
   switch (reference.kind) {
-    case `attachments`:
+    case `attachments`: {
       return { path: `` };
-    case `emoji`:
+    }
+    case `emoji`: {
       return { name: reference.name ?? ``, url: `` };
+    }
     case `users`:
     case `roles`:
-    case `channels`:
+    case `channels`: {
       return { name: `` };
+    }
   }
 };

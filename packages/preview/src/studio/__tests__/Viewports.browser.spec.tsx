@@ -60,7 +60,7 @@ const mount = (backend: Backend): void => {
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 
 const card = {
-  flags: 32768,
+  flags: 32_768,
   components: [
     {
       type: 17,

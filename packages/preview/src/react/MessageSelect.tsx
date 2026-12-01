@@ -14,15 +14,20 @@ export interface MessageSelectProps {
 /** A select menu in an action row, drawn by the component for its type. */
 export const MessageSelect = ({ select }: MessageSelectProps): ReactElement => {
   switch (select.type) {
-    case ComponentType.StringSelect:
+    case ComponentType.StringSelect: {
       return <StringSelect select={select} />;
-    case ComponentType.UserSelect:
+    }
+    case ComponentType.UserSelect: {
       return <UserSelect select={select} />;
-    case ComponentType.RoleSelect:
+    }
+    case ComponentType.RoleSelect: {
       return <RoleSelect select={select} />;
-    case ComponentType.MentionableSelect:
+    }
+    case ComponentType.MentionableSelect: {
       return <MentionableSelect select={select} />;
-    case ComponentType.ChannelSelect:
+    }
+    case ComponentType.ChannelSelect: {
       return <ChannelSelect select={select} />;
+    }
   }
 };

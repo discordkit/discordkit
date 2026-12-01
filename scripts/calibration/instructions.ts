@@ -52,7 +52,7 @@ const postingMinutes = (tier: CaptureTier): number => {
 };
 
 const codeRange = (fixtures: readonly CaptureFixture[]): string =>
-  `${fixtures[0].code} to ${fixtures[fixtures.length - 1].code}`;
+  `${fixtures[0].code} to ${fixtures.at(-1)!.code}`;
 
 const checklistItem = (
   fixture: CaptureFixture,

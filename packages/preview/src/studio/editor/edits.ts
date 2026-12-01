@@ -117,11 +117,13 @@ export const newChild = (
   const id = (): string => uniqueCustomId(scene, idBases[type] ?? `component`);
   switch (type) {
     case ComponentType.Container:
-    case ComponentType.ActionRow:
+    case ComponentType.ActionRow: {
       return { type, components: [] };
-    case ComponentType.TextDisplay:
+    }
+    case ComponentType.TextDisplay: {
       return { type, content: `` };
-    case ComponentType.Section:
+    }
+    case ComponentType.Section: {
       return {
         type,
         components: [{ type: ComponentType.TextDisplay, content: `` }],
@@ -132,46 +134,57 @@ export const newChild = (
           customId: uniqueCustomId(scene, `button`)
         }
       };
-    case ComponentType.Separator:
+    }
+    case ComponentType.Separator: {
       return { type };
-    case ComponentType.MediaGallery:
+    }
+    case ComponentType.MediaGallery: {
       return { type, items: [{ media: { url: `` } }] };
-    case ComponentType.File:
+    }
+    case ComponentType.File: {
       return { type, file: { url: `` } };
-    case ComponentType.Thumbnail:
+    }
+    case ComponentType.Thumbnail: {
       return { type, media: { url: `` } };
-    case ComponentType.Button:
+    }
+    case ComponentType.Button: {
       return {
         type,
         style: ButtonStyle.Secondary,
         label: `Button`,
         customId: id()
       };
-    case ComponentType.StringSelect:
+    }
+    case ComponentType.StringSelect: {
       return {
         type,
         customId: id(),
         options: [{ label: `Option 1`, value: `option-1` }]
       };
+    }
     case ComponentType.UserSelect:
     case ComponentType.RoleSelect:
     case ComponentType.MentionableSelect:
-    case ComponentType.ChannelSelect:
+    case ComponentType.ChannelSelect: {
       return { type, customId: id() };
+    }
     // A modal's: a Label starts around a short text input, the most common field, which its form can swap for another kind.
-    case ComponentType.Label:
+    case ComponentType.Label: {
       return {
         type,
         label: `Question`,
         component: newChild(scene, ComponentType.TextInput)
       };
-    case ComponentType.TextInput:
+    }
+    case ComponentType.TextInput: {
       return { type, customId: id(), style: TextInputStyle.Short };
+    }
     case ComponentType.FileUpload:
-    case ComponentType.Checkbox:
+    case ComponentType.Checkbox: {
       return { type, customId: id() };
+    }
     case ComponentType.RadioGroup:
-    case ComponentType.CheckboxGroup:
+    case ComponentType.CheckboxGroup: {
       return {
         type,
         customId: id(),
@@ -180,6 +193,7 @@ export const newChild = (
           { label: `Option 2`, value: `option-2` }
         ]
       };
+    }
   }
 };
 

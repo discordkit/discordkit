@@ -18,7 +18,7 @@ const context: SceneContext = {
     }
   },
   roles: {
-    "41771983423143936": { name: `Moderators`, color: 0x1abc9c },
+    "41771983423143936": { name: `Moderators`, color: 0x1a_bc_9c },
     "41771983423143937": { name: `Everyone Else`, color: 0 }
   },
   channels: { "41771983423143938": { name: `general` } }

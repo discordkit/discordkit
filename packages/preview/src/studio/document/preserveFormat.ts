@@ -223,7 +223,7 @@ export const preserveFormat = (
   const fresh = (item: unknown, base: string, compact: boolean): string => {
     if (indent === 0) return JSON.stringify(item);
     if (compact) return oneLine(item);
-    return JSON.stringify(item, null, indent).replace(/\n/g, `\n${base}`);
+    return JSON.stringify(item, null, indent).replaceAll(`\n`, `\n${base}`);
   };
 
   // Every old object and array, so an unchanged one that moved or was copied keeps its text.
@@ -231,9 +231,9 @@ export const preserveFormat = (
   const collect = (node: Node): void => {
     if (node.kind === `value`) return;
     pool.push(node);
-    if (node.kind === `object`)
+    if (node.kind === `object`) {
       for (const member of node.members) collect(member.node);
-    else for (const item of node.items) collect(item);
+    } else for (const item of node.items) collect(item);
   };
   collect(root);
   /** An old node equal to `item` whose text fits where it is going: on one line, or from a line indented the same. */

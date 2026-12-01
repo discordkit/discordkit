@@ -47,7 +47,7 @@ const Values = ({
         </div>
       );
     }
-    case `tags`:
+    case `tags`: {
       return (
         <div className={styles.value}>
           {values.map(({ label, icon }, index) => (
@@ -62,7 +62,8 @@ const Values = ({
           ))}
         </div>
       );
-    case `pills`:
+    }
+    case `pills`: {
       return (
         <div className={styles.pills}>
           {values.map(({ label, icon }, index) => (
@@ -76,6 +77,7 @@ const Values = ({
           ))}
         </div>
       );
+    }
   }
   /* oxlint-enable react/no-array-index-key */
 };

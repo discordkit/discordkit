@@ -78,8 +78,9 @@ export const desktopChatWidth = (
   );
 
 const visibleChat = (device: Device): ResolvedViewport[`visibleChat`] => {
-  if (device.platform === `desktop` || device.safeArea === undefined)
+  if (device.platform === `desktop` || device.safeArea === undefined) {
     return null;
+  }
   const height =
     device.height -
     device.safeArea.top -
@@ -131,8 +132,9 @@ export const closeDevices = (id: string, count = 3): Device[] => {
   };
   const score = (device: Device): number => {
     const name = device.name.toLowerCase();
-    if (query !== `` && (device.id.includes(query) || name.includes(query)))
+    if (query !== `` && (device.id.includes(query) || name.includes(query))) {
       return -1;
+    }
     return Math.min(
       distance(query, device.id),
       distance(query, name.replaceAll(/[^a-z0-9]+/g, `-`))

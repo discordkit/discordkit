@@ -26,7 +26,7 @@ export const mountScene = (scene: SceneProps): HTMLElement => {
   });
   const element = host.firstElementChild;
   if (!(element instanceof HTMLElement)) {
-    throw new Error(`The scene did not render.`);
+    throw new TypeError(`The scene did not render.`);
   }
   return element;
 };
@@ -71,7 +71,7 @@ export const findElement = (root: ParentNode, selector: string): Element => {
 export const find = (root: ParentNode, selector: string): HTMLElement => {
   const element = findElement(root, selector);
   if (!(element instanceof HTMLElement)) {
-    throw new Error(
+    throw new TypeError(
       `${selector} matched something other than an HTML element.`
     );
   }
@@ -82,7 +82,7 @@ export const find = (root: ParentNode, selector: string): HTMLElement => {
 export const findCheckbox = (root: ParentNode): HTMLInputElement => {
   const element = findElement(root, `input[type=checkbox]`);
   if (!(element instanceof HTMLInputElement)) {
-    throw new Error(`The checkbox is not an input.`);
+    throw new TypeError(`The checkbox is not an input.`);
   }
   return element;
 };

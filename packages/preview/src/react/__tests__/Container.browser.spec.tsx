@@ -100,7 +100,7 @@ describe(`a container in a message`, () => {
   });
 
   it(`draws the accent as Discord's 4px bar down the full leading edge, in the payload's colour`, () => {
-    const { card } = renderContainer({ accentColor: 0x5865f2 });
+    const { card } = renderContainer({ accentColor: 0x58_65_f2 });
     const bar = getComputedStyle(card, `::before`);
     expect(bar.content).toBe(`""`);
     expect(bar.position).toBe(`absolute`);
@@ -112,7 +112,7 @@ describe(`a container in a message`, () => {
   });
 
   it(`still draws the accent when the colour is black, since 0x000000 is a colour and not an absence`, () => {
-    const { card } = renderContainer({ accentColor: 0x000000 });
+    const { card } = renderContainer({ accentColor: 0x00_00_00 });
     const bar = getComputedStyle(card, `::before`);
     expect(bar.width).toBe(`4px`);
     expect(bar.backgroundColor).toBe(`rgb(0, 0, 0)`);

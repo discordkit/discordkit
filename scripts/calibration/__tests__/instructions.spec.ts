@@ -15,10 +15,12 @@ describe(`the instructions for the person taking screenshots`, () => {
 
   it(`list every fixture and every step only the person can do, with the screenshot counts`, () => {
     const text = renderInstructions();
-    for (const fixture of captureSet)
+    for (const fixture of captureSet) {
       expect(text).toContain(`**${fixture.code}** ${fixture.title}`);
-    for (const step of manualSteps)
+    }
+    for (const step of manualSteps) {
       expect(text).toContain(`**${step.title}.**`);
+    }
   });
 
   it(`lead with the essential tier as the whole job, with its counts, before the optional tiers`, () => {

@@ -184,194 +184,201 @@ export interface PreviewPaneProps {
 /**
  * The preview: the scene in each of its viewports side by side, with the settings they share (theme, language, clock) above them. Each viewport has its own device. When they do not fit side by side they are scaled down together, to no less than half size, so they stay comparable; past that they wrap onto another line. The zoom is shown on each viewport and beside the zoom control, which can also set them to their actual size.
  */
-export const PreviewPane = memo(function PreviewPane({
-  scene,
-  kind,
-  assetUrl,
-  onChange,
-  disabledReason,
-  fieldError,
-  onProblem,
-  refusal,
-  staleNote,
-  selected,
-  onSelect,
-  fileName,
-  onConvertToScene
-}: PreviewPaneProps): ReactElement {
-  const headingId = useId();
-  const inspect = useInspect(scene);
-  const disabled = disabledReason !== undefined || scene === undefined;
-  const theme = scene?.theme ?? defaultTheme;
-  const selects = scene === undefined ? [] : stringSelectOptions(scene);
+export const PreviewPane = memo(
+  ({
+    scene,
+    kind,
+    assetUrl,
+    onChange,
+    disabledReason,
+    fieldError,
+    onProblem,
+    refusal,
+    staleNote,
+    selected,
+    onSelect,
+    fileName,
+    onConvertToScene
+  }: PreviewPaneProps): ReactElement => {
+    const headingId = useId();
+    const inspect = useInspect(scene);
+    const disabled = disabledReason !== undefined || scene === undefined;
+    const theme = scene?.theme ?? defaultTheme;
+    const selects = scene === undefined ? [] : stringSelectOptions(scene);
 
-  const viewports = useMemo(
-    () => sceneViewports(scene ?? {}, defaultViewports),
-    [scene]
-  );
-  const resolved = useMemo(() => viewports.map(resolveShown), [viewports]);
-  const setViewports = useCallback(
-    (value: SceneViewport[]) => onChange({ field: `viewports`, value }),
-    [onChange]
-  );
+    const viewports = useMemo(
+      () => sceneViewports(scene ?? {}, defaultViewports),
+      [scene]
+    );
+    const resolved = useMemo(() => viewports.map(resolveShown), [viewports]);
+    const setViewports = useCallback(
+      (value: SceneViewport[]) => onChange({ field: `viewports`, value }),
+      [onChange]
+    );
 
-  // The stage's width, for scaling the row to fit it.
-  const stageRef = useRef<HTMLDivElement>(null);
-  const [stageWidth, setStageWidth] = useState(0);
-  useLayoutEffect(() => {
-    const stage = stageRef.current;
-    if (stage === null) return;
-    const measure = (): void => setStageWidth(stage.clientWidth);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(stage);
-    return (): void => observer.disconnect();
-  }, []);
-  useLevelHeads(stageRef);
-  const [zoomMode, setZoomMode] = useState<ZoomMode>(`fit`);
-  const room = stageWidth - stagePadding * 2 - rowGap * (resolved.length - 1);
-  // The largest zoom, in steps of a percent, at which every panel fits in one row. A panel is never narrower than its controls, so it is not simply the room over the columns' total.
-  const fitsAt = (scale: number): boolean =>
-    resolved.reduce(
-      (sum, viewport) => sum + Math.max(viewport.chatWidth * scale, minPanel),
-      0
-    ) <= room;
-  let fitted = 1;
-  while (fitted > minZoom && !fitsAt(fitted)) {
-    fitted = Math.round((fitted - 0.01) * 100) / 100;
-  }
-  const zoom = zoomMode === `actual` || stageWidth === 0 ? 1 : fitted;
+    // The stage's width, for scaling the row to fit it.
+    const stageRef = useRef<HTMLDivElement>(null);
+    const [stageWidth, setStageWidth] = useState(0);
+    useLayoutEffect(() => {
+      const stage = stageRef.current;
+      if (stage === null) return;
+      const measure = (): void => setStageWidth(stage.clientWidth);
+      measure();
+      const observer = new ResizeObserver(measure);
+      observer.observe(stage);
+      return (): void => observer.disconnect();
+    }, []);
+    useLevelHeads(stageRef);
+    const [zoomMode, setZoomMode] = useState<ZoomMode>(`fit`);
+    const room = stageWidth - stagePadding * 2 - rowGap * (resolved.length - 1);
+    // The largest zoom, in steps of a percent, at which every panel fits in one row. A panel is never narrower than its controls, so it is not simply the room over the columns' total.
+    const fitsAt = (scale: number): boolean =>
+      resolved.reduce(
+        (sum, viewport) => sum + Math.max(viewport.chatWidth * scale, minPanel),
+        0
+      ) <= room;
+    let fitted = 1;
+    while (fitted > minZoom && !fitsAt(fitted)) {
+      fitted = Math.round((fitted - 0.01) * 100) / 100;
+    }
+    const zoom = zoomMode === `actual` || stageWidth === 0 ? 1 : fitted;
 
-  return (
-    <section className={styles.pane} aria-labelledby={headingId}>
-      <div className={styles.toolbar}>
-        <h2 id={headingId} className={styles.heading}>
-          Preview
-        </h2>
-        <fieldset className={styles.controls}>
-          <legend className={styles.visuallyHidden}>
-            Preview settings, shared by every viewport
-          </legend>
-          <SegmentedField
-            label="Discord theme"
-            value={theme}
-            options={themeOptions}
-            onChange={(value) => onChange({ field: `theme`, value })}
-            isDisabled={disabled}
-          />
-          <ComboField
-            label="Locale"
-            value={scene?.locale ?? defaultLocale}
-            options={localeOptions}
-            onCommit={(value) => onChange({ field: `locale`, value })}
-            isDisabled={disabled}
-            error={fieldError(`locale`)}
-            width={11}
-          />
-          <ComboField
-            label="Time zone"
-            value={scene?.timeZone ?? defaultTimeZone}
-            options={zones}
-            onCommit={(value) => onChange({ field: `timeZone`, value })}
-            isDisabled={disabled}
-            error={fieldError(`timeZone`)}
-            width={18}
-          />
-          <TextInputField
-            label="Clock (now)"
-            value={scene?.now ?? defaultNow}
-            onCommit={(value) => onChange({ field: `now`, value })}
-            isDisabled={disabled}
-            error={fieldError(`now`)}
-            width={26}
-          />
-          <ToggleField
-            label="Reveal spoilers"
-            isSelected={scene?.revealSpoilers ?? false}
-            onChange={(value) => onChange({ field: `revealSpoilers`, value })}
-            isDisabled={disabled}
-          />
-          {selects.length === 0 || scene === undefined ? null : (
-            <SelectField
-              label="Open select"
-              value={openSelectValue(scene)}
-              options={[
-                { id: noOpenSelect, label: `None (all closed)` },
-                ...selects
-              ]}
-              onChange={(value) => onChange({ field: `openSelect`, value })}
+    return (
+      <section className={styles.pane} aria-labelledby={headingId}>
+        <div className={styles.toolbar}>
+          <h2 id={headingId} className={styles.heading}>
+            Preview
+          </h2>
+          <fieldset className={styles.controls}>
+            <legend className={styles.visuallyHidden}>
+              Preview settings, shared by every viewport
+            </legend>
+            <SegmentedField
+              label="Discord theme"
+              value={theme}
+              options={themeOptions}
+              onChange={(value) => onChange({ field: `theme`, value })}
               isDisabled={disabled}
             />
+            <ComboField
+              label="Locale"
+              value={scene?.locale ?? defaultLocale}
+              options={localeOptions}
+              onCommit={(value) => onChange({ field: `locale`, value })}
+              isDisabled={disabled}
+              error={fieldError(`locale`)}
+              width={11}
+            />
+            <ComboField
+              label="Time zone"
+              value={scene?.timeZone ?? defaultTimeZone}
+              options={zones}
+              onCommit={(value) => onChange({ field: `timeZone`, value })}
+              isDisabled={disabled}
+              error={fieldError(`timeZone`)}
+              width={18}
+            />
+            <TextInputField
+              label="Clock (now)"
+              value={scene?.now ?? defaultNow}
+              onCommit={(value) => onChange({ field: `now`, value })}
+              isDisabled={disabled}
+              error={fieldError(`now`)}
+              width={26}
+            />
+            <ToggleField
+              label="Reveal spoilers"
+              isSelected={scene?.revealSpoilers ?? false}
+              onChange={(value) => onChange({ field: `revealSpoilers`, value })}
+              isDisabled={disabled}
+            />
+            {selects.length === 0 || scene === undefined ? null : (
+              <SelectField
+                label="Open select"
+                value={openSelectValue(scene)}
+                options={[
+                  { id: noOpenSelect, label: `None (all closed)` },
+                  ...selects
+                ]}
+                onChange={(value) => onChange({ field: `openSelect`, value })}
+                isDisabled={disabled}
+              />
+            )}
+            <SegmentedField<ZoomMode>
+              label={`Zoom${zoom === 1 ? `` : ` (${String(Math.round(zoom * 100))}%)`}`}
+              value={zoomMode}
+              options={zoomOptions}
+              onChange={setZoomMode}
+            />
+            <div className={styles.add}>
+              <QuietButton
+                onPress={() =>
+                  setViewports([...viewports, nextViewport(viewports)])
+                }
+                isDisabled={disabled}
+              >
+                <PlusIcon className={buttons.icon} />
+                New viewport
+              </QuietButton>
+            </div>
+          </fieldset>
+          {disabledReason === undefined ? null : (
+            <p className={styles.note}>{disabledReason}</p>
           )}
-          <SegmentedField<ZoomMode>
-            label={`Zoom${zoom === 1 ? `` : ` (${String(Math.round(zoom * 100))}%)`}`}
-            value={zoomMode}
-            options={zoomOptions}
-            onChange={setZoomMode}
-          />
-          <div className={styles.add}>
-            <QuietButton
-              onPress={() =>
-                setViewports([...viewports, nextViewport(viewports)])
+          {kind === undefined ||
+          kind === `scene` ||
+          kind === `unknown` ? null : (
+            <div className={styles.convert}>
+              <p className={styles.note}>
+                Not written to the file: it holds {kindNames[kind]}, which has
+                no place for these settings. To keep them, make it a scene,{" "}
+                <code>{`{ "messages": [{ "payload": … }] }`}</code>.
+              </p>
+              <ConvertToScene
+                fileKind={kind}
+                fileName={fileName}
+                onConvert={onConvertToScene}
+                isDisabled={disabled}
+              />
+            </div>
+          )}
+          {staleNote === undefined ? null : (
+            <p className={styles.staleNote}>{staleNote}</p>
+          )}
+        </div>
+        <div ref={stageRef} className={styles.stage} data-testid="preview">
+          {resolved.map((viewport, index) => (
+            <ViewportPanel
+              // oxlint-disable-next-line react/no-array-index-key -- a viewport's place in the list is its identity; the same device can be shown twice.
+              key={index}
+              viewport={viewports[index]}
+              resolved={viewport}
+              scene={scene}
+              assetUrl={assetUrl}
+              inspect={inspect}
+              zoom={zoom}
+              selected={selected}
+              onSelect={onSelect}
+              refusal={refusal}
+              onProblem={onProblem}
+              onChange={(next) =>
+                setViewports(
+                  viewports.map((current, at) =>
+                    at === index ? next : current
+                  )
+                )
+              }
+              onRemove={
+                viewports.length === 1
+                  ? undefined
+                  : () =>
+                      setViewports(viewports.filter((_, at) => at !== index))
               }
               isDisabled={disabled}
-            >
-              <PlusIcon className={buttons.icon} />
-              New viewport
-            </QuietButton>
-          </div>
-        </fieldset>
-        {disabledReason === undefined ? null : (
-          <p className={styles.note}>{disabledReason}</p>
-        )}
-        {kind === undefined || kind === `scene` || kind === `unknown` ? null : (
-          <div className={styles.convert}>
-            <p className={styles.note}>
-              Not written to the file: it holds {kindNames[kind]}, which has no
-              place for these settings. To keep them, make it a scene,{" "}
-              <code>{`{ "messages": [{ "payload": … }] }`}</code>.
-            </p>
-            <ConvertToScene
-              fileKind={kind}
-              fileName={fileName}
-              onConvert={onConvertToScene}
-              isDisabled={disabled}
             />
-          </div>
-        )}
-        {staleNote === undefined ? null : (
-          <p className={styles.staleNote}>{staleNote}</p>
-        )}
-      </div>
-      <div ref={stageRef} className={styles.stage} data-testid="preview">
-        {resolved.map((viewport, index) => (
-          <ViewportPanel
-            // oxlint-disable-next-line react/no-array-index-key -- a viewport's place in the list is its identity; the same device can be shown twice.
-            key={index}
-            viewport={viewports[index]}
-            resolved={viewport}
-            scene={scene}
-            assetUrl={assetUrl}
-            inspect={inspect}
-            zoom={zoom}
-            selected={selected}
-            onSelect={onSelect}
-            refusal={refusal}
-            onProblem={onProblem}
-            onChange={(next) =>
-              setViewports(
-                viewports.map((current, at) => (at === index ? next : current))
-              )
-            }
-            onRemove={
-              viewports.length === 1
-                ? undefined
-                : () => setViewports(viewports.filter((_, at) => at !== index))
-            }
-            isDisabled={disabled}
-          />
-        ))}
-      </div>
-    </section>
-  );
-});
+          ))}
+        </div>
+      </section>
+    );
+  }
+);

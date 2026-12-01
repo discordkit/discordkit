@@ -272,21 +272,26 @@ const componentsPayload = (components: unknown[]): Record<string, unknown> =>
 
 const wrap = (kind: InputKind, value: unknown): unknown => {
   switch (kind) {
-    case `message`:
+    case `message`: {
       return { messages: [{ payload: value }] };
-    case `components`:
+    }
+    case `components`: {
       return {
         messages: [
           { payload: componentsPayload(Array.isArray(value) ? value : []) }
         ]
       };
-    case `component`:
+    }
+    case `component`: {
       return { messages: [{ payload: componentsPayload([value]) }] };
-    case `modal`:
+    }
+    case `modal`: {
       return { messages: [], modal: { payload: value } };
+    }
     case `scene`:
-    case `unknown`:
+    case `unknown`: {
       return value;
+    }
   }
 };
 

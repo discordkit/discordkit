@@ -108,13 +108,16 @@ const placed = (
   component: Record<string, unknown>
 ): unknown[] => {
   switch (parent) {
-    case `message`:
+    case `message`: {
       return [component];
-    case `container`:
+    }
+    case `container`: {
       return [{ type: ComponentType.Container, components: [component] }];
-    case `actionRow`:
+    }
+    case `actionRow`: {
       return [{ type: ComponentType.ActionRow, components: [component] }];
-    case `section`:
+    }
+    case `section`: {
       return [
         {
           type: ComponentType.Section,
@@ -122,7 +125,8 @@ const placed = (
           accessory: button
         }
       ];
-    case `accessory`:
+    }
+    case `accessory`: {
       return [
         {
           type: ComponentType.Section,
@@ -130,12 +134,16 @@ const placed = (
           accessory: component
         }
       ];
-    case `modal`:
+    }
+    case `modal`: {
       return [component];
-    case `label`:
+    }
+    case `label`: {
       return [{ type: ComponentType.Label, label: `Q`, component }];
-    case `modalActionRow`:
+    }
+    case `modalActionRow`: {
       return [{ type: ComponentType.ActionRow, components: [component] }];
+    }
   }
 };
 

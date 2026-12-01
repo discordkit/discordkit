@@ -139,7 +139,7 @@ const evaluate = (source: string): Record<string, unknown> => {
   const run: unknown = runInThisContext(
     `(function (exports, require) {${outputText}\n})`
   );
-  if (typeof run !== `function`) throw new Error(`Not a function`);
+  if (typeof run !== `function`) throw new TypeError(`Not a function`);
   run(exports, (id: string) => {
     if (id !== `@discordkit/client`) throw new Error(`Unexpected import ${id}`);
     return client;
@@ -273,7 +273,7 @@ describe(`codegen style`, () => {
 
   it(`writes several flags as MessageFlag members joined with |`, () => {
     expect(
-      generate({ flags: 32768 | 64, components: [{ type: 10, content: `x` }] })
+      generate({ flags: 32_768 | 64, components: [{ type: 10, content: `x` }] })
     ).toContain(`flags: MessageFlag.EPHEMERAL | MessageFlag.IS_COMPONENTS_V2,`);
   });
 });

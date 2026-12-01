@@ -23,26 +23,34 @@ export const MessageComponents = ({
     {components.map((component, index) => {
       switch (component.type) {
         // oxlint-disable react/no-array-index-key -- payload order is the identity; components have no stable key of their own.
-        case ComponentType.Container:
+        case ComponentType.Container: {
           return <Container key={index} component={component} />;
-        case ComponentType.TextDisplay:
+        }
+        case ComponentType.TextDisplay: {
           return <TextDisplay key={index} component={component} />;
-        case ComponentType.Separator:
+        }
+        case ComponentType.Separator: {
           return <Separator key={index} component={component} />;
-        case ComponentType.MediaGallery:
+        }
+        case ComponentType.MediaGallery: {
           return <MediaGallery key={index} component={component} />;
-        case ComponentType.ActionRow:
+        }
+        case ComponentType.ActionRow: {
           return <ActionRow key={index} component={component} />;
-        case ComponentType.Section:
+        }
+        case ComponentType.Section: {
           return <Section key={index} component={component} />;
-        case ComponentType.File:
+        }
+        case ComponentType.File: {
           return <FileAttachment key={index} component={component} />;
+        }
         // oxlint-enable react/no-array-index-key
-        default:
+        default: {
           throw unsupportedComponent(
             (component satisfies never as { type: number }).type,
             `a message`
           );
+        }
       }
     })}
   </div>

@@ -179,7 +179,7 @@ describe(`modalSubmitData`, () => {
           "111111111111111111111": {
             id: `111111111111111111111`,
             filename: `bug.png`,
-            size: 241394,
+            size: 241_394,
             url: `https://cdn.discordapp.com/ephemeral-attachments/2222222222222222222/111111111111111111111/bug.png`,
             proxyUrl: `https://media.discordapp.net/ephemeral-attachments/2222222222222222222/111111111111111111111/bug.png`
           }

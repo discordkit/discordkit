@@ -77,8 +77,9 @@ export const formatPlan = (
         `${request.fixture.code} · ${request.fixture.title} (${tierNames[request.fixture.tier]}; screenshots on ${request.fixture.platforms.map((platform) => platformNames[platform]).join(` and `)})`,
         ...request.fixture.settles.map((line) => `  settles: ${line}`)
       );
-      if (request.fixture.followUp)
+      if (request.fixture.followUp) {
         lines.push(`  then: ${request.fixture.followUp}`);
+      }
     }
     const query = new URLSearchParams(request.query).toString();
     lines.push(
@@ -182,8 +183,9 @@ export const postCaptureSet = async (
     webhook: credentials.webhook !== null
   });
   for (const note of plan.notes) log(`Note: ${note}`);
-  for (const { fixture, reason } of plan.skipped)
+  for (const { fixture, reason } of plan.skipped) {
     log(`${fixture.code}: left out, because ${reason}.`);
+  }
 
   const started = now();
   const manifest: Manifest = {
@@ -275,7 +277,7 @@ const alreadyGone = (error: unknown): boolean =>
   error instanceof DiscordResponseError &&
   error.status === 404 &&
   isRecord(error.discordBody) &&
-  error.discordBody.code === 10008;
+  error.discordBody.code === 10_008;
 
 /**
  * Deletes every message the manifest lists that it has not already deleted, and nothing else, marking each in the manifest as it goes. A message already gone counts as deleted. A webhook's message is deleted through the webhook when its URL is set and is the one that posted it, and otherwise by the bot, which then needs the Manage Messages permission.

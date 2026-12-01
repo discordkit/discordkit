@@ -70,7 +70,7 @@ export const Embed = ({ embed, index }: EmbedProps): ReactElement => {
   if (embed.timestamp !== undefined) {
     const ms = Date.parse(embed.timestamp);
     if (Number.isNaN(ms)) {
-      throw new Error(
+      throw new TypeError(
         `@discordkit/preview could not read embed ${String(index + 1)}'s \`timestamp\` (${JSON.stringify(embed.timestamp)}) as a date. The footer shows it as a time, so it has to be one. Write it as an ISO 8601 date-time like "2026-11-25T16:05:00Z", or leave it out.`
       );
     }

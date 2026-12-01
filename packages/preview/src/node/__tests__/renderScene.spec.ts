@@ -37,7 +37,7 @@ const scene: NodeApi.Scene = {
         components: [
           {
             type: ComponentType.Container,
-            accentColor: 0x5865f2,
+            accentColor: 0x58_65_f2,
             components: [
               {
                 type: ComponentType.TextDisplay,
@@ -62,11 +62,9 @@ const launchTimeout = 60_000;
 vi.setConfig({ testTimeout: 60_000 });
 
 const stubImage = async (): Promise<Response> =>
-  Promise.resolve(
-    new Response(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><rect width="2" height="2" fill="#5865f2"/></svg>`,
-      { headers: { "content-type": `image/svg+xml` } }
-    )
+  new Response(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><rect width="2" height="2" fill="#5865f2"/></svg>`,
+    { headers: { "content-type": `image/svg+xml` } }
   );
 
 describe(`renderScene`, () => {
@@ -401,7 +399,7 @@ describe(`renderScene`, () => {
       messages: [
         {
           payload: {
-            flags: 32768,
+            flags: 32_768,
             components: [{ type: ComponentType.Label, label: `Name` }]
           }
         }

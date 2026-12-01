@@ -161,9 +161,10 @@ export const sceneParts = (scene: Scene): SceneParts => {
     for (const node of nodes) {
       switch (node.type) {
         case `text`:
-        case `lineBreak`:
+        case `lineBreak`: {
           break;
-        case `heading`:
+        }
+        case `heading`: {
           add(
             node.level === 1
               ? `heading1`
@@ -173,70 +174,87 @@ export const sceneParts = (scene: Scene): SceneParts => {
           );
           markdown(node.content);
           break;
-        case `subtext`:
+        }
+        case `subtext`: {
           add(`subtext`);
           markdown(node.content);
           break;
-        case `blockQuote`:
+        }
+        case `blockQuote`: {
           add(`blockQuote`);
           markdown(node.content);
           break;
-        case `list`:
+        }
+        case `list`: {
           add(`list`);
           for (const item of node.items) markdown(item);
           break;
-        case `codeBlock`:
+        }
+        case `codeBlock`: {
           add(`codeBlock`);
           break;
-        case `inlineCode`:
+        }
+        case `inlineCode`: {
           add(`inlineCode`);
           break;
-        case `bold`:
+        }
+        case `bold`: {
           add(`bold`);
           markdown(node.content);
           break;
-        case `italic`:
+        }
+        case `italic`: {
           add(`italic`);
           markdown(node.content);
           break;
-        case `underline`:
+        }
+        case `underline`: {
           add(`underline`);
           markdown(node.content);
           break;
-        case `strikethrough`:
+        }
+        case `strikethrough`: {
           add(`strikethrough`);
           markdown(node.content);
           break;
-        case `spoiler`:
+        }
+        case `spoiler`: {
           add(`spoiler`);
           markdown(node.content);
           break;
-        case `link`:
+        }
+        case `link`: {
           add(`link`);
           markdown(node.content);
           break;
+        }
         case `userMention`:
         case `roleMention`:
         case `channelMention`:
         case `globalMention`:
         case `commandMention`:
-        case `guildNavigation`:
+        case `guildNavigation`: {
           add(`mention`);
           break;
-        case `timestamp`:
+        }
+        case `timestamp`: {
           add(node.style === `R` ? `relativeTimestamp` : `timestamp`);
           break;
-        case `customEmoji`:
+        }
+        case `customEmoji`: {
           add(`emoji`);
           break;
-        case `emoji`:
+        }
+        case `emoji`: {
           add(`emoji`);
           unicodeEmoji = true;
           break;
-        default:
+        }
+        default: {
           throw new Error(
             `@discordkit/preview has no part for a markdown node of type ${JSON.stringify((node satisfies never as { type: unknown }).type)}. Every node the parser produces must be listed in parts.ts, which is a bug in the package. Please report it.`
           );
+        }
       }
     }
   };
@@ -285,7 +303,7 @@ export const sceneParts = (scene: Scene): SceneParts => {
   type Child = Container[`components`][number];
   const component = (target: MessageComponent[number] | Child): void => {
     switch (target.type) {
-      case ComponentType.Container:
+      case ComponentType.Container: {
         add(`container`);
         if (target.accentColor !== undefined && target.accentColor !== null) {
           add(`accent`);
@@ -293,31 +311,39 @@ export const sceneParts = (scene: Scene): SceneParts => {
         if (target.spoiler === true) add(`spoiler`);
         for (const child of target.components) component(child);
         break;
-      case ComponentType.TextDisplay:
+      }
+      case ComponentType.TextDisplay: {
         text(target.content);
         break;
-      case ComponentType.Separator:
+      }
+      case ComponentType.Separator: {
         add(`separator`);
         if (target.spacing === 2) add(`separatorLarge`);
         if (target.divider === false) add(`separatorBlank`);
         break;
-      case ComponentType.MediaGallery:
+      }
+      case ComponentType.MediaGallery: {
         add(target.items.length > 4 ? `galleryLarge` : `gallery`);
         if (target.items.some((item) => item.spoiler === true)) add(`spoiler`);
         break;
-      case ComponentType.ActionRow:
+      }
+      case ComponentType.ActionRow: {
         row(target);
         break;
-      case ComponentType.Section:
+      }
+      case ComponentType.Section: {
         section(target);
         break;
-      case ComponentType.File:
+      }
+      case ComponentType.File: {
         add(`file`);
         if (target.spoiler === true) add(`spoiler`);
         break;
-      default:
+      }
+      default: {
         // Whatever the renderer refuses is reported by lint; it draws nothing here.
         break;
+      }
     }
   };
 

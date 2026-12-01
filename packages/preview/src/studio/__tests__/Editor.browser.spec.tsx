@@ -101,7 +101,7 @@ const card = `{
 /** The first viewport's drawing. */
 const preview = (): HTMLElement => {
   const element = document.querySelector(`[data-testid="preview-viewport"]`);
-  if (!(element instanceof HTMLElement)) throw new Error(`No preview.`);
+  if (!(element instanceof HTMLElement)) throw new TypeError(`No preview.`);
   return element;
 };
 
@@ -324,7 +324,7 @@ describe(`the structured editor`, () => {
       page.getByRole(`button`, { name: `Switch and remove` })
     );
     await vi.waitFor(() =>
-      expect(JSON.parse(lastSave(file))).toEqual({ flags: 32768 })
+      expect(JSON.parse(lastSave(file))).toEqual({ flags: 32_768 })
     );
   });
 
@@ -344,7 +344,7 @@ describe(`the structured editor`, () => {
 
   it(`adds, reorders and removes a select's options, keeping each option's fields with it`, async () => {
     const select = json({
-      flags: 32768,
+      flags: 32_768,
       components: [
         {
           type: 1,

@@ -28,9 +28,13 @@ const flowTimeout = 30_000;
 const payload = (content: string): string =>
   `${JSON.stringify(
     {
-      flags: 32768,
+      flags: 32_768,
       components: [
-        { type: 17, accent_color: 3099502, components: [{ type: 10, content }] }
+        {
+          type: 17,
+          accent_color: 3_099_502,
+          components: [{ type: 10, content }]
+        }
       ]
     },
     null,

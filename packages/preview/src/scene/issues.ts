@@ -44,28 +44,36 @@ const whatHappened = (issue: Issue, field: string, last: unknown): string => {
         : `${field} is ${issue.received} characters long, and must be ${bound}.`;
     }
     case `min_value`:
-    case `max_value`:
+    case `max_value`: {
       return `${field} is ${issue.received}, and must be ${issue.type === `min_value` ? `at least` : `at most`} ${String(issue.requirement)}.`;
-    case `integer`:
+    }
+    case `integer`: {
       return `${field} is ${issue.received}, and must be a whole number.`;
-    case `url`:
+    }
+    case `url`: {
       return `${field} is ${issue.received}, which is not a URL.`;
-    case `iso_timestamp`:
+    }
+    case `iso_timestamp`: {
       return `${field} is ${issue.received}, which is not an ISO 8601 timestamp such as "2026-11-25T11:05:00Z".`;
-    case `literal`:
+    }
+    case `literal`: {
       return `${field} is ${issue.received}, where ${issue.expected ?? `another value`} is required.`;
-    case `variant`:
+    }
+    case `variant`: {
       return `${field} is ${issue.received}, which is not one of the types allowed here.`;
-    case `custom`:
+    }
+    case `custom`: {
       return last === `flags`
         ? `${field} is ${issue.received}, which includes a bit that is not a message flag Discord defines.`
         : typeof last === `string` && /id$/i.test(last)
           ? `${field} is ${issue.received}, which is not a Discord snowflake id (a numeric string).`
           : `${field} is ${issue.received}, which is not a valid value here.`;
-    default:
+    }
+    default: {
       return issue.received === `undefined`
         ? `${field} is missing, and is required here.`
         : `${field} should be ${issue.expected ?? `something else`}, but is ${issue.received}.`;
+    }
   }
 };
 

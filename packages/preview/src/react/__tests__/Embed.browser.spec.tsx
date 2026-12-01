@@ -26,7 +26,7 @@ const user = `1311000000000000102`;
 
 describe(`an embed`, () => {
   it(`draws its colour as a 4px bar down the leading edge, inside a 1px subtle border with 4px corners`, () => {
-    const computed = style(mountEmbed({ title: `Correct`, color: 0x4a6b45 }));
+    const computed = style(mountEmbed({ title: `Correct`, color: 0x4a_6b_45 }));
     expect(computed.borderLeftWidth).toBe(`4px`);
     expect(computed.borderLeftColor).toBe(`rgb(74, 107, 69)`);
     expect(computed.borderTopWidth).toBe(`1px`);

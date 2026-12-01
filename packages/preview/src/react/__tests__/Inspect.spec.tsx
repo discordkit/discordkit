@@ -34,8 +34,9 @@ const index = (scene: SceneData): Map<object, string> => {
       );
     } else if (isObject(value)) {
       ids.set(value, path);
-      for (const [key, item] of Object.entries(value))
+      for (const [key, item] of Object.entries(value)) {
         walk(item, `${path}.${key}`);
+      }
     }
   };
   walk(scene.messages, `messages`);
@@ -70,7 +71,9 @@ describe(`inspecting the preview`, () => {
         return id === undefined ? undefined : { [attribute]: id };
       });
       expect(marked).toContain(attribute);
-      expect(marked.replace(/ data-dkp-node="[^"]*"/g, ``)).toBe(draw(scene));
+      expect(marked.replaceAll(/ data-dkp-node="[^"]*"/g, ``)).toBe(
+        draw(scene)
+      );
     }
   );
 

@@ -236,7 +236,7 @@ describe(`mentions`, () => {
   const context = {
     users: { "10": { name: `Emberwing` } },
     roles: {
-      "20": { name: `Moderators`, color: 0xe91e63 },
+      "20": { name: `Moderators`, color: 0xe9_1e_63 },
       "21": { name: `Plain` }
     },
     channels: { "30": { name: `general` } }

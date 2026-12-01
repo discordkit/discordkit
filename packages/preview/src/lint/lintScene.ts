@@ -132,10 +132,11 @@ const visitComponents = (
       visits.push({ node: item, path: at, position, insideUnsupported });
       const inside = insideUnsupported || !isSupported(position, item.type);
       switch (item.type) {
-        case ComponentType.Container:
+        case ComponentType.Container: {
           walk(item.components, [...at, `components`], `container`, inside);
           break;
-        case ComponentType.ActionRow:
+        }
+        case ComponentType.ActionRow: {
           walk(
             item.components,
             [...at, `components`],
@@ -143,15 +144,19 @@ const visitComponents = (
             inside
           );
           break;
-        case ComponentType.Section:
+        }
+        case ComponentType.Section: {
           walk(item.components, [...at, `components`], `section`, inside);
           walk(item.accessory, [...at, `accessory`], `accessory`, inside);
           break;
-        case ComponentType.Label:
+        }
+        case ComponentType.Label: {
           walk(item.component, [...at, `component`], `label`, inside);
           break;
-        default:
+        }
+        default: {
           break;
+        }
       }
     }
   };

@@ -59,8 +59,9 @@ export const readInputs = async (
   }
   return Promise.all(
     given.map(async (name): Promise<Input> => {
-      if (name === `-`)
+      if (name === `-`) {
         return { name: stdinName, text: stripBom(await readStdin()) };
+      }
       const path = resolve(name);
       try {
         return { name, path, text: stripBom(await readFile(path, `utf8`)) };

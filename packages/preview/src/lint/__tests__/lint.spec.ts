@@ -7,7 +7,7 @@ import { lint } from "../index.js";
 const codes = (input: unknown): string[] =>
   lint(input).findings.map(({ code }) => code);
 
-const v2 = 32768;
+const v2 = 32_768;
 const text = (content: string): Record<string, unknown> => ({
   type: 10,
   content

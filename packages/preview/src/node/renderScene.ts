@@ -501,8 +501,9 @@ export const renderScene = async (
               )
             );
             const over = reach - (box.bottom - padding);
-            if (over > 0)
+            if (over > 0) {
               root.style.paddingBottom = `${String(padding + over)}px`;
+            }
             // A scene's height is rarely a whole number of pixels, since line heights are fractional, and where the fraction lands depends on the fonts a machine has. A screenshot of the scene alone takes the whole pixels that enclose it, while its place inside a sheet of viewports is measured and rounded, so the two could disagree by a row: on Linux a viewport cropped out of a sheet at its reported box was one row shorter than the same viewport drawn alone. Padding the scene to the next whole pixel makes its height the same number wherever it is drawn.
             const height = root.getBoundingClientRect().height;
             const short = Math.ceil(height) - height;
@@ -571,8 +572,9 @@ export const renderScene = async (
                       : `Taller than one screen: about ${String(limit)} px of chat show at once (approximate); ${element.querySelector(`[${screen}]`) === null ? `the dashed line is where the screen ends` : `its top is cut off under the channel header, as the app shows the end of a channel`}.`;
                   }
                   // The line only means something when the drawing reaches it.
-                  if (fits === true)
+                  if (fits === true) {
                     element.querySelector(`[${fold}]`)?.remove();
+                  }
                 }
                 return panels.map(({ element, drawn, fits }) => {
                   const outer = element.getBoundingClientRect();

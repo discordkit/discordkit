@@ -37,7 +37,7 @@ const v2 = (components: unknown[]): Scene => ({
   messages: [
     {
       payload: {
-        flags: 32768,
+        flags: 32_768,
         components
       } as Scene[`messages`][number][`payload`]
     }
@@ -265,7 +265,7 @@ describe(`the tree's edits`, () => {
     ]);
     // Empty but already Components V2, so the add menu offers containers at once.
     expect(added.scene.messages[1].payload).toEqual({
-      flags: 32768,
+      flags: 32_768,
       components: []
     });
     // What was the second message is now the third, and the selection and folds follow it.
@@ -350,13 +350,13 @@ describe(`switching a message between classic and Components V2`, () => {
       `The message's text (5 characters)`,
       `2 embeds`
     ]);
-    expect(result.payload).toEqual({ components: [], flags: 32768 });
+    expect(result.payload).toEqual({ components: [], flags: 32_768 });
   });
 
   it(`keeps the action rows going to classic, says what else goes, and drops the flag`, () => {
     const result = switchKind(
       {
-        flags: 32768 | 4096,
+        flags: 32_768 | 4096,
         components: [
           { type: ComponentType.Container, components: [] },
           { type: ComponentType.ActionRow, components: [] },
@@ -425,12 +425,12 @@ describe(`cleared fields`, () => {
 
 describe(`colours`, () => {
   it(`reads the hex a person types as the integer Discord stores`, () => {
-    expect(hexToColor(`#2F4B6E`)).toBe(3099502);
-    expect(hexToColor(`2f4b6e`)).toBe(3099502);
-    expect(hexToColor(`#fff`)).toBe(0xffffff);
+    expect(hexToColor(`#2F4B6E`)).toBe(3_099_502);
+    expect(hexToColor(`2f4b6e`)).toBe(3_099_502);
+    expect(hexToColor(`#fff`)).toBe(0xff_ff_ff);
     expect(hexToColor(``)).toBeUndefined();
     expect(hexToColor(`#12345`)).toBeUndefined();
-    expect(colorToHexOrUndefined(3099502)).toBe(`#2f4b6e`);
+    expect(colorToHexOrUndefined(3_099_502)).toBe(`#2f4b6e`);
     expect(colorToHexOrUndefined(0)).toBe(`#000000`);
     expect(colorToHexOrUndefined(null)).toBeUndefined();
   });

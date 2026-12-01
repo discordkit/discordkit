@@ -84,12 +84,12 @@ describe(`readScene: what the input is`, () => {
   it(`accepts one component on its own, as an agent might paste it`, () => {
     const result = readScene({
       type: 17,
-      accent_color: 0x2f4b6e,
+      accent_color: 0x2f_4b_6e,
       components: []
     });
     expect(result.kind).toBe(`component`);
     expect(result.scene?.messages[0]?.payload.components).toStrictEqual([
-      { type: ComponentType.Container, accentColor: 0x2f4b6e, components: [] }
+      { type: ComponentType.Container, accentColor: 0x2f_4b_6e, components: [] }
     ]);
   });
 
@@ -115,7 +115,7 @@ describe(`readScene: what the input is`, () => {
 describe(`readScene: key conversion`, () => {
   it(`normalises a payload that mixes snake_case and camelCase, as a half-converted payload does`, () => {
     const result = readScene({
-      flags: 32768,
+      flags: 32_768,
       components: [
         {
           type: 17,
@@ -169,7 +169,7 @@ describe(`readScene: key conversion`, () => {
       messages: [
         {
           payload: {
-            flags: 32768,
+            flags: 32_768,
             components: [
               {
                 type: 12,
@@ -223,7 +223,7 @@ describe(`readScene: key conversion`, () => {
 describe(`readScene: validation against the client's schemas`, () => {
   it(`points a finding at the field as the caller spelled it, so an agent editing snake_case JSON can find it`, () => {
     const result = readScene({
-      flags: 32768,
+      flags: 32_768,
       components: [{ type: 17, accent_color: `blue`, components: [] }]
     });
     expect(result.findings).toMatchObject([
@@ -238,7 +238,7 @@ describe(`readScene: validation against the client's schemas`, () => {
   it(`reports only what is wrong with a component, not every shape a union in the schema tried`, () => {
     // Valibot reports a failed union with every branch's issues mixed together; a text display missing its content inside a container would otherwise come back as dozens of findings about action rows and sections.
     const result = readScene({
-      flags: 32768,
+      flags: 32_768,
       components: [{ type: 17, components: [{ type: 10 }] }]
     });
     expect(result.findings).toHaveLength(1);
@@ -251,7 +251,7 @@ describe(`readScene: validation against the client's schemas`, () => {
 
   it(`reports a valid component in a place that does not allow it as a position error`, () => {
     const result = readScene({
-      flags: 32768,
+      flags: 32_768,
       components: [{ type: 17, components: [{ type: 17, components: [] }] }]
     });
     expect(result.findings).toMatchObject([

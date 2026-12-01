@@ -285,8 +285,9 @@ describe(`the markdown tier`, () => {
       (fixture) => fixture.tier === `markdown`
     );
     expect(markdown.length).toBeGreaterThan(0);
-    for (const fixture of markdown)
+    for (const fixture of markdown) {
       expect(fixture.platforms).toEqual([`desktop`]);
+    }
     expect(totalScreenshots(`ios`, `markdown`)).toBe(0);
   });
 });

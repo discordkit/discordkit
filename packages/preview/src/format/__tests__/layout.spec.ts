@@ -13,13 +13,13 @@ import {
 
 describe(`colorToHex`, () => {
   it(`writes an API colour as the six-digit hex a stylesheet takes, keeping leading zeros so blue does not turn into a short, wrong colour`, () => {
-    expect(colorToHex(0x5865f2)).toBe(`#5865f2`);
-    expect(colorToHex(0x0000ff)).toBe(`#0000ff`);
+    expect(colorToHex(0x58_65_f2)).toBe(`#5865f2`);
+    expect(colorToHex(0x00_00_ff)).toBe(`#0000ff`);
     expect(colorToHex(0)).toBe(`#000000`);
-    expect(colorToHex(0xffffff)).toBe(`#ffffff`);
+    expect(colorToHex(0xff_ff_ff)).toBe(`#ffffff`);
   });
 
-  it.each([-1, 0x1000000, 1.5, Number.NaN])(
+  it.each([-1, 0x1_00_00_00, 1.5, Number.NaN])(
     `refuses %s, which is not a Discord colour, instead of drawing some other colour`,
     (color) => {
       expect(() => colorToHex(color)).toThrow(/cannot draw the colour/);

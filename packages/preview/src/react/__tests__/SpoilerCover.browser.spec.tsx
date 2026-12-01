@@ -23,7 +23,7 @@ const mountSpoiler = (
       {
         type: ComponentType.Container,
         spoiler: true,
-        accentColor: 0x5865f2,
+        accentColor: 0x58_65_f2,
         components: [
           { type: ComponentType.TextDisplay, content: `Grove Warden` }
         ]

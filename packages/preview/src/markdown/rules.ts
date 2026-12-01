@@ -78,7 +78,7 @@ const listItemPrefix = /^( *)([*-]|\d+\.) +(?=[^ \n])/;
 const fenceWithLang = /^```([A-Za-z0-9_+\-.#]+)\n/;
 const urlStart = /^https?:\/\//;
 const unescapeUrl = (url: string): string =>
-  url.replace(/\\([^0-9A-Za-z\s])/g, `$1`);
+  url.replaceAll(/\\([^0-9A-Za-z\s])/g, `$1`);
 const emojiAtStart = /^\p{RGI_Emoji}/v;
 
 const matchLinePrefixed =
@@ -255,7 +255,7 @@ const continuesText = (source: string, i: number): boolean => {
   const isLetter = (code | 0x20) >= 0x61 && (code | 0x20) <= 0x7a;
   if (isDigit || isLetter) {
     const next = source.charCodeAt(i + 1);
-    if (isDigit && (next === 0xfe0f || next === 0x20e3)) return false;
+    if (isDigit && (next === 0xfe_0f || next === 0x20_e3)) return false;
     if (code === 0x68 && urlStart.test(source.slice(i))) return false;
     return true;
   }
@@ -502,8 +502,9 @@ export const rules: Readonly<Record<RuleName, Rule>> = {
     },
     parse: ([raw, target = ``, roleId]) => {
       // `match` has already checked the target; this only narrows the type.
-      if (!isGuildNavigationTarget(target))
+      if (!isGuildNavigationTarget(target)) {
         return { type: `text`, content: raw };
+      }
       return roleId === undefined
         ? { type: `guildNavigation`, target }
         : { type: `guildNavigation`, target, roleId };

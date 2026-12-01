@@ -68,7 +68,7 @@ const scene = `${JSON.stringify(
     messages: [
       {
         payload: {
-          flags: 32768,
+          flags: 32_768,
           components: [
             {
               type: 1,
@@ -115,7 +115,7 @@ const lastSave = (file: FakeFile): Record<string, unknown> => {
 
 const preview = (): HTMLElement => {
   const element = document.querySelector(`[data-testid="preview-viewport"]`);
-  if (!(element instanceof HTMLElement)) throw new Error(`No preview.`);
+  if (!(element instanceof HTMLElement)) throw new TypeError(`No preview.`);
   return element;
 };
 
