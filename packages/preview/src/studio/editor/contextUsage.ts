@@ -271,6 +271,19 @@ export const unknownAt = (
     reference.uses.some((place) => pathKey(place.path) === name)
   );
 
+/** An object with one key set in its place (or added last), or removed when `value` is undefined. Built from entries, so a key such as `__proto__` is an ordinary key. */
+const setKey = (
+  object: Record<string, unknown>,
+  key: string,
+  value: unknown
+): Record<string, unknown> => {
+  const entries = Object.entries(object);
+  const next: Array<[string, unknown]> = entries.some(([name]) => name === key)
+    ? entries.map(([name, old]) => [name, name === key ? value : old])
+    : [...entries, [key, value]];
+  return Object.fromEntries(next.filter(([, item]) => item !== undefined));
+};
+
 /**
  * The context with one entry set, replaced or (for `undefined`) removed, keeping every other entry in its place, so a change to one field is a change to one line of the file. A group left empty is removed, and so is a context left empty.
  */
@@ -288,19 +301,6 @@ export const withEntry = (
   );
   // Rebuilt from the scene's own context, one group at a time, each still an object of entries keyed by id or file name.
   return Object.keys(result).length === 0 ? undefined : result;
-};
-
-/** An object with one key set in its place (or added last), or removed when `value` is undefined. Built from entries, so a key such as `__proto__` is an ordinary key. */
-const setKey = (
-  object: Record<string, unknown>,
-  key: string,
-  value: unknown
-): Record<string, unknown> => {
-  const entries = Object.entries(object);
-  const next: Array<[string, unknown]> = entries.some(([name]) => name === key)
-    ? entries.map(([name, old]) => [name, name === key ? value : old])
-    : [...entries, [key, value]];
-  return Object.fromEntries(next.filter(([, item]) => item !== undefined));
 };
 
 /** An entry with one field set in its place, or removed when `value` is undefined. */

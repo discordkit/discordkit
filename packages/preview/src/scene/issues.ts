@@ -147,6 +147,7 @@ export const issueFindings = (
         message: `A ${componentName(input.type)} component is not allowed at ${path.length === 0 ? `the top of the input` : `this position`}. ${why} Move it to a place Discord's component reference allows it, ${places[body]}, or use a component that belongs here.`
       });
     } else {
+      // oxlint-disable-next-line no-use-before-define -- this check and walk recurse into each other over nested issues.
       walk(result.issues, at);
     }
   };

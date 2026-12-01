@@ -22,6 +22,13 @@ const unhandled = (node: never): never => {
   );
 };
 
+function renderNodes(nodes: readonly MarkdownNode[], jumbo = false): ReactNode {
+  return nodes.map((node, index) => (
+    // oxlint-disable-next-line react/no-array-index-key, no-use-before-define -- source order is the identity, as nodes have no key of their own; renderNode and renderNodes are mutually recursive.
+    <Fragment key={index}>{renderNode(node, jumbo)}</Fragment>
+  ));
+}
+
 /** The width of an ordered list's widest number, in characters, which Discord's stylesheet reads to indent the list far enough for it. Discord sets this in JavaScript; unverified. */
 const totalCharacters = (list: ListNode): number =>
   String((list.start ?? 1) + list.items.length - 1).length;
@@ -164,13 +171,6 @@ const renderNode = (node: MarkdownNode, jumbo: boolean): ReactNode => {
     }
   }
 };
-
-function renderNodes(nodes: readonly MarkdownNode[], jumbo = false): ReactNode {
-  return nodes.map((node, index) => (
-    // oxlint-disable-next-line react/no-array-index-key -- source order is the identity; nodes have no key of their own.
-    <Fragment key={index}>{renderNode(node, jumbo)}</Fragment>
-  ));
-}
 
 export interface MarkupProps {
   nodes: readonly MarkdownNode[];

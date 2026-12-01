@@ -167,17 +167,6 @@ export const toFileTextOver = (
   shape: FileShape
 ): string => preserveFormat(oldText, toFileValue(scene, shape), shape.indent);
 
-/**
- * The text of a file that holds a bare payload, components or one component, rewritten as a scene that holds it as its one message, so that what only a scene has room for (preview settings, viewports, the context mentions resolve to, more messages) can be saved in it. Only a person asking for it does this, since it changes what the file is for everything else that reads it.
- *
- * Keys keep the spelling they had and new keys follow the file's style, as on any save; the whole file is printed afresh at its indentation, since every line moves in by three levels anyway. The scene carries the view settings the person chose, which until now lived only in Studio.
- */
-export const toSceneText = (scene: Scene, shape: FileShape): string => {
-  if (shape.kind === `scene`) return toFileText(scene, shape);
-  const raw = placeAt({ messages: [{}] }, prefixes[shape.kind], shape.raw);
-  return toFileText(scene, { ...shape, kind: `scene`, raw });
-};
-
 /** `value` with `replacement` at `path`, building an array for a numeric segment and an object otherwise, so the file's own spellings are found where the scene puts them. */
 const placeAt = (
   value: unknown,
@@ -194,6 +183,17 @@ const placeAt = (
   const record: Record<string, unknown> = isObject(value) ? { ...value } : {};
   record[head] = placeAt(record[head], rest, replacement);
   return record;
+};
+
+/**
+ * The text of a file that holds a bare payload, components or one component, rewritten as a scene that holds it as its one message, so that what only a scene has room for (preview settings, viewports, the context mentions resolve to, more messages) can be saved in it. Only a person asking for it does this, since it changes what the file is for everything else that reads it.
+ *
+ * Keys keep the spelling they had and new keys follow the file's style, as on any save; the whole file is printed afresh at its indentation, since every line moves in by three levels anyway. The scene carries the view settings the person chose, which until now lived only in Studio.
+ */
+export const toSceneText = (scene: Scene, shape: FileShape): string => {
+  if (shape.kind === `scene`) return toFileText(scene, shape);
+  const raw = placeAt({ messages: [{}] }, prefixes[shape.kind], shape.raw);
+  return toFileText(scene, { ...shape, kind: `scene`, raw });
 };
 
 /**

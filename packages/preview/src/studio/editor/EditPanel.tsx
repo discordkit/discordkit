@@ -96,6 +96,36 @@ const isInView = (element: HTMLElement): boolean => {
 
 const focusable = `input:not([type="hidden"]):not([disabled]):not([tabindex="-1"]), textarea:not([disabled]), button:not([disabled]):not([tabindex="-1"])`;
 
+const messageKinds = [
+  {
+    id: `v2` as const,
+    label: `Components V2 message`,
+    detail: `Containers, text and media`
+  },
+  {
+    id: `classic` as const,
+    label: `Classic message`,
+    detail: `Text, embeds and rows of buttons`
+  }
+];
+
+/** Whether the node at `path` sits in a list it can be copied, moved and removed in: any component or embed, and a message in a scene file, whose messages are a list of their own. */
+const isMovable = (path: Path, sceneFile: boolean): boolean =>
+  typeof path.at(-1) === `number` &&
+  (path.length > 2 || (sceneFile && path.length === 2));
+
+const findNode = (
+  nodes: readonly TreeNode[],
+  id: string
+): TreeNode | undefined => {
+  for (const node of nodes) {
+    if (node.id === id) return node;
+    const found = findNode(node.children, id);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+};
+
 /** The structured editor: the component tree, with what can be done to the selected row above it, and the selected row's form below. On an empty scene, the starting points. */
 export const EditPanel = ({
   scene,
@@ -504,34 +534,4 @@ export const EditPanel = ({
       </div>
     </div>
   );
-};
-
-const messageKinds = [
-  {
-    id: `v2` as const,
-    label: `Components V2 message`,
-    detail: `Containers, text and media`
-  },
-  {
-    id: `classic` as const,
-    label: `Classic message`,
-    detail: `Text, embeds and rows of buttons`
-  }
-];
-
-/** Whether the node at `path` sits in a list it can be copied, moved and removed in: any component or embed, and a message in a scene file, whose messages are a list of their own. */
-const isMovable = (path: Path, sceneFile: boolean): boolean =>
-  typeof path.at(-1) === `number` &&
-  (path.length > 2 || (sceneFile && path.length === 2));
-
-const findNode = (
-  nodes: readonly TreeNode[],
-  id: string
-): TreeNode | undefined => {
-  for (const node of nodes) {
-    if (node.id === id) return node;
-    const found = findNode(node.children, id);
-    if (found !== undefined) return found;
-  }
-  return undefined;
 };

@@ -260,6 +260,7 @@ const isInside = (root: string, child: string): boolean => {
 const listen = async (server: Server, port: number): Promise<number> =>
   new Promise((resolve, reject) => {
     const onError = (error: Error): void => {
+      // oxlint-disable-next-line no-use-before-define -- each listener removes the other, so one has to name the other first.
       server.off(`listening`, onListening);
       reject(error);
     };

@@ -38,22 +38,6 @@ export const mountComponents = (
 ): HTMLElement =>
   mountScene({ ...scene, messages: [{ payload: { components } }] });
 
-/** Mounts `content` as a text display, inside a container (where Discord draws text at its reduced size) unless `topLevel`, and returns the text display's element. */
-export const mountText = (
-  content: string,
-  {
-    topLevel = false,
-    ...scene
-  }: Omit<SceneProps, `messages`> & { topLevel?: boolean } = {}
-): HTMLElement => {
-  const text = { type: ComponentType.TextDisplay, content } as const;
-  const root = mountComponents(
-    topLevel ? [text] : [{ type: ComponentType.Container, components: [text] }],
-    scene
-  );
-  return find(root, byClass(textDisplayStyles.textDisplay));
-};
-
 /** A selector for a CSS module class, by the name the module maps it to. */
 export const byClass = (className: string | undefined): string => {
   if (className === undefined) throw new Error(`No such CSS module class.`);
@@ -76,6 +60,22 @@ export const find = (root: ParentNode, selector: string): HTMLElement => {
     );
   }
   return element;
+};
+
+/** Mounts `content` as a text display, inside a container (where Discord draws text at its reduced size) unless `topLevel`, and returns the text display's element. */
+export const mountText = (
+  content: string,
+  {
+    topLevel = false,
+    ...scene
+  }: Omit<SceneProps, `messages`> & { topLevel?: boolean } = {}
+): HTMLElement => {
+  const text = { type: ComponentType.TextDisplay, content } as const;
+  const root = mountComponents(
+    topLevel ? [text] : [{ type: ComponentType.Container, components: [text] }],
+    scene
+  );
+  return find(root, byClass(textDisplayStyles.textDisplay));
 };
 
 /** The checkbox under `root`. */

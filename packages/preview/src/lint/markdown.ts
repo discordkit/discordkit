@@ -24,6 +24,7 @@ const opaque = `\u0000`;
 
 /** A node's visible text with formatting removed, so a pattern can be matched across `**bold**` and the like. Code is opaque: nothing inside it is markdown. */
 const flatten = (nodes: readonly MarkdownNode[]): string =>
+  // oxlint-disable-next-line no-use-before-define -- flatten and flattenNode are mutually recursive.
   nodes.map(flattenNode).join(``);
 
 const flattenNode = (node: MarkdownNode): string => {

@@ -342,6 +342,9 @@ const shapes = {
 
 type Shape = keyof typeof shapes;
 
+/** Both platforms the capture set is screenshotted on. */
+const both = [`desktop`, `ios`] as const;
+
 /** A gallery fixture of pictures of mixed shape: its title lists them in order. */
 const mixedFixture = (
   galleries: ReadonlyArray<readonly Shape[]>,
@@ -499,8 +502,6 @@ const markdownFixtures = (): FixtureDraft[] => {
 /*
  * The fixtures, in posting order. Galleries come first, since they are what both clients decide in code rather than a stylesheet and so what the renderer most often has to guess.
  */
-
-const both = [`desktop`, `ios`] as const;
 
 /** What a gallery of `count` large squares settles. */
 const largeSettles = (count: number): string[] => {
