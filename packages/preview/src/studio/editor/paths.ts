@@ -8,7 +8,7 @@ import type { Scene } from "../../scene.js";
  */
 
 /** A field name starts at a message's path or at the scene's modal; the editor builds every field name it uses from a tree node's path. */
-const messagePath = /^(?:messages\.\d+|modal)(\.[\w$]+)*$/;
+const messagePath = /^(?:messages\.\d+|modal)(?:\.[\w$]+)*$/;
 
 const isFieldPath = (name: string): name is FieldPath<Scene> =>
   messagePath.test(name);

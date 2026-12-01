@@ -211,7 +211,7 @@ describe(`the scene's surroundings`, () => {
       })
     );
     await vi.waitFor(() =>
-      expect(textOf(`chart.png`)).toMatch(/Served as image\/png, 2(\.0)? kB/)
+      expect(textOf(`chart.png`)).toMatch(/Served as image\/png, 2(?:\.0)? kB/)
     );
     await vi.waitFor(() =>
       expect(textOf(`notes.png`)).toMatch(

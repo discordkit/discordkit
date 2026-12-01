@@ -91,7 +91,7 @@ export const firstLine = (text: string): string => {
       .map((candidate) =>
         candidate
           .replace(/^\s*(?:-#|#{1,3}|>{1,3}|[-*]|\d+\.)\s+/, ``)
-          .replaceAll(/(\*\*|__|~~|\|\||\*|_|`)/g, ``)
+          .replaceAll(/(?:\*\*|__|~~|\|\||\*|_|`)/g, ``)
           .trim()
       )
       .find((candidate) => candidate !== ``) ?? ``;

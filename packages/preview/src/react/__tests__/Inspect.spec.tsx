@@ -83,8 +83,8 @@ describe(`inspecting the preview`, () => {
       const id = ids.get(node);
       return id === undefined ? undefined : { [attribute]: id };
     });
-    const found = [...marked.matchAll(/data-dkp-node="([^"]*)"/g)].map(
-      (match) => match[1]
+    const found = [...marked.matchAll(/data-dkp-node="(?<node>[^"]*)"/g)].map(
+      (match) => match.groups!.node
     );
     // The message, the container, its six children, four vote buttons, the end-test row and its button.
     expect(found).toHaveLength(1 + 1 + 6 + 4 + 1 + 1);

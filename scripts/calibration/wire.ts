@@ -264,7 +264,7 @@ export const fillIds = (
   );
   // Markdown timestamps near the scene clock keep their distance from the moment of posting.
   const shift = Math.round(Date.parse(ids.now) / 1000) - captureNowSeconds;
-  json = json.replaceAll(/<t:(\d+)/g, (whole, seconds: string) =>
+  json = json.replaceAll(/<t:(?<seconds>\d+)/g, (whole, seconds: string) =>
     Math.abs(Number(seconds) - captureNowSeconds) <= 86_400
       ? `<t:${String(Number(seconds) + shift)}`
       : whole

@@ -89,10 +89,10 @@ export const findCheckbox = (root: ParentNode): HTMLInputElement => {
 
 /** Reads a computed colour as `[r, g, b, a]`. */
 const channels = (color: string): number[] => {
-  const match = /rgba?\(([^)]+)\)/.exec(color);
+  const match = /rgba?\((?<values>[^)]+)\)/.exec(color);
   if (!match) throw new Error(`Not an rgb colour: ${color}`);
-  const parts = match[1]
-    .split(/[\s,/]+/)
+  const parts = match
+    .groups!.values.split(/[\s,/]+/)
     .filter(Boolean)
     .map(Number);
   return parts.length === 3 ? [...parts, 1] : parts;

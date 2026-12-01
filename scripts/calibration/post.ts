@@ -213,7 +213,7 @@ export const postCaptureSet = async (
     });
     const path = request.path
       .replace(`{channel}`, channelId)
-      .replace(/\{message:(\d+)\}/, (_, step: string) => {
+      .replace(/\{message:(?<step>\d+)\}/, (_, step: string) => {
         const entry = posted.get(Number(step));
         if (!entry) {
           throw new Error(

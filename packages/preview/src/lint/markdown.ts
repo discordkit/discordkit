@@ -143,7 +143,7 @@ export const markdownFindings = (
       }
     }
     // A lone `#` mid-line is too often meant literally ("ticket # 12") to report.
-    const midLine = /[^\S\n](#{2,3}|-#) +\S/g;
+    const midLine = /[^\S\n](?<marker>#{2,3}|-#) +\S/g;
     for (const match of text.matchAll(midLine)) {
       const [, marker] = match;
       const before = text.slice(0, match.index);
@@ -162,7 +162,7 @@ export const markdownFindings = (
       }
     }
     for (const [whole, target] of text.matchAll(
-      /\[[^\]\n]+\]\(\s*<?([^)\s>]+)>?\)/g
+      /\[[^\]\n]+\]\(\s*<?(?<target>[^)\s>]+)>?\)/g
     )) {
       if (/^https?:\/\//i.test(target)) continue;
       add(

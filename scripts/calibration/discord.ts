@@ -64,7 +64,7 @@ export class DiscordResponseError extends Error {
 }
 
 const webhookPattern =
-  /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api(?:\/v\d+)?\/webhooks\/(\d+)\/([\w-]+)\/?$/;
+  /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api(?:\/v\d+)?\/webhooks\/(?<id>\d+)\/(?<token>[\w-]+)\/?$/;
 
 /**
  * Reads a webhook URL as Discord's "Copy Webhook URL" writes it. Throws, saying what a valid one looks like and never repeating the value, for anything else.
@@ -76,7 +76,7 @@ export const parseWebhookUrl = (url: string): { id: string; token: string } => {
       `DISCORD_CALIBRATION_WEBHOOK_URL is set, but it is not a Discord webhook URL, so the kit cannot post the labels with it. A webhook URL looks like https://discord.com/api/webhooks/<id>/<token>. In the test channel's settings, open Integrations, then Webhooks, choose the webhook and press "Copy Webhook URL", and set the variable to exactly that.`
     );
   }
-  return { id: match[1], token: match[2] };
+  return { id: match.groups!.id, token: match.groups!.token };
 };
 
 /** A path or URL with any webhook token, and anything that looks like a bot token, replaced, for printing. */

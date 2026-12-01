@@ -76,7 +76,7 @@ export const readFileShape = (
   const raw: unknown = JSON.parse(text);
   const counts = { snake: 0, camel: 0 };
   countStyles(raw, [...prefixes[kind]], counts);
-  const indent = /\n([ \t]+)\S/.exec(text)?.[1] ?? 0;
+  const indent = /\n(?<indent>[ \t]+)\S/.exec(text)?.groups?.indent ?? 0;
   return {
     kind,
     style: counts.snake > counts.camel ? `snake` : `camel`,

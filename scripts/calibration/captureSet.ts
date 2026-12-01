@@ -1559,14 +1559,17 @@ export const selectFixtures = (
   }
   const wanted = new Set<number>();
   for (const part of selection.split(`,`)) {
-    const match = /^\s*F?(\d+)\s*(?:-\s*F?(\d+)\s*)?$/i.exec(part);
+    const match = /^\s*F?(?<first>\d+)\s*(?:-\s*F?(?<last>\d+)\s*)?$/i.exec(
+      part
+    );
     if (!match) {
       throw new Error(
         `\`--only ${selection}\` could not be read: "${part}" is not a fixture number or a range of them. Write numbers and ranges separated by commas, such as \`--only 1,3,10-12\`.`
       );
     }
-    const first = Number(match[1]);
-    const last = match[2] === undefined ? first : Number(match[2]);
+    const first = Number(match.groups!.first);
+    const last =
+      match.groups!.last === undefined ? first : Number(match.groups!.last);
     for (
       let number = Math.min(first, last);
       number <= Math.max(first, last);

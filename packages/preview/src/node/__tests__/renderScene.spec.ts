@@ -494,7 +494,8 @@ describe(`the Node renderer's font stack`, () => {
     const { fontStackOverride } = (await import(
       new URL(`node/fonts.mjs`, dist).href
     )) as typeof Fonts;
-    const rootClass = /\.([\w-]+_root)\s*\{/.exec(css)?.[1];
+    const rootClass = /\.(?<rootClass>[\w-]+_root)\s*\{/.exec(css)?.groups
+      ?.rootClass;
     const page = await browser.newPage();
     try {
       await page.setContent(

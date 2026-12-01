@@ -590,7 +590,9 @@ describe(`discordkit-preview studio, editing with the tree and the forms`, () =>
 
     // The PNG, drawn by the studio command, is the one render writes for the same file and the viewports on screen.
     await page.getByRole(`button`, { name: `Export PNG` }).click();
-    await page.getByRole(`button`, { name: /^Draw (the PNG|again)$/ }).click();
+    await page
+      .getByRole(`button`, { name: /^Draw (?:the PNG|again)$/ })
+      .click();
     const link = page.getByRole(`link`, { name: `Save card.png` });
     await link.waitFor({ timeout: 90_000 });
     // Saved as a person saves it, through the browser's download.
