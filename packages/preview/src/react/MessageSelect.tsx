@@ -29,5 +29,6 @@ export const MessageSelect = ({ select }: MessageSelectProps): ReactElement => {
     case ComponentType.ChannelSelect: {
       return <ChannelSelect select={select} />;
     }
+    // no default
   }
 };

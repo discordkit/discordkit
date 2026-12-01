@@ -78,6 +78,7 @@ const Values = ({
         </div>
       );
     }
+    // no default
   }
   /* oxlint-enable react/no-array-index-key */
 };

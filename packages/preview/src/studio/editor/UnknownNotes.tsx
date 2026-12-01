@@ -28,6 +28,7 @@ export const referenceText = (reference: UnknownReference): string => {
     case `attachments`: {
       return `attachment://${key} is drawn as an empty placeholder: the scene lists no file called ${key}.`;
     }
+    // no default
   }
 };
 
@@ -50,6 +51,7 @@ export const defineLabel = (reference: UnknownReference): string => {
     case `attachments`: {
       return `Name the file ${key}`;
     }
+    // no default
   }
 };
 

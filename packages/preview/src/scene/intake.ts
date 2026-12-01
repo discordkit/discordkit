@@ -292,6 +292,7 @@ const wrap = (kind: InputKind, value: unknown): unknown => {
     case `unknown`: {
       return value;
     }
+    // no default
   }
 };
 

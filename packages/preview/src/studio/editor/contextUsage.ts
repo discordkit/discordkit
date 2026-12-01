@@ -326,5 +326,6 @@ export const newEntry = (
     case `channels`: {
       return { name: `` };
     }
+    // no default
   }
 };

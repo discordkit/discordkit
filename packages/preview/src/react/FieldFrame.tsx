@@ -34,6 +34,7 @@ export const problemText = (
         ? `Upload at least ${String(problem.min)} ${problem.min === 1 ? `file` : `files`}.`
         : `Choose at least ${String(problem.min)}.`;
     }
+    // no default
   }
 };
 

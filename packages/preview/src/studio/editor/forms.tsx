@@ -379,6 +379,7 @@ const newDefaultValue = (type: ComponentType): SelectDefaultValue => {
     case undefined: {
       return { id: ``, type: `user` };
     }
+    // no default
   }
 };
 
@@ -640,6 +641,7 @@ const componentForm = (node: TreeNode): ReactElement => {
         </p>
       );
     }
+    // no default
   }
 };
 

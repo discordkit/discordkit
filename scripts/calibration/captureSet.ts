@@ -406,6 +406,7 @@ const caseEmbed = (entry: MarkdownCase, index: number): Embed => {
         `Markdown case ${label} ("${entry.name}") has the context \`${entry.context}\`, which is not an embed's, so it cannot be posted as an embed. This is a bug in scripts/calibration/captureSet.ts: message cases go through caseMessage.`
       );
     }
+    // no default
   }
 };
 

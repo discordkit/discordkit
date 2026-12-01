@@ -67,5 +67,6 @@ export const LintState = ({
     case `undrawable`: {
       return <UndrawableBadge />;
     }
+    // no default
   }
 };

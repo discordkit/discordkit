@@ -487,6 +487,7 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
           form.setValue(change.field, change.value);
           break;
         }
+        // no default
       }
       const label = viewLabels[change.field];
       // A bare payload has no place for these, so nothing changes in its text and nothing is written; the history keeps them instead, so undo covers them too.

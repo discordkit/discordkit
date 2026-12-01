@@ -399,6 +399,7 @@ const EntryFields = ({
         </>
       );
     }
+    // no default
   }
 };
 

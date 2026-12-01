@@ -56,6 +56,7 @@ const flat = (doc: Doc): string => {
     case `array`: {
       return `[${doc.items.map(flat).join(`, `)}]`;
     }
+    // no default
   }
 };
 

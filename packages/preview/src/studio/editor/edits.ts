@@ -194,6 +194,7 @@ export const newChild = (
         ]
       };
     }
+    // no default
   }
 };
 

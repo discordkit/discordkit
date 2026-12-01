@@ -61,6 +61,7 @@ export const ModalSelect = ({
           defaultValues: chosen.map((id) => ({ id, type: `channel` as const }))
         };
       }
+      // no default
     }
   }, [select, chosen, context]);
   return (

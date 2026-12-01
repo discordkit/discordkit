@@ -144,6 +144,7 @@ const placed = (
     case `modalActionRow`: {
       return [{ type: ComponentType.ActionRow, components: [component] }];
     }
+    // no default
   }
 };
 

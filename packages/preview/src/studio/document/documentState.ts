@@ -339,5 +339,6 @@ export const documentReducer = (
     case `keepMine`: {
       return { ...state, conflict: false };
     }
+    // no default
   }
 };
