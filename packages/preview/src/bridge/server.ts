@@ -6,7 +6,13 @@ import {
   type Server,
   type ServerResponse
 } from "node:http";
-import { basename, extname, isAbsolute, relative, resolve } from "node:path";
+import {
+  basename,
+  extname,
+  isAbsolute,
+  relative,
+  resolve as resolvePath
+} from "node:path";
 import { isObject } from "@discordkit/core/utils/isObject";
 import { twemojiBase } from "../format/emoji.js";
 import { defaultCacheDir, imageTypes, loadAssets } from "../node/assets.js";
@@ -120,8 +126,8 @@ const codeOf = (error: unknown): string | undefined =>
     : undefined;
 
 const sleep = async (ms: number): Promise<void> =>
-  new Promise((done) => {
-    setTimeout(done, ms);
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
   });
 
 /** What one read of the file found: its bytes, or that it is not there. */
@@ -252,7 +258,7 @@ const isInside = (root: string, child: string): boolean => {
 };
 
 const listen = async (server: Server, port: number): Promise<number> =>
-  new Promise((done, reject) => {
+  new Promise((resolve, reject) => {
     const onError = (error: Error): void => {
       server.off(`listening`, onListening);
       reject(error);
@@ -260,7 +266,7 @@ const listen = async (server: Server, port: number): Promise<number> =>
     const onListening = (): void => {
       server.off(`error`, onError);
       const address = server.address();
-      done(
+      resolve(
         typeof address === `object` && address !== null ? address.port : port
       );
     };
@@ -292,8 +298,8 @@ export const startStudioServer = async ({
   channel,
   exporter: exporterOptions
 }: StudioServerOptions): Promise<StudioServer> => {
-  const root = resolve(staticDir);
-  const index = resolve(root, `index.html`);
+  const root = resolvePath(staticDir);
+  const index = resolvePath(root, `index.html`);
   try {
     if (!(await stat(index)).isFile()) throw new Error(`not a file`);
   } catch (error) {
@@ -350,8 +356,8 @@ export const startStudioServer = async ({
   const exclusive = async <T>(task: () => Promise<T>): Promise<T> => {
     const previous = queue;
     let release = (): void => undefined;
-    queue = new Promise((done) => {
-      release = done;
+    queue = new Promise((resolve) => {
+      release = resolve;
     });
     try {
       await previous;
@@ -459,7 +465,7 @@ export const startStudioServer = async ({
       refuse(response, 400, `The address is not valid percent-encoding.`);
       return;
     }
-    const target = resolve(root, relativePath);
+    const target = resolvePath(root, relativePath);
     if (relativePath.includes(`\0`) || !isInside(root, target)) {
       refuse(response, 404, `There is no such page in Studio.`);
       return;
@@ -626,7 +632,7 @@ export const startStudioServer = async ({
       );
       return;
     }
-    const path = resolve(cwd, entry.path);
+    const path = resolvePath(cwd, entry.path);
     const contentType = imageTypes[extname(path).toLowerCase()];
     if (contentType === undefined) {
       refuse(
@@ -950,8 +956,8 @@ export const startStudioServer = async ({
       await exporter.close();
       for (const client of clients) client.end();
       clients.clear();
-      await new Promise<void>((done) => {
-        server.close(() => done());
+      await new Promise<void>((resolve) => {
+        server.close(() => resolve());
         server.closeAllConnections();
       });
     }

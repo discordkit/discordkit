@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { resolve as resolvePath } from "node:path";
 import type * as Playwright from "playwright";
 import type { Browser } from "playwright";
 import { isObject } from "@discordkit/core/utils/isObject";
@@ -90,7 +90,7 @@ const withAttachmentsFrom = (input: unknown, cwd: string): unknown => {
     Object.entries(attachments).map(([name, entry]) => [
       name,
       isObject(entry) && typeof entry.path === `string`
-        ? { ...entry, path: resolve(cwd, entry.path) }
+        ? { ...entry, path: resolvePath(cwd, entry.path) }
         : entry
     ])
   );
@@ -209,9 +209,9 @@ export const createExporter = ({
       const { baseVersion: _, ...options } = request;
       const outcome = await new Promise<
         { drawn: true; png: Buffer } | { drawn: false; error: unknown }
-      >((done) => {
+      >((resolve) => {
         // Whichever comes first, the drawing or the time limit, settles it; the other is ignored.
-        const settle = done;
+        const settle = resolve;
         const timer = setTimeout(() => {
           // Closing the browser ends the drawing, so nothing keeps running after the person was told it stopped.
           void closeBrowser();
