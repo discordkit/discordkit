@@ -144,7 +144,7 @@ const matchMaskedLink: Rule[`match`] = (source, state) => {
   if (labelEnd === null || source[labelEnd + 1] !== `(`) return null;
   let i = labelEnd + 2;
   while (isSpace(source[i])) i++;
-  let target = ``;
+  let target: string;
   const angled = source[i] === `<`;
   if (angled) {
     const close = source.indexOf(`>`, i);

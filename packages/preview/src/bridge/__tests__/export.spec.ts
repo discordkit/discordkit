@@ -117,7 +117,9 @@ describe(`the bridge's PNG export`, () => {
         launch: browsers.launch,
         draw: async (input, options) => {
           drawn.push({ input, options });
-          await new Promise((resolve) => setTimeout(resolve, 30));
+          await new Promise((resolve) => {
+            setTimeout(resolve, 30);
+          });
           return png;
         },
         ...exporter
@@ -126,14 +128,16 @@ describe(`the bridge's PNG export`, () => {
   };
 
   const exportPng = async (
-    body: unknown = { baseVersion: sha(sceneText) },
+    body?: unknown,
     headers: Record<string, string> = {}
-  ): Promise<Reply> =>
-    send(`${server.url}api/render`, {
+  ): Promise<Reply> => {
+    const payload = body === undefined ? { baseVersion: sha(sceneText) } : body;
+    return send(`${server.url}api/render`, {
       method: `POST`,
       headers: { "Content-Type": `application/json`, ...headers },
-      body: typeof body === `string` ? body : JSON.stringify(body)
+      body: typeof payload === `string` ? payload : JSON.stringify(payload)
     });
+  };
 
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), `discordkit-preview-export-`));
@@ -235,7 +239,9 @@ describe(`the bridge's PNG export`, () => {
     expect(browsers.closed).toBe(1);
     hang = false;
     // The slot is free again once the drawing has really stopped, and a new browser is launched.
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 50);
+    });
     expect((await exportPng()).status).toBe(200);
     expect(browsers.launched).toBe(2);
   });

@@ -649,11 +649,11 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
   const setContext = useCallback(
     (
       change: (context: SceneContext | undefined) => SceneContext | undefined,
-      step: StepInfo = { label: `Edit the surroundings` }
+      step?: StepInfo
     ): void => {
       if (latest.current.blocked) return;
       form.setValue(`context`, change(prune(form.getValues()).context));
-      write(step);
+      write(step ?? { label: `Edit the surroundings` });
     },
     [form, write]
   );

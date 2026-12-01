@@ -54,12 +54,12 @@ const run = async (
     });
     let stdout = ``;
     let stderr = ``;
-    child.stdout
-      .setEncoding(`utf8`)
-      .on(`data`, (chunk: string) => (stdout += chunk));
-    child.stderr
-      .setEncoding(`utf8`)
-      .on(`data`, (chunk: string) => (stderr += chunk));
+    child.stdout.setEncoding(`utf8`).on(`data`, (chunk: string) => {
+      stdout += chunk;
+    });
+    child.stderr.setEncoding(`utf8`).on(`data`, (chunk: string) => {
+      stderr += chunk;
+    });
     child.on(`error`, reject);
     child.on(`close`, (code) => resolve({ code, stdout, stderr }));
     child.stdin.end(stdin ?? ``);

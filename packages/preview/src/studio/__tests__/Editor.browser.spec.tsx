@@ -316,7 +316,9 @@ describe(`the structured editor`, () => {
     await userEvent.click(
       page.getByRole(`button`, { name: `Keep it as it is` })
     );
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 400);
+    });
     expect(file.saves).toEqual([]);
     await userEvent.click(page.getByRole(`button`, { name: /^Classic/ }));
     await userEvent.click(page.getByRole(`option`, { name: `Components V2` }));
@@ -449,7 +451,9 @@ describe(`the structured editor`, () => {
     await expect
       .element(page.getByRole(`textbox`, { name: `Content` }))
       .toBeDisabled();
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 400);
+    });
     expect(file.saves).toEqual([]);
     // The person's version is kept, as JSON, until they choose.
     await userEvent.click(page.getByRole(`tab`, { name: `JSON` }));

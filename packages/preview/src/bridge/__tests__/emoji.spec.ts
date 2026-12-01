@@ -25,7 +25,9 @@ const get = async (
     const req = httpRequest(url, { method, headers }, (res) => {
       let body = ``;
       res.setEncoding(`utf8`);
-      res.on(`data`, (chunk: string) => (body += chunk));
+      res.on(`data`, (chunk: string) => {
+        body += chunk;
+      });
       res.on(`end`, () =>
         resolve({
           status: res.statusCode ?? 0,
@@ -67,7 +69,9 @@ describe(`the bridge's emoji route`, () => {
       fetch: async (input) => {
         const url = input instanceof Request ? input.url : input.toString();
         fetched.push(url);
-        await new Promise((resolve) => setTimeout(resolve, 20));
+        await new Promise((resolve) => {
+          setTimeout(resolve, 20);
+        });
         return url.endsWith(`/1f525.svg`)
           ? new Response(fire, { headers: { "Content-Type": `image/svg+xml` } })
           : new Response(`Not found`, { status: 404 });

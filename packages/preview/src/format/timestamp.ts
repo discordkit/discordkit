@@ -33,6 +33,7 @@ export const resolveClock = ({
     );
   }
   try {
+    // oxlint-disable-next-line no-new -- constructing the formatter is the check: it throws for a time zone the runtime does not know.
     new Intl.DateTimeFormat(defaultLocale, { timeZone });
   } catch (error) {
     throw new Error(

@@ -98,7 +98,7 @@ export const toInputPath = (
   let result: Path = [];
   for (const segment of path) {
     if (typeof node !== `object` || node === null) {
-      result = [...result, segment];
+      result.push(segment);
       continue;
     }
     const origin = origins.get(node);

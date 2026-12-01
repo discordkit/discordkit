@@ -136,7 +136,9 @@ describe(`the Studio editor`, () => {
     await expect.element(page.getByText(/Line 1, column \d+:/)).toBeVisible();
     // The preview keeps the last text that parsed.
     expect(preview().textContent).toContain(`Before`);
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 400);
+    });
     expect(file.saves).toEqual([]);
     await typeInto(payload(`After`));
     await drawn(`After`);
@@ -176,7 +178,9 @@ describe(`the Studio editor`, () => {
       .element(page.getByRole(`button`, { name: /Overwrite the file/ }))
       .toBeDisabled();
     await typeInto(payload(`Mine`));
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 400);
+    });
     expect(file.saves).toEqual([]);
     await userEvent.click(
       page.getByRole(`button`, { name: /Overwrite the file/ })
@@ -212,7 +216,9 @@ describe(`the Studio editor`, () => {
         page.getByText(/Not written to the file: it holds a message payload/)
       )
       .toBeVisible();
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 400);
+    });
     expect(file.saves).toEqual([]);
   });
 
