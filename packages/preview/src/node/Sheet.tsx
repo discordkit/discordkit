@@ -12,8 +12,10 @@ import type { ResolvedViewport } from "../viewport.js";
 export const sheetAttribute = `data-discordkit-preview-sheet`;
 /** Marks each viewport's panel, numbered from 0 in the order given. */
 export const panelAttribute = `data-discordkit-preview-panel`;
-/** Marks the line where a phone's first screen of chat ends. */
+/** Marks where a phone's first screen of chat ends. */
 export const foldAttribute = `data-discordkit-preview-fold`;
+/** How far into the chat column, from each side, the marks where the first screen ends reach, in CSS pixels. Every layout leaves at least 16 empty pixels at each side of a message (the avatar starts 16 in, and the content ends 16 or more before the right edge), so marks this short never cover anything drawn in one. */
+export const foldMarkWidth = 12;
 /** Marks the caption line the renderer fills in once it knows whether the message fits on one screen. */
 export const fitAttribute = `data-discordkit-preview-fit`;
 /** Marks a viewport drawn as its whole screen (`frame: "screen"`): the box an overlay on a screenshot lines up with. */
@@ -92,8 +94,9 @@ export const sheetCss = (
 [${panelAttribute}] .dkp-limit{margin-top:4px;color:#3f3f46}
 [${panelAttribute}] .dkp-fit{margin-top:4px;color:#3f3f46}
 [${panelAttribute}] .dkp-drawing{position:relative;align-self:start;overflow:hidden}
-[${foldAttribute}]{position:absolute;left:0;right:0;height:0;border-top:2px dashed #f59e0b;pointer-events:none}
-[${foldAttribute}] span{position:absolute;right:4px;bottom:2px;padding:1px 5px;border-radius:3px;background:#f59e0b;color:#18181b;font:600 11px/14px "Noto Sans",sans-serif}
+[${foldAttribute}]{position:absolute;left:0;right:0;height:0;pointer-events:none}
+[${foldAttribute}] span{position:absolute;top:0;left:0;width:${String(foldMarkWidth)}px;height:2px;background:#f59e0b}
+[${foldAttribute}] span+span{left:auto;right:0}
 [${screenAttribute}]{display:flex;flex-direction:column}
 [${screenAttribute}] .dkp-band{box-sizing:border-box;display:flex;flex:none;align-items:center;justify-content:center;background:#3f3f46;color:#a1a1aa;font:600 11px/14px "Noto Sans",sans-serif;letter-spacing:.04em;text-transform:uppercase}
 [${screenAttribute}] .dkp-band+.dkp-band,[${screenAttribute}] .dkp-chat+.dkp-band{border-top:1px solid #52525b}
@@ -220,12 +223,11 @@ export const Sheet = ({
                   width={viewport.chatWidth}
                   layout={viewport.layout}
                 />
+                {/* A mark at each side, in the chat column's empty margins, never a line across: a line or label over the drawing hid rows of the message being reviewed. The caption says what the marks are. */}
                 {viewport.visibleChat === null ? null : (
                   <div {...{ [foldAttribute]: `` }}>
-                    <span>
-                      ≈ end of the first screen (
-                      {String(viewport.visibleChat.height)} px of chat)
-                    </span>
+                    <span />
+                    <span />
                   </div>
                 )}
               </>

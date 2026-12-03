@@ -3,6 +3,7 @@ import { resolve as resolvePath } from "node:path";
 import type * as Playwright from "playwright";
 import type { Browser } from "playwright";
 import { isObject } from "@discordkit/core/utils/isObject";
+import { chromiumArgs } from "../node/chromiumArgs.js";
 import type { RenderInputOptions } from "../node/render.js";
 import type { RenderRequest, RenderStatus } from "./protocol.js";
 
@@ -120,7 +121,10 @@ export const createExporter = ({
         launch === undefined
           ? await (
               await loadPlaywright()
-            ).chromium.launch(channel === undefined ? {} : { channel })
+            ).chromium.launch({
+              args: [...chromiumArgs],
+              ...(channel === undefined ? {} : { channel })
+            })
           : await launch();
       unavailable = undefined;
       return launched;

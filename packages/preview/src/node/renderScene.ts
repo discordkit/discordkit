@@ -26,6 +26,7 @@ import {
   type LoadedAsset
 } from "./assets.js";
 import type { ResolvedViewport } from "../viewport.js";
+import { chromiumArgs } from "./chromiumArgs.js";
 import type { Box } from "./diff.js";
 import { describeFonts, hasCjk, type FontReport } from "./fontReport.js";
 import { loadFonts, type CjkFont, type DeclaredFace } from "./fonts.js";
@@ -47,7 +48,7 @@ import { viewportFidelity } from "../parts.js";
 export interface RenderOptions {
   /** Device pixels per CSS pixel. Defaults to 1. */
   scale?: number;
-  /** A Chromium browser to render in. Passing one skips the launch, which is most of a single render's cost; the caller closes it. Without one, a headless Chromium is launched for this render and closed after. */
+  /** A Chromium browser to render in. Passing one skips the launch, which is most of a single render's cost; the caller closes it. Without one, a headless Chromium is launched for this render and closed after. Launch yours with `args: ["--disable-lcd-text"]`, as the renderer launches its own, or on Windows the edges of its text are shaded in colour (subpixel anti-aliasing) and the image differs from one drawn elsewhere. */
   browser?: Browser;
   /** Where fetched images (avatars, emoji) are cached between renders. Defaults to `node_modules/.cache/@discordkit/preview/assets` under the working directory. Delete it to fetch everything afresh. */
   cacheDir?: string;
@@ -130,7 +131,7 @@ const launchChromium = async (): Promise<Browser> => {
     );
   }
   try {
-    return await playwright.chromium.launch();
+    return await playwright.chromium.launch({ args: [...chromiumArgs] });
   } catch (error) {
     throw new Error(
       `@discordkit/preview/node found \`playwright\` but could not launch Chromium: ${error instanceof Error ? error.message.split(`\n`)[0] : String(error)}. Usually this means Playwright's browser has not been downloaded on this machine. Run \`npx playwright install chromium\`, or launch a browser yourself (for example \`chromium.launch({ channel: "chrome" })\` to use an installed Chrome) and pass it as \`renderScene(scene, { browser })\`.`,
@@ -581,9 +582,9 @@ export const renderScene = async (
                   if (line !== null && limit !== null) {
                     line.textContent = fits
                       ? `Fits on one screen: about ${String(limit)} px of chat show at once, and this drawing is ${String(Math.round(height))} px tall (approximate).`
-                      : `Taller than one screen: about ${String(limit)} px of chat show at once (approximate); ${element.querySelector(`[${screen}]`) === null ? `the dashed line is where the screen ends` : `its top is cut off under the channel header, as the app shows the end of a channel`}.`;
+                      : `Taller than one screen: about ${String(limit)} px of chat show at once (approximate); ${element.querySelector(`[${screen}]`) === null ? `the side marks are where the screen ends` : `its top is cut off under the channel header, as the app shows the end of a channel`}.`;
                   }
-                  // The line only means something when the drawing reaches it.
+                  // The marks only mean something when the drawing reaches them.
                   if (fits === true) {
                     element.querySelector(`[${fold}]`)?.remove();
                   }

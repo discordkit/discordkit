@@ -365,6 +365,107 @@ describe(`renderScene`, () => {
       expect(761 - (y + 1)).toBeGreaterThanOrEqual(31);
       expect(761 - (y + 1)).toBeLessThanOrEqual(32);
     });
+
+    /** A card far taller than one screen, with text at every height, so wherever the first screen ends it ends across a line of the message. The subtext has not been seen in the app, so even a phone drawn alone is captioned and marked. */
+    const tall: NodeApi.Scene = {
+      messages: [
+        {
+          payload: {
+            components: [
+              {
+                type: ComponentType.Container,
+                components: [
+                  {
+                    type: ComponentType.TextDisplay,
+                    content: Array.from(
+                      { length: 40 },
+                      (_, row) => `Row ${String(row + 1)}: Nature's Prophet`
+                    ).join(`\n`)
+                  },
+                  { type: ComponentType.TextDisplay, content: `-# small print` }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    };
+
+    it.each([
+      [`alone, edge to edge`, [iphone]],
+      [
+        `beside a desktop window`,
+        [resolveViewport({ device: `desktop-1280x800` }), iphone]
+      ]
+    ])(
+      `marks where the phone's first screen ends without covering anything drawn in the message, drawn %s, because a review tool must not hide what is being reviewed`,
+      async (_, viewports) => {
+        const { html, placements } = await renderScene(tall, {
+          browser,
+          cacheDir,
+          viewports,
+          html: true
+        });
+        expect(placements.at(-1)?.fitsOneScreen).toBe(false);
+        // The page as drawn, after the renderer's changes, laid out again to measure the marks against the message.
+        const page = await browser.newPage();
+        try {
+          await page.setContent(html ?? ``);
+          const { marks, covered } = await page.evaluate(
+            ({ fold, scene: sceneQuery }) => {
+              const marker = document.querySelector(`[${fold}]`);
+              const drawn = marker?.parentElement?.querySelector(sceneQuery);
+              if (!marker || !drawn) return { marks: [], covered: [] };
+              const column = drawn.getBoundingClientRect();
+              // Everything that paints: the marker and its parts, wherever they have an area.
+              const painted = [marker, ...marker.querySelectorAll(`*`)]
+                .map((element) => element.getBoundingClientRect())
+                .filter((box) => box.width > 0 && box.height > 0);
+              // Everything drawn inside a message: its avatar, header, text and components. The message's own row is left out, since it spans the margins either side.
+              const content = [...drawn.children].flatMap((row) =>
+                [...row.querySelectorAll(`*`)].map((element) => ({
+                  element: element.outerHTML.slice(0, 80),
+                  box: element.getBoundingClientRect()
+                }))
+              );
+              return {
+                marks: painted.map((box) => ({
+                  left: box.left - column.left,
+                  right: column.right - box.right,
+                  top: box.top - column.top
+                })),
+                covered: painted.flatMap((mark) =>
+                  content
+                    .filter(
+                      ({ box }) =>
+                        Math.min(mark.right, box.right) -
+                          Math.max(mark.left, box.left) >
+                          0 &&
+                        Math.min(mark.bottom, box.bottom) -
+                          Math.max(mark.top, box.top) >
+                          0
+                    )
+                    .map(({ element }) => element)
+                )
+              };
+            },
+            {
+              fold: `data-discordkit-preview-fold`,
+              scene: `[data-discordkit-preview-scene]`
+            }
+          );
+          expect(covered).toStrictEqual([]);
+          // And it still marks the screen's end: at both sides of the column, 647 points down, where the iOS app's chat ends.
+          expect(marks.some((mark) => mark.left === 0)).toBe(true);
+          expect(marks.some((mark) => mark.right === 0)).toBe(true);
+          expect(marks.map((mark) => mark.top)).toStrictEqual(
+            marks.map(() => iphone.visibleChat?.height)
+          );
+        } finally {
+          await page.close();
+        }
+      }
+    );
   });
 
   it(`sizes a lone gallery picture from its own file when the payload does not give one, drawing it at the file's own size as the desktop client does`, async () => {
