@@ -25,7 +25,7 @@ const fieldName = (path: Path): string => {
 
 const isArrayLength = (issue: Issue): boolean => Array.isArray(issue.input);
 
-/** What the issue says happened, in words, without valibot's message: `boundedArray` in `@discordkit/core` replaces the message of every issue nested under it with its own, so a nested issue's `message` cannot be trusted. Its type, `expected` and `received` can. */
+/** What the issue says happened, in this package's own words, built from the issue's type, `expected` and `received` rather than from valibot's message. */
 const whatHappened = (issue: Issue, field: string, last: unknown): string => {
   const requirement =
     typeof issue.requirement === `number` ? issue.requirement : undefined;
@@ -140,11 +140,15 @@ export const issueFindings = (
     const result = v.safeParse(componentSchema, input);
     if (result.success) {
       const path = translate(at);
+      // Every `components` key holds a list, so a component written directly at one lacks the array around it, wherever else it may belong.
+      const lacksArray = at.at(-1) === `components`;
       findings.push({
         code: `schema-position`,
         severity: `error`,
         path,
-        message: `A ${componentName(input.type)} component is not allowed at ${path.length === 0 ? `the top of the input` : `this position`}. ${why} Move it to a place Discord's component reference allows it, ${places[body]}, or use a component that belongs here.`
+        message: lacksArray
+          ? `\`components\` holds a single ${componentName(input.type)} component, where Discord expects an array of components. ${why} Wrap it in an array: \`"components": [{ … }]\`.`
+          : `A ${componentName(input.type)} component is not allowed at ${path.length === 0 ? `the top of the input` : `this position`}. ${why} Move it to a place Discord's component reference allows it, ${places[body]}, or use a component that belongs here.`
       });
     } else {
       // oxlint-disable-next-line no-use-before-define -- this check and walk recurse into each other over nested issues.
