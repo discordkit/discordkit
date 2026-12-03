@@ -6,6 +6,13 @@
 
 
 
+
+## 0.2.1
+<sub>2026-12-03</sub>
+
+- [#134](https://github.com/discordkit/discordkit/pull/134)  *(patch)* Thanks [@Saeris](https://github.com/Saeris)!
+  Internal cleanup from the `@saeris/configs` 1.7 lint rules (declaration order, named regex groups, non-mutating array methods, numeric separators). No public API or behaviour changes, with one small exception: `toBlob` and `hasSize` in `@discordkit/core` now throw a `TypeError` (still an `Error`, with the same message) for a malformed data URI.
+
 ## 0.2.0
 <sub>2026-11-19</sub>
 
