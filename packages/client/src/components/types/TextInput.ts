@@ -22,8 +22,8 @@ const _textInputSchema = v.object({
   maxLength: v.exactOptional(boundedInteger({ min: 1, max: 4000 })),
   /** Whether this component is required to be filled (defaults to true) */
   required: v.exactOptional(v.boolean()),
-  /** Pre-filled value for this component; max 4000 characters */
-  value: v.exactOptional(boundedString({ max: 4000 })),
+  /** Pre-filled value for this component; max 4000 characters, and may be empty */
+  value: v.exactOptional(boundedString({ min: 0, max: 4000 })),
   /** Custom placeholder text if the input is empty; max 100 characters */
   placeholder: v.exactOptional(boundedString({ max: 100 }))
 });

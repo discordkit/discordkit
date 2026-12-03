@@ -39,4 +39,16 @@ describe(`editFollowupMessageSchema embeds`, () => {
       }).success
     ).toBe(true);
   });
+
+  it(`accepts an empty embeds array, which removes the embeds`, () => {
+    // An edit replaces the message's embeds with the array it sends, so `embeds: []` is how a followup's embeds are removed. Discord gives `embeds` only a maximum ("array of up to 10 embed objects"), but the schema demanded at least one, so the edit could not be sent.
+    expect(
+      v.safeParse(editFollowupMessageSchema, {
+        application: `1234567890123456789`,
+        token: `token`,
+        message: `1234567890123456789`,
+        body: { embeds: [] }
+      }).success
+    ).toBe(true);
+  });
 });

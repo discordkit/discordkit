@@ -7,6 +7,7 @@ import { boundedString } from "@discordkit/core/validations/boundedString";
 import { multipart, fileUpload } from "@discordkit/core/validations/fileUpload";
 import { snowflake } from "@discordkit/core/validations/snowflake";
 import { url } from "@discordkit/core/validations/url";
+import type { Message } from "../messages/types/Message.js";
 import { embedEntries } from "../messages/types/Embed.js";
 import { allowedMentionSchema } from "../messages/types/AllowedMention.js";
 import { attachmentRequestSchema } from "../messages/types/Attachment.js";
@@ -48,7 +49,7 @@ export const executeWebhookSchema = v.object({
             type: v.literal(EmbedType.RICH)
           })
         ),
-        { max: 10 }
+        { min: 0, max: 10 }
       ),
       /** allowed mentions for the message */
       allowedMentions: allowedMentionSchema,
@@ -76,7 +77,7 @@ export const executeWebhookSchema = v.object({
  *
  * **POST** `/webhooks/:webhook/:token`
  *
- * Refer to Uploading Files for details on attachments and `multipart/form-data` requests. Returns a message or `204 No Content` depending on the `wait` query parameter.
+ * Refer to Uploading Files for details on attachments and `multipart/form-data` requests. Returns a {@link Message | message} or `204 No Content` depending on the `wait` query parameter: the created message when `wait` is `true`, and `undefined` otherwise.
  *
  * > [!NOTE]
  * >
@@ -96,7 +97,7 @@ export const executeWebhookSchema = v.object({
  */
 export const executeWebhook: Fetcher<
   typeof executeWebhookSchema,
-  void,
+  Message | undefined,
   { anonymous: true }
 > = async ({ webhook, token, params, body }, options) =>
   post(buildURL(`/webhooks/${webhook}/${token}`, params).href, body, options);
