@@ -19,7 +19,7 @@ export const editFollowupMessageSchema = v.object({
     {
       /** the message contents (up to 2000 characters) */
       content: boundedString({ max: 2000 }),
-      /** embedded `rich` content */
+      /** embedded `rich` content, up to 10 embeds; an empty array removes the message's embeds */
       embeds: boundedArray(
         v.partial(
           v.object({
@@ -27,7 +27,7 @@ export const editFollowupMessageSchema = v.object({
             type: v.literal(EmbedType.RICH)
           })
         ),
-        { max: 10 }
+        { min: 0, max: 10 }
       ),
       /** allowed mentions for the message */
       allowedMentions: allowedMentionSchema,

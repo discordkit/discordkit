@@ -32,6 +32,17 @@ export const interactionCallbackMessageFlag = bitfield(
   `Invalid message flags for an interaction response. Discord only allows SUPPRESS_EMBEDS, EPHEMERAL, IS_COMPONENTS_V2, IS_VOICE_MESSAGE and SUPPRESS_NOTIFICATIONS to be set when responding to an interaction. Remove any other flag from the bitfield.`
 );
 
+/** The only {@link MessageFlag | message flag} Discord allows on a `DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE` response. */
+export const DeferredCallbackMessageFlags = {
+  EPHEMERAL: MessageFlag.EPHEMERAL
+} as const;
+
+export const deferredCallbackMessageFlag = bitfield(
+  `deferredCallbackMessageFlag`,
+  DeferredCallbackMessageFlags,
+  `Invalid message flags for a deferred interaction response. Discord only allows EPHEMERAL to be set when deferring with DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE. Remove any other flag, and set flags such as IS_COMPONENTS_V2 when you edit the original response instead.`
+);
+
 const _messagesCallbackDataSchema = v.object({
   /** is the response TTS */
   tts: v.exactOptional(v.boolean()),
