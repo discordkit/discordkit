@@ -2,7 +2,11 @@
 import { asDigits } from "@discordkit/core/validations/asDigits";
 import { boundedInteger } from "@discordkit/core/validations/boundedInteger";
 import { boundedString } from "@discordkit/core/validations/boundedString";
-import { partialSchema, schema } from "@discordkit/core/validations/schema";
+import {
+  partialSchema,
+  schema,
+  variantSchema
+} from "@discordkit/core/validations/schema";
 import { snowflake } from "@discordkit/core/validations/snowflake";
 import { memberSchema } from "../../guild/types/Member.js";
 import type { Locales } from "../../application/types/Locales.js";
@@ -11,23 +15,27 @@ import { channelSchema } from "../../channel/types/Channel.js";
 import { messageSchema } from "../../messages/types/Message.js";
 import type { User } from "../../user/types/User.js";
 import { userSchema } from "../../user/types/User.js";
-import { interactionTypeSchema } from "./InteractionType.js";
-import { applicationCommandDataSchema } from "./ApplicationCommandData.js";
+import { InteractionType } from "./InteractionType.js";
+import {
+  type ApplicationCommandDataSchema,
+  applicationCommandDataSchema
+} from "./ApplicationCommandData.js";
+import {
+  type MessageComponentData,
+  messageComponentData
+} from "./MessageComponentData.js";
+import { type ModalSubmitData, modalSubmitData } from "./ModalSubmitData.js";
 import { guildSchema } from "../../guild/types/Guild.js";
 import { permissionFlag } from "../../permissions/Permissions.js";
 import { entitlementSchema } from "../../entitlements/types/Entitlement.js";
 import { authorizingIntegrationOwnersSchema } from "../../application/types/ApplicationIntegrationTypes.js";
 import { interactionContextSchema } from "./InteractionContextType.js";
 
-const _interactionSchema = v.object({
+const _commonInteractionSchema = v.object({
   /** ID of the interaction */
   id: snowflake,
   /** ID of the application this interaction is for */
   applicationId: snowflake,
-  /** Type of interaction */
-  type: interactionTypeSchema,
-  /** Interaction data payload */
-  data: v.exactOptional(applicationCommandDataSchema),
   /** Guild that the interaction was sent from */
   guild: v.exactOptional(partialSchema(guildSchema)),
   /** Guild that the interaction was sent from */
@@ -64,9 +72,81 @@ const _interactionSchema = v.object({
   attachmentSizeLimit: boundedInteger()
 });
 
-export interface Interaction extends v.InferOutput<typeof _interactionSchema> {}
+type CommonInteractionFields = v.InferOutput<typeof _commonInteractionSchema>;
+
+const _pingInteractionVariantSchema = v.object({
+  /** Type of interaction */
+  type: v.literal(InteractionType.PING),
+  /** A ping carries no data. Declared so that `data` can be read from any interaction before narrowing on `type`. */
+  data: v.exactOptional(v.never())
+});
+
+export interface PingInteraction
+  extends
+    CommonInteractionFields,
+    v.InferOutput<typeof _pingInteractionVariantSchema> {}
+
+const _applicationCommandInteractionVariantSchema = v.object({
+  /** Type of interaction */
+  type: v.picklist([
+    InteractionType.APPLICATION_COMMAND,
+    InteractionType.APPLICATION_COMMAND_AUTOCOMPLETE
+  ]),
+  /** Interaction data payload */
+  data: v.exactOptional(
+    applicationCommandDataSchema as v.GenericSchema<ApplicationCommandDataSchema>
+  )
+});
+
+export interface ApplicationCommandInteraction
+  extends
+    CommonInteractionFields,
+    v.InferOutput<typeof _applicationCommandInteractionVariantSchema> {}
+
+const _messageComponentInteractionVariantSchema = v.object({
+  /** Type of interaction */
+  type: v.literal(InteractionType.MESSAGE_COMPONENT),
+  /** Interaction data payload */
+  data: v.exactOptional(
+    messageComponentData as v.GenericSchema<MessageComponentData>
+  )
+});
+
+export interface MessageComponentInteraction
+  extends
+    CommonInteractionFields,
+    v.InferOutput<typeof _messageComponentInteractionVariantSchema> {}
+
+const _modalSubmitInteractionVariantSchema = v.object({
+  /** Type of interaction */
+  type: v.literal(InteractionType.MODAL_SUBMIT),
+  /** Interaction data payload */
+  data: v.exactOptional(modalSubmitData as v.GenericSchema<ModalSubmitData>)
+});
+
+export interface ModalSubmitInteraction
+  extends
+    CommonInteractionFields,
+    v.InferOutput<typeof _modalSubmitInteractionVariantSchema> {}
+
+/** An interaction, discriminated by `type`: the structure of `data` depends on it. Narrow on `type` before reading `data`. */
+export type Interaction =
+  | PingInteraction
+  | ApplicationCommandInteraction
+  | MessageComponentInteraction
+  | ModalSubmitInteraction;
 
 /**
  * ### [Interaction](https://discord.com/developers/docs/interactions/receiving-and-responding#interaction-object)
  */
-export const interactionSchema = schema<Interaction>(_interactionSchema);
+export const interactionSchema = schema<Interaction>(
+  v.intersect([
+    _commonInteractionSchema,
+    variantSchema<Interaction>(`type`, [
+      _pingInteractionVariantSchema,
+      _applicationCommandInteractionVariantSchema,
+      _messageComponentInteractionVariantSchema,
+      _modalSubmitInteractionVariantSchema
+    ])
+  ])
+);
