@@ -259,6 +259,27 @@ describe(`readScene: validation against the client's schemas`, () => {
     ]);
   });
 
+  it(`says to wrap a component written where a list belongs in an array, rather than to move it, since it is already in the right place`, () => {
+    // A select written straight into an action row's `components` is where Discord allows a select; only the array around it is missing. Advice to move it elsewhere would send the author the wrong way.
+    const result = readScene({
+      components: [
+        {
+          type: 1,
+          components: {
+            type: 3,
+            custom_id: `pick`,
+            options: [{ label: `One`, value: `1` }]
+          }
+        }
+      ]
+    });
+    expect(result.findings).toMatchObject([
+      { code: `schema-position`, path: [`components`, 0, `components`] }
+    ]);
+    expect(result.findings[0]?.message).toMatch(/Wrap it in an array/);
+    expect(result.findings[0]?.message).not.toMatch(/Move it/);
+  });
+
   it(`uses the schema's verdict on a length limit it does enforce`, () => {
     const result = readScene({
       components: [
