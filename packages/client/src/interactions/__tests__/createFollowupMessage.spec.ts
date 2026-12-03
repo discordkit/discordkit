@@ -34,4 +34,15 @@ describe(`createFollowupMessageSchema embeds`, () => {
       }).success
     ).toBe(true);
   });
+
+  it(`accepts an empty embeds array alongside content`, () => {
+    // Discord gives `embeds` only a maximum ("array of up to 10 embed objects"), and `createMessage` accepts `embeds: []`. A followup built from a list that happened to be empty failed validation here although Discord sends it.
+    expect(
+      v.safeParse(createFollowupMessageSchema, {
+        application: `1234567890123456789`,
+        token: `token`,
+        body: { content: `No changes today.`, embeds: [] }
+      }).success
+    ).toBe(true);
+  });
 });

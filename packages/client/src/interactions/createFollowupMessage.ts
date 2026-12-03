@@ -29,7 +29,7 @@ export const createFollowupMessageSchema = v.object({
             type: v.literal(EmbedType.RICH)
           })
         ),
-        { max: 10 }
+        { min: 0, max: 10 }
       ),
       /** allowed mentions for the message */
       allowedMentions: allowedMentionSchema,

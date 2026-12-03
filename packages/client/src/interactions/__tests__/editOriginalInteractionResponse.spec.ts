@@ -38,4 +38,15 @@ describe(`editOriginalInteractionResponseSchema embeds`, () => {
       }).success
     ).toBe(true);
   });
+
+  it(`accepts an empty embeds array, which removes the embeds`, () => {
+    // An edit replaces the response's embeds with the array it sends, so `embeds: []` is how they are removed. Discord gives `embeds` only a maximum ("array of up to 10 embed objects"), but the schema demanded at least one, so the edit could not be sent.
+    expect(
+      v.safeParse(editOriginalInteractionResponseSchema, {
+        application: `1234567890123456789`,
+        token: `token`,
+        body: { embeds: [] }
+      }).success
+    ).toBe(true);
+  });
 });
