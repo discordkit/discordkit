@@ -235,6 +235,13 @@ export const ViewportPanel = memo(
                 {limit}
               </p>
             ))}
+            {fold === undefined ? null : (
+              <p className={styles.limit}>
+                About {String(fold)} px of chat show on one screen
+                (approximate). When the message is taller, marks at the sides of
+                the drawing show where the screen ends.
+              </p>
+            )}
           </div>
         </div>
         <div ref={frameRef} className={styles.frame}>
@@ -267,14 +274,17 @@ export const ViewportPanel = memo(
                   </InspectContext>
                 )}
               </div>
+              {/* A mark at each side, in the chat column's empty margins, as the renderer's sheet draws it: a line or label across the drawing hid rows of the message. The caption above says what the marks are. */}
               {fold === undefined ? null : (
                 <div
                   ref={foldRef}
                   className={styles.fold}
+                  data-testid="viewport-fold"
                   aria-hidden="true"
                   hidden
                 >
-                  <span>≈ end of the first screen (approximate)</span>
+                  <span />
+                  <span />
                 </div>
               )}
             </div>

@@ -103,28 +103,28 @@
   --dkp-font-code-brand: "Source Code Pro";
 }
 
-/* Where a phone's first screen of chat ends, roughly: Studio's mark over the drawing, shown only when the drawing reaches it. */
+/* Where a phone's first screen of chat ends, roughly: Studio's marks at both sides of the drawing, shown only when the drawing reaches them. Each is 12px long, inside the 16px every layout leaves empty at each side of a message, so it never covers what the message draws (as `foldMarkWidth` in `Sheet.tsx`). */
 .fold {
   position: absolute;
   top: var(--vp-fold);
   right: 0;
   left: 0;
   height: 0;
-  border-top: 2px dashed var(--st-warn);
   pointer-events: none;
 }
 
 .fold span {
   position: absolute;
-  right: 4px;
-  bottom: 3px;
-  padding: 1px 6px;
-  border-radius: 3px;
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 2px;
   background: var(--st-warn);
-  color: var(--st-canvas);
-  font-family: var(--st-font-ui);
-  font-size: var(--st-text-xs);
-  font-weight: 600;
+}
+
+.fold span + span {
+  right: 0;
+  left: auto;
 }
 
 .fold[hidden] {

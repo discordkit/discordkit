@@ -116,6 +116,8 @@ With `--json`, the same render prints:
 
 (That one was rendered with `--cjk noto-sans-jp --out question-pinned.png`.) `output`, `width`, `height` and `fonts` are `null` when nothing could be drawn. `width` and `height` are in device pixels, so `--scale 2` doubles them.
 
+The findings `render` reports include every finding [`lint`](#lint) reports for the same input, word for word, so you do not need to call both. `render` adds findings about the images it had to draw as placeholders (an attachment file it could not read, an image it could not fetch), and reports `component-unsupported` as an error rather than a warning, since a message holding one is not drawn.
+
 | Option                                                | Does                                                                                                    |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `-o, --out <file>` / `--out-dir <dir>`                | Where to write. Default: beside each input file, or `preview.png` in the working directory for stdin.   |
@@ -144,7 +146,7 @@ iPads ask for the same app layout and get it, since it is the same app, but noth
 discordkit-preview render round.json --device desktop-1280x800 --device iphone-14-pro
 ```
 
-This writes one image with both viewports side by side, each under a caption naming its device, size and layout. On the iPhone the caption also lists what in this message has not been seen in the app, or says that everything has, and a dashed line marks where the first screen of chat ends (about 647 points on an iPhone 14 Pro, measured from the iOS app; approximate on every phone) when the message is taller than that. `--separate` writes one image per viewport instead, named `round.desktop-1280x800.png` and `round.iphone-14-pro.png`. An iPhone drawn alone whose message holds only measured parts is drawn bare, with no caption: the image is the chat column. Drawn alone, the terminal says the same:
+This writes one image with both viewports side by side, each under a caption naming its device, size and layout. On the iPhone the caption also lists what in this message has not been seen in the app, or says that everything has, and short marks at both sides of the drawing show where the first screen of chat ends (about 647 points on an iPhone 14 Pro, measured from the iOS app; approximate on every phone) when the message is taller than that. `--separate` writes one image per viewport instead, named `round.desktop-1280x800.png` and `round.iphone-14-pro.png`. An iPhone drawn alone whose message holds only measured parts is drawn bare, with no caption: the image is the chat column. Drawn alone, the terminal says the same:
 
 ```
 round.json: wrote /path/to/round.png (393x560, 0 errors, 0 warnings)
@@ -420,6 +422,8 @@ A bare payload is enough to draw one message from an app called "App". A scene a
   "viewports": [{ "device": "desktop-1280x800" }, { "device": "iphone-14-pro" }]
 }
 ```
+
+`context.attachments` gives each file name an `attachment://` reference uses the file on disk to draw it from. A relative `path` is resolved against the working directory, not the folder the scene file is in: the directory `render` or `studio` was started in, or `process.cwd()` for the Node API. So `./assets/inbou.png` above is found only when the command runs in the folder that holds `assets`; give an absolute path for a scene drawn from anywhere.
 
 `viewports` names the views the scene is meant to be checked in, which Studio shows and `render` draws side by side: a device (`{ "device": "iphone-14-pro" }`; a desktop window can add `"memberList": false`) or a free width (`{ "width": 600 }`). `width` alone still means one column of that width; with `viewports` it is unused, and lint says so. A device the registry does not have is a `viewport-device-unknown` error naming the closest matches.
 

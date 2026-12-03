@@ -581,9 +581,9 @@ export const renderScene = async (
                   if (line !== null && limit !== null) {
                     line.textContent = fits
                       ? `Fits on one screen: about ${String(limit)} px of chat show at once, and this drawing is ${String(Math.round(height))} px tall (approximate).`
-                      : `Taller than one screen: about ${String(limit)} px of chat show at once (approximate); ${element.querySelector(`[${screen}]`) === null ? `the dashed line is where the screen ends` : `its top is cut off under the channel header, as the app shows the end of a channel`}.`;
+                      : `Taller than one screen: about ${String(limit)} px of chat show at once (approximate); ${element.querySelector(`[${screen}]`) === null ? `the side marks are where the screen ends` : `its top is cut off under the channel header, as the app shows the end of a channel`}.`;
                   }
-                  // The line only means something when the drawing reaches it.
+                  // The marks only mean something when the drawing reaches them.
                   if (fits === true) {
                     element.querySelector(`[${fold}]`)?.remove();
                   }

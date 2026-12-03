@@ -306,6 +306,78 @@ describe(`the preview's viewports`, () => {
     });
   });
 
+  it(`marks where the phone's first screen ends without covering anything drawn in the message, because a review tool must not hide what is being reviewed`, async () => {
+    // Text at every height, so the screen ends across a line of the message.
+    const rows = Array.from(
+      { length: 40 },
+      (_, row) => `Row ${String(row + 1)}: Nature's Prophet`
+    ).join(`\n`);
+    mount(
+      fakeFile(
+        scene({
+          messages: [
+            {
+              payload: {
+                ...card,
+                components: [
+                  { type: 17, components: [{ type: 10, content: rows }] }
+                ]
+              }
+            }
+          ]
+        })
+      ).backend
+    );
+    await drawn(2);
+    const phone = page
+      .getByRole(`region`, { name: `iPhone 14 Pro viewport` })
+      .element();
+    const marker = phone.querySelector<HTMLElement>(
+      `[data-testid="viewport-fold"]`
+    );
+    await vi.waitFor(() => expect(marker?.hidden).toBe(false));
+    const drawing = phone.querySelector(
+      `[data-testid="preview-viewport"] [data-discordkit-preview-scene]`
+    );
+    if (!marker || !drawing) throw new Error(`The phone has no drawing.`);
+    const column = drawing.getBoundingClientRect();
+    const zoom = column.width / 393;
+    // Everything the marker paints, and everything drawn inside a message: its avatar, header, text and components. The message's own row is left out, since it spans the margins either side.
+    const marks = [marker, ...marker.querySelectorAll(`*`)]
+      .map((element) => element.getBoundingClientRect())
+      .filter((box) => box.width > 0 && box.height > 0);
+    const content = [...drawing.children].flatMap((row) => [
+      ...row.querySelectorAll(`*`)
+    ]);
+    const covered = marks.flatMap((mark) =>
+      content
+        .filter((element) => {
+          const box = element.getBoundingClientRect();
+          return (
+            Math.min(mark.right, box.right) - Math.max(mark.left, box.left) >
+              0 &&
+            Math.min(mark.bottom, box.bottom) - Math.max(mark.top, box.top) > 0
+          );
+        })
+        .map((element) => element.outerHTML.slice(0, 80))
+    );
+    expect(covered).toStrictEqual([]);
+    // And it still marks the screen's end: at both sides of the column, 647 points down.
+    expect(marks.some((mark) => Math.abs(mark.left - column.left) < 0.5)).toBe(
+      true
+    );
+    expect(
+      marks.some((mark) => Math.abs(column.right - mark.right) < 0.5)
+    ).toBe(true);
+    for (const mark of marks) {
+      expect((mark.top - column.top) / zoom).toBeCloseTo(647, 0);
+    }
+    // The words the marks no longer carry are above the drawing.
+    expect(phone.textContent).toMatch(
+      /About 647 px of chat show on one screen \(approximate\)\. When the message is taller, marks at the sides of the drawing show where the screen ends\./
+    );
+  });
+
   it(`brings the form of a component clicked in the preview into view in a narrow window, where the form sits below the preview`, async () => {
     // The default viewport here is a phone's, so Studio is in one column: preview first, then the tree and the form.
     expect(window.innerWidth).toBeLessThan(820);
