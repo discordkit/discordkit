@@ -30,6 +30,8 @@ import {
 import { embedFlag, EmbedFlags } from "../messages/types/EmbedFlags.js";
 import { messageFlag, MessageFlag } from "../messages/types/MessageFlag.js";
 import {
+  deferredCallbackMessageFlag,
+  DeferredCallbackMessageFlags,
   interactionCallbackMessageFlag,
   InteractionCallbackMessageFlags
 } from "../interactions/types/InteractionCallbackData.js";
@@ -70,6 +72,10 @@ export const mockUtils = new MockUtils(discord, {
     [
       interactionCallbackMessageFlag,
       MockUtils.flagMatcher(InteractionCallbackMessageFlags)
+    ],
+    [
+      deferredCallbackMessageFlag,
+      MockUtils.flagMatcher(DeferredCallbackMessageFlags)
     ],
     [permissionFlag, MockUtils.flagMatcher(Permissions)],
     [roleFlag, MockUtils.flagMatcher(RoleFlags)],

@@ -32,6 +32,16 @@ describe(`modalSubmitData`, () => {
     });
   });
 
+  it(`parses an optional text input the user left blank`, () => {
+    // An optional text field left empty is a normal submission. Discord types the response's `value` as "The user's input text" with no minimum, so an empty string must parse, or the whole submission is lost over one blank field.
+    expect(
+      v.safeParse(modalSubmitData, {
+        customId: `game_feedback_modal`,
+        components: [label(1, { ...textInput, value: `` })]
+      }).success
+    ).toBe(true);
+  });
+
   it(`parses a legacy submission of action rows holding text inputs`, () => {
     // Modals built before Labels existed put each text input in an action row, and their submissions still arrive that way.
     expect(
