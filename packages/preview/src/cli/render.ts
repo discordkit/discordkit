@@ -7,6 +7,7 @@ import { findDevice } from "../devices.js";
 import { hasErrors, placementCodes } from "../findings.js";
 import { resolveClock } from "../format/timestamp.js";
 import { lint } from "../lint/index.js";
+import { chromiumArgs } from "../node/chromiumArgs.js";
 import { cjkFonts } from "../node/fonts.js";
 import {
   render,
@@ -139,9 +140,10 @@ const launchBrowser = async (channel: string | undefined): Promise<Browser> => {
     );
   }
   try {
-    return await playwright.chromium.launch(
-      channel === undefined ? {} : { channel }
-    );
+    return await playwright.chromium.launch({
+      args: [...chromiumArgs],
+      ...(channel === undefined ? {} : { channel })
+    });
   } catch (error) {
     const reason =
       error instanceof Error ? error.message.split(`\n`)[0] : String(error);

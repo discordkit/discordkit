@@ -295,6 +295,38 @@ describe(`discordkit-preview`, () => {
     );
 
     it(
+      `shades the edges of text in grey, never in colour, so the picture does not depend on a platform's subpixel text settings`,
+      async () => {
+        const output = join(out, `words.png`);
+        const result = await run(
+          [`render`, `--out`, output, `--json`, ...offline()],
+          JSON.stringify({
+            context: { users: { reader: { name: `Reader` } } },
+            messages: [
+              {
+                author: `reader`,
+                payload: { content: `Grey edges on every machine` }
+              }
+            ]
+          })
+        );
+        expect(result.code).toBe(0);
+        const { width, height, data } = decodePng(await readFile(output));
+        // Right of the avatar, which is coloured, everything is text in Discord's near-neutral greys on its near-neutral background, so a pixel whose channels differ by more than 40 is a colour fringe from subpixel anti-aliasing.
+        let coloured = 0;
+        for (let y = 0; y < height; y++) {
+          for (let x = 72; x < width; x++) {
+            const at = (y * width + x) * 4;
+            const channels = [data[at], data[at + 1], data[at + 2]];
+            if (Math.max(...channels) - Math.min(...channels) > 40) coloured++;
+          }
+        }
+        expect(coloured).toBe(0);
+      },
+      renderTimeout
+    );
+
+    it(
       `draws several inputs in one call, from files and standard input alike, to the same bytes for the same message`,
       async () => {
         const result = await run(
