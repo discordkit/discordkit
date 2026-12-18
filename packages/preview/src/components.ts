@@ -153,7 +153,12 @@ export type OpenSelectLookup =
   | { problem: `missing` | `notStringSelect` | `notOverflowMenu` };
 
 /** The keys a message's components nest others under: a list's `components`, a section's `accessory`, a collapsible's `items` and an overflow menu's `groups`. */
-const nestingKeys = [`components`, `accessory`, `items`, `groups`] as const;
+export const nestingKeys = [
+  `components`,
+  `accessory`,
+  `items`,
+  `groups`
+] as const;
 
 /**
  * Finds what a message's `openSelect` names and says whether the preview can draw it open. A string is a `customId`, which must name a String Select, the only select whose options are in the payload; a number is a component's `id`, which must name an Overflow Menu, since an overflow menu has no `customId`. Searches the whole tree (in untyped input an action row's child may be a bare object). Shared by lint, the renderer and Studio, so they agree.

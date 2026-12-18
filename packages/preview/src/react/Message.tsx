@@ -1,4 +1,11 @@
-import { useMemo, type ReactElement } from "react";
+import {
+  useCallback,
+  useId,
+  useMemo,
+  useState,
+  type ReactElement
+} from "react";
+import type { StringSelect } from "@discordkit/client/components/types/StringSelect";
 import { isComponentsV2 } from "../components.js";
 import { resolveAuthor } from "../format/resolve.js";
 import { formatHeaderTime } from "../format/timestamp.js";
@@ -15,10 +22,19 @@ import { Markup } from "./Markup.js";
 import { MessageComponents } from "./MessageComponents.js";
 import { MenuPopout } from "./MenuPopout.js";
 import {
+  defaultValues,
+  nextChosen,
   OpenSelectContext,
+  OpenSelectControlsContext,
   openSelectAnchor,
-  openSelectTarget
+  openSelectTarget,
+  playedOpenTarget,
+  type OpenKey,
+  type OpenSelect,
+  type OpenSelectControls,
+  type OpenTarget
 } from "./OpenSelect.js";
+import { sameStrings, usePlay, usePlayed } from "./PlayContext.js";
 import { useSceneSettings } from "./SceneContext.js";
 import { SelectPopout } from "./SelectPopout.js";
 import styles from "./Message.module.css";
@@ -108,6 +124,30 @@ const ClassicBody = ({ message }: { message: SceneMessage }): ReactElement => {
   );
 };
 
+/** What each string select in a message has had chosen while playing, by `customId`, with the options its payload marked `default` then. */
+type PlayedChoices = Readonly<
+  Record<string, { seed: readonly string[]; value: readonly string[] }>
+>;
+
+/** What a string select has had chosen while playing, while the options its payload marks `default` are unchanged, and only the options it still has; undefined when nothing was played or the scene has changed its defaults since. */
+const playedChoice = (
+  all: PlayedChoices,
+  select: StringSelect
+): string[] | undefined => {
+  const played = Object.hasOwn(all, select.customId)
+    ? all[select.customId]
+    : undefined;
+  if (
+    played === undefined ||
+    !sameStrings(played.seed, defaultValues(select))
+  ) {
+    return undefined;
+  }
+  return played.value.filter((value) =>
+    select.options.some((option) => option.value === value)
+  );
+};
+
 /**
  * One message as a channel shows it at Discord's default ("cozy") density: the author's avatar in the gutter, a header with their name, the app tag and the time, then the message's body, which is either its Components V2 components or its classic content, embeds and buttons.
  */
@@ -120,22 +160,78 @@ export const Message = ({
   const { context, clock } = useSceneSettings();
   const author = resolveAuthor(message.author, context);
   const inspect = useInspect(message);
+  const play = usePlay();
+  const popoutId = useId();
+  const [openKey, setOpenKey, openPlayed] = usePlayed<OpenKey | null>(
+    message.openSelect ?? null
+  );
+  const { components } = message.payload;
   const openSelect = useMemo(() => {
-    if (message.openSelect === undefined) return null;
-    const target = openSelectTarget(
-      message.payload.components,
-      message.openSelect,
-      index
-    );
-    if (target instanceof Error) throw target;
+    const seeded = (): {
+      target: OpenTarget;
+      context: OpenSelect;
+    } | null => {
+      if (message.openSelect === undefined) return null;
+      const target = openSelectTarget(components, message.openSelect, index);
+      if (target instanceof Error) throw target;
+      return {
+        target,
+        context: {
+          target: message.openSelect,
+          anchorName: openSelectAnchor(index)
+        }
+      };
+    };
+    // The scene's own `openSelect` is checked even while something else is played open, so a scene that cannot be drawn says so in every frame.
+    const scene = seeded();
+    if (!openPlayed) return scene;
+    if (openKey === null) return null;
+    // What was opened while playing, unless the scene has since lost it; then the scene's own.
+    const target = playedOpenTarget(components, openKey, index);
+    return target === undefined
+      ? scene
+      : {
+          target,
+          context: { target: openKey, anchorName: openSelectAnchor(index) }
+        };
+  }, [message.openSelect, components, index, openKey, openPlayed]);
+  const [chosen, setChosen] = useState<PlayedChoices>({});
+  const chosenFor = useCallback(
+    (select: StringSelect): string[] | undefined =>
+      playedChoice(chosen, select),
+    [chosen]
+  );
+  const openTarget = openSelect?.context.target ?? null;
+  const controls = useMemo((): OpenSelectControls | null => {
+    if (play === null) return null;
+    const { playing } = play;
     return {
-      target,
-      context: {
-        target: message.openSelect,
-        anchorName: openSelectAnchor(index)
+      interactive: playing,
+      popoutId,
+      playedOpen: openPlayed && openTarget !== null,
+      toggle: (key) => {
+        if (playing) setOpenKey(openTarget === key ? null : key);
+      },
+      close: () => {
+        if (playing) setOpenKey(null);
+      },
+      chosen: chosenFor,
+      choose: (select, value) => {
+        if (!playing) return;
+        setChosen((all) => {
+          const seed = defaultValues(select);
+          const current = playedChoice(all, select) ?? seed;
+          return {
+            ...all,
+            [select.customId]: {
+              seed,
+              value: nextChosen(select, current, value)
+            }
+          };
+        });
       }
     };
-  }, [message.openSelect, message.payload.components, index]);
+  }, [play, popoutId, openPlayed, openTarget, setOpenKey, chosenFor]);
   const className = [
     styles.message,
     groupStart ? styles.groupStart : ``,
@@ -167,25 +263,30 @@ export const Message = ({
           </h3>
         </>
       ) : null}
-      <OpenSelectContext value={openSelect?.context ?? null}>
-        {isComponentsV2(message.payload) ? (
-          <ComponentsBody message={message} index={index} />
+      <OpenSelectControlsContext value={controls}>
+        <OpenSelectContext value={openSelect?.context ?? null}>
+          {isComponentsV2(message.payload) ? (
+            <ComponentsBody message={message} index={index} />
+          ) : (
+            <ClassicBody message={message} />
+          )}
+        </OpenSelectContext>
+        {message.ephemeral ? <EphemeralNotice /> : null}
+        {openSelect === null ? null : `select` in openSelect.target ? (
+          <SelectPopout
+            // A new list for each select opened, so focus moves into it.
+            key={`select:${openSelect.target.select.customId}`}
+            select={openSelect.target.select}
+            anchorName={openSelect.context.anchorName}
+          />
         ) : (
-          <ClassicBody message={message} />
+          <MenuPopout
+            key={`menu:${String(openSelect.target.menu.id)}`}
+            menu={openSelect.target.menu}
+            anchorName={openSelect.context.anchorName}
+          />
         )}
-      </OpenSelectContext>
-      {message.ephemeral ? <EphemeralNotice /> : null}
-      {openSelect === null ? null : `select` in openSelect.target ? (
-        <SelectPopout
-          select={openSelect.target.select}
-          anchorName={openSelect.context.anchorName}
-        />
-      ) : (
-        <MenuPopout
-          menu={openSelect.target.menu}
-          anchorName={openSelect.context.anchorName}
-        />
-      )}
+      </OpenSelectControlsContext>
     </div>
   );
 };

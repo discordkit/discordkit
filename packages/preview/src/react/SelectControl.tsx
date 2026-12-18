@@ -1,4 +1,9 @@
-import { useMemo, type ReactElement, type ReactNode } from "react";
+import {
+  useMemo,
+  type HTMLAttributes,
+  type ReactElement,
+  type ReactNode
+} from "react";
 import { ChevronDownIcon, CloseIcon } from "./icons.js";
 import { useInspect } from "./Inspect.js";
 import styles from "./SelectControl.module.css";
@@ -24,6 +29,8 @@ export interface SelectControlProps {
   disabled: boolean;
   /** The CSS anchor name the open list is positioned against, when this is the select the scene draws open. */
   anchorName?: string;
+  /** While a play provider is playing: what makes the box a control that opens its list (its role, state and handlers). */
+  triggerProps?: HTMLAttributes<HTMLDivElement>;
 }
 
 const Values = ({
@@ -92,7 +99,8 @@ export const SelectControl = ({
   valueStyle,
   placeholder,
   disabled,
-  anchorName
+  anchorName,
+  triggerProps
 }: SelectControlProps): ReactElement => {
   const inspect = useInspect(select);
   // React's style type has no entry for `anchor-name` yet.
@@ -111,7 +119,7 @@ export const SelectControl = ({
     .join(` `);
   return (
     <div className={styles.container} {...inspect}>
-      <div className={classes} style={style}>
+      <div className={classes} style={style} {...triggerProps}>
         {values.length === 0 ? (
           <span className={styles.placeholder}>
             {placeholder ?? defaultPlaceholder}

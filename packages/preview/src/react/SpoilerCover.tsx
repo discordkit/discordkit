@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from "react";
+import { useSpoilerToggle } from "./PlayContext.js";
 import { useSceneSettings } from "./SceneContext.js";
 import styles from "./SpoilerCover.module.css";
 
@@ -13,7 +14,7 @@ export interface SpoilerCoverProps {
 /**
  * A component marked `spoiler` (a container, a thumbnail or a file): blurred over the hidden spoiler colour, with a "Spoiler" pill in its middle, until it is clicked. Hidden by default, as a posted message shows it; a scene with `revealSpoilers` draws it revealed.
  *
- * The click needs no script, as for a text spoiler and a gallery item: the cover is a label around a visually hidden checkbox, and the stylesheet lifts the blur when the box is checked.
+ * The click needs no script, as for a text spoiler and a gallery item: the cover is a label around a visually hidden checkbox, and the stylesheet lifts the blur when the box is checked. Inside a `PlayProvider` the checkbox is controlled instead (`useSpoilerToggle`).
  */
 export const SpoilerCover = ({
   children,
@@ -21,6 +22,7 @@ export const SpoilerCover = ({
   inspect
 }: SpoilerCoverProps): ReactElement => {
   const { revealSpoilers } = useSceneSettings();
+  const toggle = useSpoilerToggle(revealSpoilers);
   return (
     <label
       className={
@@ -34,7 +36,7 @@ export const SpoilerCover = ({
         className={styles.toggle}
         type="checkbox"
         aria-label="Spoiler"
-        defaultChecked={revealSpoilers}
+        {...toggle}
       />
       <div className={styles.content}>{children}</div>
       <span className={styles.warning}>Spoiler</span>
