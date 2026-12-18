@@ -768,6 +768,21 @@ describe(`a scene that changes while it is played`, () => {
     });
     expect(listbox(frame())).not.toBeNull();
   });
+
+  it(`forgets a chosen option the select no longer has, so it does not count against \`maxValues\``, async () => {
+    const several = (labels: string[]): SceneProps =>
+      message([
+        text(`Pick`),
+        row([select({ maxValues: 2, options: options(labels) })])
+      ]);
+    const { frame, render } = mountFrames(several([`N5`, `N4`, `N3`]));
+    await userEvent.click(control(frame()));
+    await userEvent.click(optionNamed(frame(), `N5`));
+    await userEvent.click(optionNamed(frame(), `N4`));
+    render({ scene: several([`N5`, `N3`]) });
+    await userEvent.click(optionNamed(frame(), `N3`));
+    expect(shown(frame())).toEqual([`N5`, `N3`]);
+  });
 });
 
 describe(`a provider that is not playing`, () => {
