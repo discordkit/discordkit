@@ -197,11 +197,43 @@ export const Canvas = ({
       editor.setCamera(stored, { immediate: true });
       return;
     }
-    // Fitted once the frames have drawn and know their heights.
-    const frame = requestAnimationFrame(() =>
-      requestAnimationFrame(() => fit(editor, false))
-    );
-    return (): void => cancelAnimationFrame(frame);
+    // With no camera kept for the file, the frames are fitted into the canvas. What is fitted takes a moment to settle as Studio opens: the frames learn their heights once they have drawn (and again as images arrive), and the canvas loses height to the issues drawer under it once the findings are in. So the fit is made again each time the frames' bounds or the canvas's size change, until the person moves the camera (it is no longer where the last fit put it) or starts working (a press, a key or the wheel anywhere), after which it is theirs.
+    let frame = 0;
+    let fitted: string | undefined;
+    let stopFollowing = (): void => undefined;
+    const where = (): string => JSON.stringify(editor.getCamera());
+    // tldraw hears of a change in its container's size up to 200ms late; told at once, the fit follows the drawer in the same frame rather than after the frames have been seen in the wrong place.
+    const container = editor.getContainer();
+    const resizes = new ResizeObserver(() => {
+      editor.updateViewportScreenBounds(container);
+    });
+    resizes.observe(container);
+    const starts = [`pointerdown`, `keydown`, `wheel`] as const;
+    const letGo = (): void => {
+      stopFollowing();
+      resizes.disconnect();
+      cancelAnimationFrame(frame);
+      for (const type of starts) {
+        window.removeEventListener(type, letGo, { capture: true });
+      }
+    };
+    stopFollowing = react(`fit as Studio opens`, () => {
+      editor.getCurrentPageBounds();
+      editor.getViewportScreenBounds();
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (fitted !== undefined && where() !== fitted) {
+          letGo();
+          return;
+        }
+        fit(editor, false);
+        fitted = where();
+      });
+    });
+    for (const type of starts) {
+      window.addEventListener(type, letGo, { capture: true, passive: true });
+    }
+    return letGo;
   }, [editor, storageKey]);
 
   const latestWidths = useRef(widths);
