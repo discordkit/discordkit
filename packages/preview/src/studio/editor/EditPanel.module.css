@@ -1,4 +1,4 @@
-/* The Edit tab: the tree with its toolbar on top, the selected row's form under it. The panel scrolls as one, so a long form never squeezes the tree to nothing. */
+/* The Layers tab: the tree with its toolbar on top. The selected row's form is in the Design tab of the other panel (`.formArea`). */
 
 .panel {
   box-sizing: border-box;
@@ -13,8 +13,6 @@
   flex-direction: column;
   gap: var(--st-space-3);
   min-width: 0;
-  padding-bottom: var(--st-space-5);
-  border-bottom: 1px solid var(--st-border);
 }
 
 .toolbar {
@@ -28,7 +26,6 @@
 }
 
 .treeScroll {
-  max-height: 46dvh;
   overflow: auto;
   padding: var(--st-space-2);
   border: 1px solid var(--st-border);

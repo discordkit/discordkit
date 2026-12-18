@@ -108,9 +108,11 @@ describe(`the scene's surroundings`, () => {
     mount(file.backend);
     await vi.waitFor(() => expect(preview()).toContain(`@unknown-user`));
     await userEvent.click(page.getByRole(`row`, { name: /^Text Display/ }));
-    // The note sits under the field the mention is in, with the action beside it.
+    // The note sits under the field the mention is in, with the action beside it (the drawer under the canvas offers it too).
     await userEvent.click(
-      page.getByRole(`button`, { name: `Define user ${snowflake}` })
+      page
+        .getByRole(`tabpanel`, { name: `Design` })
+        .getByRole(`button`, { name: `Define user ${snowflake}` })
     );
     // The new entry is open and its name takes the cursor.
     const name = page
@@ -132,7 +134,7 @@ describe(`the scene's surroundings`, () => {
 
   it(`lists what is used but not described in the findings too, with the same action`, async () => {
     mount(fakeFile(mentioning).backend);
-    await userEvent.click(page.getByRole(`tab`, { name: /^Findings/ }));
+    // The findings are in the drawer under the canvas, open from the start.
     await expect
       .element(page.getByRole(`button`, { name: `Define user ${snowflake}` }))
       .toBeVisible();
@@ -193,8 +195,11 @@ describe(`the scene's surroundings`, () => {
     );
     mount(file.backend);
     await userEvent.click(page.getByRole(`tab`, { name: /^Surroundings/ }));
+    // The tab lists it at the top (the drawer under the canvas offers it too).
     await userEvent.click(
-      page.getByRole(`button`, { name: `Name the file chart.png` })
+      page
+        .getByRole(`tabpanel`, { name: /^Surroundings/ })
+        .getByRole(`button`, { name: `Name the file chart.png` })
     );
     await expect
       .element(

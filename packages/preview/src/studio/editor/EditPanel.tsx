@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useEffect, useRef, type ReactElement } from "react";
 import {
   Button,
   Header,
@@ -46,7 +46,7 @@ import {
 } from "./tree.js";
 import styles from "./EditPanel.module.css";
 
-export interface EditPanelProps {
+export interface LayersPanelProps {
   /** The scene as the form holds it now, cleared fields pruned. */
   scene: Scene;
   nodes: readonly TreeNode[];
@@ -62,13 +62,24 @@ export interface EditPanelProps {
   /** The scene has no messages: offer the starting points instead of a tree. */
   empty: boolean;
   onStart: (point: StartingPoint) => void;
-  /** A field to move focus to, from a finding the person chose. */
-  focusField: { path: Path; at: number } | undefined;
-  /** A node chosen somewhere the form cannot be seen from (a click in the preview): its form is scrolled into view once drawn, without moving focus. */
-  reveal: { id: string; at: number } | undefined;
+  /** Where focus is to go next, shared with the Design panel's form: an edit made here can put the cursor in the new component's first field there. */
+  focus: FocusTarget | undefined;
+  onFocus: (target: FocusTarget | undefined) => void;
 }
 
-interface FocusTarget {
+export interface NodeFormPanelProps {
+  nodes: readonly TreeNode[];
+  selected: TreeNode;
+  /** A field to move focus to, from a finding the person chose. */
+  focusField: { path: Path; at: number } | undefined;
+  /** A node chosen somewhere the form cannot be seen from (a click on the canvas): its form is scrolled into view once drawn, without moving focus. */
+  reveal: { id: string; at: number } | undefined;
+  focus: FocusTarget | undefined;
+  onFocus: (target: FocusTarget | undefined) => void;
+}
+
+/** Where focus goes once it has been drawn. */
+export interface FocusTarget {
   /** A tree row, or a field in the form (its scene path, or the form's first field). */
   where: `tree` | `form`;
   /** The node: its row, or its form. */
@@ -135,8 +146,8 @@ const moveVerb =
   (name: string): string =>
     `Move ${name} ${delta === -1 ? `up` : `down`}`;
 
-/** The structured editor: the component tree, with what can be done to the selected row above it, and the selected row's form below. On an empty scene, the starting points. */
-export const EditPanel = ({
+/** The Layers panel: the component tree, with what can be done to the selected row above it (Add, Duplicate, Move, Remove). On an empty scene, the starting points. */
+export const LayersPanel = ({
   scene,
   nodes,
   selected,
@@ -148,86 +159,10 @@ export const EditPanel = ({
   disabledReason,
   empty,
   onStart,
-  focusField,
-  reveal
-}: EditPanelProps): ReactElement => {
-  const [focus, setFocus] = useState<FocusTarget>();
-  const formRef = useRef<HTMLDivElement>(null);
+  focus,
+  onFocus
+}: LayersPanelProps): ReactElement => {
   const { fileKind } = useEditor();
-
-  // A component picked in the preview is shown in the form even when the form is out of sight: below the preview in a narrow window, or scrolled away in the Edit tab.
-  const revealed = useRef<number>(undefined);
-  useEffect(() => {
-    if (
-      reveal === undefined ||
-      revealed.current === reveal.at ||
-      Date.now() - reveal.at > 2000
-    ) {
-      return;
-    }
-    const heading = formRef.current?.querySelector<HTMLElement>(
-      `[data-node-form="${CSS.escape(reveal.id)}"] h3`
-    );
-    if (heading === null || heading === undefined) return;
-    revealed.current = reveal.at;
-    if (!isInView(heading)) heading.scrollIntoView({ block: `start` });
-  }, [reveal, selected]);
-
-  // A finding chosen in the findings panel: focus its field once its form is drawn.
-  useEffect(() => {
-    if (focusField === undefined) return;
-    const node = nodeFor(nodes, focusField.path);
-    if (node !== undefined) {
-      setFocus({
-        where: `form`,
-        id: node.id,
-        field: pathKey(focusField.path),
-        at: focusField.at
-      });
-    }
-    // Only a new request moves focus; the tree changing under it does not.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusField]);
-
-  // Focus moves once the row or field it is meant for has been drawn, which after an edit is a render or two later.
-  useEffect(() => {
-    if (focus === undefined || focus.where !== `form`) return;
-    // A request whose field never appeared is dropped, rather than stealing focus later.
-    if (Date.now() - focus.at > 2000) {
-      setFocus(undefined);
-      return;
-    }
-    // Wait for the node's own form: right after an edit, the one drawn may still be its parent's.
-    const nodeForm = formRef.current?.querySelector<HTMLElement>(
-      `[data-node-form="${CSS.escape(focus.id)}"]`
-    );
-    if (nodeForm === null || nodeForm === undefined) return;
-    let target: HTMLElement | null = null;
-    // The field for the path, or for the nearest path above it that has one.
-    for (
-      let key = focus.field;
-      key !== undefined && key.length > focus.id.length;
-      key = key.slice(0, key.lastIndexOf(`.`))
-    ) {
-      const field = nodeForm.querySelector<HTMLElement>(
-        `[data-field-path="${CSS.escape(key)}"]`
-      );
-      if (field !== null) {
-        target = field.matches(focusable)
-          ? field
-          : field.querySelector<HTMLElement>(focusable);
-        break;
-      }
-    }
-    // Otherwise its first field, or its heading when it has none (an action row).
-    target ??=
-      nodeForm.querySelector<HTMLElement>(focusable) ??
-      nodeForm.querySelector<HTMLElement>(`h3`);
-    if (target !== null) {
-      target.focus();
-      setFocus(undefined);
-    }
-  }, [focus, selected]);
 
   const run = (
     edit: (current: Scene) => EditResult,
@@ -235,7 +170,7 @@ export const EditPanel = ({
     label: string
   ): void => {
     const id = apply(edit, label);
-    setFocus({ where, id, at: Date.now() });
+    onFocus({ where, id, at: Date.now() });
   };
 
   if (empty) {
@@ -368,10 +303,7 @@ export const EditPanel = ({
           aria-label={`Edit ${selected?.name ?? `the selection`}`}
         >
           <MenuTrigger>
-            <Button
-              className={styles.addButton}
-              isDisabled={disabled || selected === undefined}
-            >
+            <Button className={styles.addButton} isDisabled={disabled}>
               <PlusIcon className={styles.icon} />
               Add
               <ChevronIcon className={styles.icon} />
@@ -523,15 +455,98 @@ export const EditPanel = ({
           Alt+↑/↓ moves · Delete removes · Ctrl+D duplicates
         </p>
       </div>
-      <div ref={formRef} className={styles.formArea}>
-        {selected === undefined ? (
-          <p className={styles.hint}>
-            Select a component in the tree or the preview.
-          </p>
-        ) : (
-          <NodeForm key={selected.id} node={selected} />
-        )}
-      </div>
+    </div>
+  );
+};
+
+/** The Design panel's form for the selected component, embed or message. Focus moves into it when an edit or a finding asks for a field, and a component picked on the canvas is scrolled into view here. */
+export const NodeFormPanel = ({
+  nodes,
+  selected,
+  focusField,
+  reveal,
+  focus,
+  onFocus
+}: NodeFormPanelProps): ReactElement => {
+  const formRef = useRef<HTMLDivElement>(null);
+
+  // A component picked on the canvas is shown in the form even when the form is out of sight: below the canvas in a narrow window, or scrolled away in the Design tab.
+  const revealed = useRef<number>(undefined);
+  useEffect(() => {
+    if (
+      reveal === undefined ||
+      revealed.current === reveal.at ||
+      Date.now() - reveal.at > 2000
+    ) {
+      return;
+    }
+    const heading = formRef.current?.querySelector<HTMLElement>(
+      `[data-node-form="${CSS.escape(reveal.id)}"] h3`
+    );
+    if (heading === null || heading === undefined) return;
+    revealed.current = reveal.at;
+    if (!isInView(heading)) heading.scrollIntoView({ block: `start` });
+  }, [reveal, selected]);
+
+  // A finding chosen in the findings panel: focus its field once its form is drawn.
+  useEffect(() => {
+    if (focusField === undefined) return;
+    const node = nodeFor(nodes, focusField.path);
+    if (node !== undefined) {
+      onFocus({
+        where: `form`,
+        id: node.id,
+        field: pathKey(focusField.path),
+        at: focusField.at
+      });
+    }
+    // Only a new request moves focus; the tree changing under it does not.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusField]);
+
+  // Focus moves once the row or field it is meant for has been drawn, which after an edit is a render or two later.
+  useEffect(() => {
+    if (focus === undefined || focus.where !== `form`) return;
+    // A request whose field never appeared is dropped, rather than stealing focus later.
+    if (Date.now() - focus.at > 2000) {
+      onFocus(undefined);
+      return;
+    }
+    // Wait for the node's own form: right after an edit, the one drawn may still be its parent's.
+    const nodeForm = formRef.current?.querySelector<HTMLElement>(
+      `[data-node-form="${CSS.escape(focus.id)}"]`
+    );
+    if (nodeForm === null || nodeForm === undefined) return;
+    let target: HTMLElement | null = null;
+    // The field for the path, or for the nearest path above it that has one.
+    for (
+      let key = focus.field;
+      key !== undefined && key.length > focus.id.length;
+      key = key.slice(0, key.lastIndexOf(`.`))
+    ) {
+      const field = nodeForm.querySelector<HTMLElement>(
+        `[data-field-path="${CSS.escape(key)}"]`
+      );
+      if (field !== null) {
+        target = field.matches(focusable)
+          ? field
+          : field.querySelector<HTMLElement>(focusable);
+        break;
+      }
+    }
+    // Otherwise its first field, or its heading when it has none (an action row).
+    target ??=
+      nodeForm.querySelector<HTMLElement>(focusable) ??
+      nodeForm.querySelector<HTMLElement>(`h3`);
+    if (target !== null) {
+      target.focus();
+      onFocus(undefined);
+    }
+  }, [focus, selected, onFocus]);
+
+  return (
+    <div ref={formRef} className={styles.formArea}>
+      <NodeForm key={selected.id} node={selected} />
     </div>
   );
 };

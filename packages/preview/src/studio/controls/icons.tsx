@@ -114,3 +114,25 @@ export const OkIcon = (props: IconProps): ReactElement => (
     <path d="m5.5 8.25 1.75 1.75 3.25-3.75" />
   </Icon>
 );
+
+/** The select tool: an arrow pointer. */
+export const PointerIcon = (props: IconProps): ReactElement => (
+  <Icon {...props}>
+    <path d="M4 2.5v10l2.75-2.5 1.75 4 1.75-.75-1.75-4h3.75Z" />
+  </Icon>
+);
+
+/** The hand tool, which pans the canvas. */
+export const HandIcon = (props: IconProps): ReactElement => (
+  <Icon {...props}>
+    <path d="M5.5 8V3.75a1 1 0 0 1 2 0V7.5m0-.25V2.75a1 1 0 0 1 2 0V7.5m0-.25v-3a1 1 0 0 1 2 0V9.5a4.5 4.5 0 0 1-4.5 4.5h-.4a4 4 0 0 1-3.1-1.5L2.2 9.6a1 1 0 0 1 1.5-1.3L5.5 10" />
+  </Icon>
+);
+
+/** A side panel, for the buttons that hide and show one. */
+export const PanelIcon = (props: IconProps): ReactElement => (
+  <Icon {...props}>
+    <rect x="2.5" y="3" width="11" height="10" rx="1.5" />
+    <path d="M6.5 3v10" />
+  </Icon>
+);

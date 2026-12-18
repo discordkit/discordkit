@@ -64,6 +64,10 @@ const fakeFile = (initial: string): FakeFile => {
 };
 
 const mount = (backend: Backend): void => {
+  // Every spec's file has the same path, so the canvas would open where the last spec left its camera and frames.
+  localStorage.clear();
+  // In one column the page scrolls (a selection brings its form into view), and each spec starts at the top, as a page does.
+  window.scrollTo(0, 0);
   const host = document.createElement(`div`);
   document.body.append(host);
   const root = createRoot(host);
@@ -92,7 +96,7 @@ const sceneRoot = (): HTMLElement => {
   return element;
 };
 
-/** The JSON pane's text area. Studio opens on the Edit tab, so the JSON tab is shown first (see `showJson`). */
+/** The JSON pane's text area. Studio opens on the Design tab, so the Code tab is shown first (see `showJson`). */
 const editor = (): HTMLTextAreaElement => {
   const element = page.getByRole(`textbox`, { name: `Scene JSON` }).element();
   if (!(element instanceof HTMLTextAreaElement)) {
@@ -102,6 +106,7 @@ const editor = (): HTMLTextAreaElement => {
 };
 
 const showJson = async (): Promise<void> => {
+  await userEvent.click(page.getByRole(`tab`, { name: `Code` }));
   await userEvent.click(page.getByRole(`tab`, { name: `JSON` }));
 };
 
@@ -114,6 +119,31 @@ const typeInto = async (text: string): Promise<void> => {
 
 const drawn = async (text: string): Promise<void> => {
   await vi.waitFor(() => expect(preview().textContent).toContain(text));
+};
+
+const nextFrame = async (): Promise<void> =>
+  new Promise((resolve) => {
+    requestAnimationFrame(() => resolve());
+  });
+
+/** Where the first frame's name is on screen, to tell when the frames have stopped moving. */
+const firstNameBox = (): string =>
+  JSON.stringify(
+    document
+      .querySelector(`[data-testid="frame-name"]`)
+      ?.getBoundingClientRect()
+  );
+
+/** Waits for the canvas to place its camera, which it does a couple of frames after the frames first draw (once they know their heights), so a click aims where the frame will be. */
+const settled = async (): Promise<void> => {
+  let last = ``;
+  for (let count = 0; count < 60; count++) {
+    // oxlint-disable-next-line no-await-in-loop -- one animation frame at a time, until the frames stop moving.
+    await nextFrame();
+    const now = firstNameBox();
+    if (count >= 3 && now === last) return;
+    last = now;
+  }
 };
 
 describe(`the Studio editor`, () => {
@@ -152,7 +182,11 @@ describe(`the Studio editor`, () => {
     await typeInto(`{ "half typed": `);
     file.change(payload(`The agent's change`));
     await expect
-      .element(page.getByText(/changed on disk while you had unsaved edits/))
+      .element(
+        page
+          .getByRole(`alert`)
+          .getByText(/changed on disk while you had unsaved edits/)
+      )
       .toBeVisible();
     expect(editor().value).toBe(`{ "half typed": `);
     await drawn(`The agent's change`);
@@ -208,6 +242,9 @@ describe(`the Studio editor`, () => {
     const file = fakeFile(payload(`Hi`));
     mount(file.backend);
     await drawn(`Hi`);
+    await settled();
+    // The member list is the desktop frame's: its name selects it, and the Design tab shows its properties.
+    await userEvent.click(page.getByTestId(`frame-name`).first());
     await userEvent.click(page.getByText(`Member list`, { exact: true }));
     // Closing the member list gives its 264 pixels to the chat.
     await vi.waitFor(() => expect(sceneRoot().style.width).toBe(`996px`));
@@ -248,8 +285,7 @@ describe(`the Studio editor`, () => {
     );
     mount(file.backend);
     await expect.element(page.getByText(/1 error/).first()).toBeVisible();
-    // Below 1280 pixels, as in the test browser's window, the findings share a tab strip with the JSON.
-    await userEvent.click(page.getByRole(`tab`, { name: /Findings/ }));
+    // The findings are in the drawer under the canvas, open from the start.
     await expect
       .element(page.getByText(`button-style-fields`).first())
       .toBeVisible();

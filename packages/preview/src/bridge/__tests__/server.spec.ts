@@ -554,6 +554,28 @@ describe(`the Studio file bridge`, () => {
     });
   });
 
+  describe(`a tldraw licence key`, () => {
+    it(`is handed to the page it was started with, so a key is never built into Studio`, async () => {
+      const keyed = await startStudioServer({
+        staticDir,
+        port: 0,
+        licenseKey: `tldraw-key"<script>`
+      });
+      try {
+        // Escaped, so a key can only ever be the attribute's text and never close it.
+        expect((await send(keyed.url)).body).toContain(
+          `<meta name="discordkit-preview-tldraw-license-key" content="tldraw-key&quot;&lt;script&gt;">`
+        );
+      } finally {
+        await keyed.close();
+      }
+    });
+
+    it(`is left out when there is none, which tldraw allows for development`, async () => {
+      expect((await send(server.url)).body).not.toContain(`license-key`);
+    });
+  });
+
   describe(`ports`, () => {
     it(`says which port is taken and what to do, when asked for one in use`, async () => {
       const blocker = createNetServer();

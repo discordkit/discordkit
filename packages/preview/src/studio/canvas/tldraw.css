@@ -1,0 +1,13 @@
+/*
+ * tldraw's stylesheet, for the canvas alone. It is loaded in a cascade layer so that every unlayered rule (Studio's own CSS Modules and the preview's) wins over it whatever its specificity, and so it cannot restyle Studio's panels.
+ *
+ * One of its rules, `.tl-container *`, reaches every element inside the canvas, the frames' drawings included (box sizing, outline, user selection, z-index). The preview must be drawn exactly as `render` draws it, so inside a frame's drawing every property tldraw's layer sets is rolled back to the browser's default. That rule is ours, about our own elements; nothing of tldraw's own is changed or hidden, its watermark included.
+ */
+@import "tldraw/tldraw.css" layer(tldraw);
+
+@layer tldraw {
+  .tl-container [data-frame-drawing],
+  .tl-container [data-frame-drawing] * {
+    all: revert-layer;
+  }
+}

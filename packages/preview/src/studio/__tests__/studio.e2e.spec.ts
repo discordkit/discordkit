@@ -90,10 +90,11 @@ const startStudio = async (file: string): Promise<Running> =>
   });
 
 const previewText = async (page: Page): Promise<string> =>
-  page.getByTestId(`preview`).innerText();
+  page.getByTestId(`preview-viewport`).first().innerText();
 
-/** The JSON pane's text area. Studio opens on its Edit tab, so the JSON tab is opened first. */
+/** The JSON pane's text area. Studio opens on its Design tab, so the Code tab and its JSON tab are opened first. */
 const jsonPane = async (page: Page): Promise<Locator> => {
+  await page.getByRole(`tab`, { name: `Code` }).click();
   await page.getByRole(`tab`, { name: `JSON` }).click();
   return page.getByRole(`textbox`, { name: `Scene JSON` });
 };
@@ -125,7 +126,7 @@ describe(`discordkit-preview studio`, () => {
     await page.goto(studio.url);
     // Every viewport draws it; the first is enough to know the file arrived.
     await page
-      .getByTestId(`preview`)
+      .getByTestId(`preview-viewport`)
       .getByText(`Written by the agent`)
       .first()
       .waitFor({ timeout: flowTimeout });
@@ -201,6 +202,7 @@ describe(`discordkit-preview studio`, () => {
       await expect
         .poll(async () =>
           page
+            .getByRole(`alert`)
             .getByText(/changed on disk while you had unsaved edits/)
             .isVisible()
         )
@@ -248,7 +250,7 @@ const pick = async (page: Page, name: RegExp): Promise<void> => {
 
 /** Opens the add menu on the selected row and adds a component, inside it or after it. */
 const add = async (page: Page, type: string, where: RegExp): Promise<void> => {
-  await page.getByRole(`button`, { name: /^Add/ }).click();
+  await page.getByRole(`button`, { name: `Add`, exact: true }).click();
   await page
     .getByRole(`group`, { name: where })
     .getByRole(`menuitem`, { name: type, exact: true })
@@ -413,7 +415,7 @@ describe(`discordkit-preview studio, editing with the tree and the forms`, () =>
     async () => {
       await open(payload(`Written by the agent`));
       await page
-        .getByTestId(`preview`)
+        .getByTestId(`preview-viewport`)
         .getByText(`Written by the agent`)
         .first()
         .waitFor({ timeout: flowTimeout });
@@ -460,7 +462,11 @@ describe(`discordkit-preview studio, editing with the tree and the forms`, () =>
       .nth(1)
       .getByText(`End test`)
       .waitFor({ timeout: flowTimeout });
-    // The phone's chooser: search, then pick from the iOS group.
+    // The phone's chooser, in its frame's properties: search, then pick from the iOS group.
+    await page
+      .getByTestId(`frame-name`)
+      .getByText(`iPhone 14 Pro`, { exact: true })
+      .click();
     await page
       .getByRole(`region`, { name: `iPhone 14 Pro viewport` })
       .getByRole(`button`, { name: /Device/ })
@@ -523,19 +529,19 @@ describe(`discordkit-preview studio, editing with the tree and the forms`, () =>
       .getByRole(`textbox`, { name: `Content` })
       .fill(`Over to <@${snowflake}> for the answer.`);
     await page
-      .getByTestId(`preview`)
+      .getByTestId(`preview-viewport`)
       .getByText(`@unknown-user`)
       .first()
       .waitFor({ timeout: flowTimeout });
 
     // The findings say the mention is drawn unknown, with the action that defines the user.
     await page
-      .getByRole(`complementary`, { name: `Findings` })
+      .getByRole(`region`, { name: `Findings` })
       .getByRole(`button`, { name: `Define user ${snowflake}` })
       .click();
     await page.keyboard.type(`Mika`);
     await page
-      .getByTestId(`preview`)
+      .getByTestId(`preview-viewport`)
       .getByText(`@Mika`)
       .first()
       .waitFor({ timeout: flowTimeout });
@@ -544,7 +550,7 @@ describe(`discordkit-preview studio, editing with the tree and the forms`, () =>
       .toStrictEqual({ [snowflake]: { name: `Mika` } });
 
     // Before and after: the message copied, and the copy marked edited.
-    await page.getByRole(`tab`, { name: `Edit` }).click();
+    await page.getByRole(`tab`, { name: `Layers` }).click();
     await pick(page, /^Message/);
     await page.getByRole(`button`, { name: `Duplicate` }).click();
     await page
@@ -580,7 +586,7 @@ describe(`discordkit-preview studio, editing with the tree and the forms`, () =>
     const theirs = ours.replace(`for the answer.`, `for the agent's answer.`);
     await writeFile(file, theirs);
     await page
-      .getByTestId(`preview`)
+      .getByTestId(`preview-viewport`)
       .getByText(`for the agent's answer.`)
       .first()
       .waitFor({ timeout: flowTimeout });

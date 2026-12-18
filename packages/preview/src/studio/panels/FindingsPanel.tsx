@@ -36,6 +36,8 @@ export interface FindingsPanelProps {
   fileKind?: InputKind;
   onDefine?: (reference: UnknownReference) => void;
   isDefineDisabled?: boolean;
+  /** Whether to open with the overall state. Off where a header beside it already shows it (the issues drawer). */
+  summary?: boolean;
 }
 
 const noReferences: readonly UnknownReference[] = [];
@@ -177,7 +179,8 @@ export const FindingsPanel = memo(
     unknown = noReferences,
     fileKind,
     onDefine,
-    isDefineDisabled = false
+    isDefineDisabled = false,
+    summary = true
   }: FindingsPanelProps): ReactElement => {
     const grouped = messageCount > 1;
     const unknownId = useId();
@@ -198,9 +201,11 @@ export const FindingsPanel = memo(
     );
     return (
       <div className={styles.panel}>
-        <output className={styles.summary}>
-          <LintState overall={overall} />
-        </output>
+        {summary ? (
+          <output className={styles.summary}>
+            <LintState overall={overall} />
+          </output>
+        ) : null}
         {drawProblem === undefined ? null : (
           <p className={styles.drawProblem}>
             <strong>The renderer refused this scene.</strong> {drawProblem}
