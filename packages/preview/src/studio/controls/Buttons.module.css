@@ -62,3 +62,14 @@
   width: 14px;
   height: 14px;
 }
+
+/* A button that stays pressed until pressed again (a frame's Play): quiet while off, filled with the accent colour while on. */
+.toggle {
+  composes: quiet;
+}
+
+.toggle[data-selected] {
+  border-color: var(--st-accent);
+  background: var(--st-accent);
+  color: var(--st-accent-text);
+}

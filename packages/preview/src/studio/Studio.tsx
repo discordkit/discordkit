@@ -83,6 +83,13 @@ import {
   withoutFrame
 } from "./canvas/arrangement.js";
 import { Canvas, type Direction } from "./canvas/Canvas.js";
+import {
+  forgetFrom,
+  isInPlayingFrame,
+  resetPlay,
+  togglePlay,
+  type FramePlays
+} from "./canvas/framePlay.js";
 import { frameName } from "./canvas/ViewportShape.js";
 import { useFocusRescue } from "./focusRescue.js";
 import { Export } from "./panels/Export.js";
@@ -935,6 +942,8 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      // Keys typed into a playing frame are the frame's: there, in a text input, the browser's own undo takes back what was typed into it, and Studio's history, which holds edits of the scene, is not touched.
+      if (isInPlayingFrame(event.target)) return;
       const key = event.key.toLowerCase();
       const isRedo = (key === `z` && event.shiftKey) || key === `y`;
       if (key !== `z` && !isRedo) return;
@@ -1028,6 +1037,23 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
     [all]
   );
   const nameOf = useCallback((id: string) => names.get(id), [names]);
+  // Each frame's play state: Studio's alone, never written to the scene, the history or the browser's storage (see `framePlay.ts`).
+  const [plays, setPlays] = useState<FramePlays>(new Map());
+  const onTogglePlay = useCallback(
+    (index: number): void =>
+      setPlays((previous) => togglePlay(previous, index)),
+    []
+  );
+  const onResetPlay = useCallback(
+    (index: number): void => setPlays((previous) => resetPlay(previous, index)),
+    []
+  );
+  // A viewport that is gone (removed here or by another editor of the file) takes its frame's play state with it, so a viewport added later in its place starts still. Adjusted while rendering, as React's docs advise for state that follows a prop.
+  const [playedCount, setPlayedCount] = useState(viewports.length);
+  if (playedCount !== viewports.length) {
+    setPlayedCount(viewports.length);
+    setPlays((previous) => forgetFrom(previous, viewports.length));
+  }
   const canvasState = useMemo(
     () => ({
       scene: drawnScene,
@@ -1038,7 +1064,10 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
       onProblem: setDrawProblem,
       nameOf,
       selected: selected?.id,
-      onSelect: onSelectFromCanvas
+      onSelect: onSelectFromCanvas,
+      plays,
+      onTogglePlay,
+      onResetPlay
     }),
     [
       drawnScene,
@@ -1048,7 +1077,10 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
       refusal,
       nameOf,
       selected?.id,
-      onSelectFromCanvas
+      onSelectFromCanvas,
+      plays,
+      onTogglePlay,
+      onResetPlay
     ]
   );
   // Where the frames sit and where the camera looks, kept per file. A file's key waits for its path, so nothing is kept under the draft's key while it loads.
@@ -1074,13 +1106,14 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
   const removeViewport = useCallback(
     (index: number): void => {
       if (viewportsBlocked !== undefined || viewports.length <= 1) return;
-      // The frames after it take the indexes down by one, and their places with them.
+      // The frames after it take the indexes down by one, and their places with them. What was played in them was played in other viewports' drawings, so they start still.
       if (storageKey !== undefined) {
         saveArrangement(
           storageKey,
           withoutFrame(loadArrangement(storageKey), index)
         );
       }
+      setPlays((previous) => forgetFrom(previous, index));
       setSelectedFrame(undefined);
       setViewports(viewports.filter((_, at) => at !== index));
     },
@@ -1124,6 +1157,9 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
         }
         isDisabled={viewportsBlocked !== undefined}
         notSaved={notSavedNote(current?.kind, `viewports`)}
+        play={plays.get(selectedFrame)}
+        onTogglePlay={() => onTogglePlay(selectedFrame)}
+        onResetPlay={() => onResetPlay(selectedFrame)}
       />
     );
   const design =
