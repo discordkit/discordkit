@@ -485,3 +485,23 @@ describe(`tldraw's watermark`, () => {
     });
   });
 });
+
+describe(`the layout in a wide window`, () => {
+  it(`gives the canvas the window's height however little the panels hold, so a small card is not drawn in a strip above empty space`, async () => {
+    await page.viewport(1440, 900);
+    onTestFinished(async () => page.viewport(414, 896));
+    mount(fakeFile(scene()).backend);
+    await drawn(2);
+    const canvas = page
+      .getByRole(`region`, { name: `Canvas` })
+      .element()
+      .getBoundingClientRect();
+    const drawer = page
+      .getByTestId(`issues-drawer`)
+      .element()
+      .getBoundingClientRect();
+    // The drawer under the canvas ends at the window's bottom edge, and the canvas has what the top bar and the drawer leave: this scene's tree and form are a few rows, far shorter than the window.
+    expect(Math.abs(drawer.bottom - window.innerHeight)).toBeLessThan(1);
+    expect(canvas.height).toBeGreaterThan(400);
+  });
+});

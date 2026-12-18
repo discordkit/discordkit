@@ -21,6 +21,8 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   /* One row, as tall as the window leaves: a panel's long content scrolls inside it rather than stretching the row past the window. */
   grid-template-rows: minmax(0, 1fr);
+  /* The app's last row, the one that takes the window's remaining height. Named, not left to placement: the banner's row above it is empty unless there is a conflict, and the workspace would otherwise fall into it and be only as tall as its content. */
+  grid-row: 3;
   min-height: 0;
 }
 
