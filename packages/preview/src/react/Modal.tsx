@@ -5,7 +5,7 @@ import {
   useState,
   type ReactElement
 } from "react";
-import { findOpenSelect } from "../components.js";
+import { ComponentType } from "@discordkit/client/components/types/ComponentType";
 import { resolveAuthor } from "../format/resolve.js";
 import type { ModalValue, SceneModal } from "../scene.js";
 import { DefaultAvatar } from "./DefaultAvatar.js";
@@ -90,7 +90,12 @@ export const Modal = ({ modal }: ModalProps): ReactElement => {
   const [openKey, setOpenKey, openPlayed] = usePlayed<string | null>(null);
   const open =
     openKey !== null &&
-    `select` in findOpenSelect(modal.payload.components, openKey)
+    modal.payload.components.some(
+      (component) =>
+        component.type === ComponentType.Label &&
+        component.component.type === ComponentType.StringSelect &&
+        component.component.customId === openKey
+    )
       ? openKey
       : null;
   const controls = useMemo(
