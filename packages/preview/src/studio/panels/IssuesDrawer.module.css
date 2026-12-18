@@ -1,0 +1,85 @@
+.drawer {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 1px solid var(--st-border);
+  background: var(--st-canvas);
+}
+
+.disclosure {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--st-space-5);
+  padding: var(--st-space-2) var(--st-space-5);
+  background: var(--st-surface);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--st-text-xs);
+  font-weight: 600;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--st-space-2);
+  height: var(--st-control-height);
+  padding: 0 var(--st-space-3);
+  border: 0;
+  border-radius: var(--st-radius-sm);
+  background: transparent;
+  color: var(--st-text-muted);
+  font: inherit;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: default;
+  outline: none;
+}
+
+.trigger[data-hovered] {
+  color: var(--st-text);
+}
+
+.trigger[data-focus-visible] {
+  outline: var(--st-focus-width) solid var(--st-focus);
+  outline-offset: 1px;
+}
+
+.chevron {
+  width: 14px;
+  height: 14px;
+  rotate: -90deg;
+  transition: rotate 120ms;
+}
+
+.disclosure[data-expanded] .chevron {
+  rotate: 0deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
+
+.state {
+  display: flex;
+  align-items: center;
+}
+
+/* Open, the drawer takes a third of the column at most and scrolls inside. */
+.panel {
+  box-sizing: border-box;
+  max-height: 34dvh;
+  overflow: auto;
+  padding: var(--st-space-5);
+  border-top: 1px solid var(--st-border);
+}

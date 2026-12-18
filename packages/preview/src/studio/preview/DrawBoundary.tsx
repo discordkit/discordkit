@@ -3,7 +3,7 @@ import type { LayoutId } from "../../devices.js";
 import { Scene } from "../../react/Scene.js";
 import type { AssetUrl } from "../../react/SceneContext.js";
 import type { Scene as SceneData } from "../../scene.js";
-import styles from "./PreviewPane.module.css";
+import styles from "./DrawBoundary.module.css";
 
 interface DrawProps {
   scene: SceneData;
