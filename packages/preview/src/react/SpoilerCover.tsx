@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from "react";
+import { useSpoilerToggle } from "./PlayContext.js";
 import { useSceneSettings } from "./SceneContext.js";
 import styles from "./SpoilerCover.module.css";
 
@@ -21,6 +22,7 @@ export const SpoilerCover = ({
   inspect
 }: SpoilerCoverProps): ReactElement => {
   const { revealSpoilers } = useSceneSettings();
+  const toggle = useSpoilerToggle(revealSpoilers);
   return (
     <label
       className={
@@ -34,7 +36,7 @@ export const SpoilerCover = ({
         className={styles.toggle}
         type="checkbox"
         aria-label="Spoiler"
-        defaultChecked={revealSpoilers}
+        {...toggle}
       />
       <div className={styles.content}>{children}</div>
       <span className={styles.warning}>Spoiler</span>

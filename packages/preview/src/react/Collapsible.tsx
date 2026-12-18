@@ -2,13 +2,13 @@ import type { ReactElement } from "react";
 import type { Collapsible as CollapsibleComponent } from "@discordkit/client/components/types/Collapsible";
 import type { CollapsibleItem as CollapsibleItemData } from "@discordkit/client/components/types/CollapsibleItem";
 import { ComponentType } from "@discordkit/client/components/types/ComponentType";
-import { findOpenSelect } from "../components.js";
 import { ActionRow } from "./ActionRow.js";
 import { FileAttachment } from "./FileAttachment.js";
 import { ChevronIcon } from "./icons.js";
 import { useInspect } from "./Inspect.js";
 import { MediaGallery } from "./MediaGallery.js";
-import { useOpenSelect } from "./OpenSelect.js";
+import { holdsOpenTarget, useOpenSelect } from "./OpenSelect.js";
+import { activation, usePlaying, usePlayed } from "./PlayContext.js";
 import { useSceneSettings } from "./SceneContext.js";
 import { Section } from "./Section.js";
 import { Separator } from "./Separator.js";
@@ -62,15 +62,28 @@ const CollapsibleItem = ({
 }): ReactElement => {
   const { expandCollapsibles } = useSceneSettings();
   const open = useOpenSelect();
+  // Opened or closed while playing; otherwise as the scene draws it.
+  const [toggled, toggle] = usePlayed(
+    item.expanded === true || expandCollapsibles
+  );
   // An item holding the select or menu the scene draws open is drawn expanded, since the client could show that list only with the item open.
-  const holdsOpenTarget =
-    open !== null &&
-    !(`problem` in findOpenSelect(item.components, open.target));
   const expanded =
-    item.expanded === true || expandCollapsibles || holdsOpenTarget;
+    toggled || (open !== null && holdsOpenTarget(item.components, open.target));
+  const playing = usePlaying();
   return (
     <div className={styles.collapsibleItem} {...useInspect(item)}>
-      <div className={styles.trigger}>
+      <div
+        className={styles.trigger}
+        {...(playing
+          ? {
+              role: `button`,
+              "aria-expanded": expanded,
+              ...activation(() => {
+                toggle(!expanded);
+              })
+            }
+          : {})}
+      >
         <div className={styles.triggerText}>
           <div className={styles.label}>{item.label}</div>
           {item.description === undefined || item.description === `` ? null : (
@@ -97,7 +110,7 @@ const CollapsibleItem = ({
 /**
  * A Collapsible: one to ten items, each a label (and an optional description) that shows or hides its components, stacked with a line between them. At a message's top level it is a bordered box like a container's; in a container it has no box, and a line under it when something follows.
  *
- * Drawn as a posted message first shows it: each item open or closed by its `expanded`, or every item open when the scene sets `expandCollapsibles`. Clicking does nothing; the preview is a picture of one moment.
+ * Drawn as a posted message first shows it: each item open or closed by its `expanded`, or every item open when the scene sets `expandCollapsibles`. Clicking does nothing, as the preview is a picture of one moment, unless a `PlayProvider` is playing it: then each item's label opens and closes it.
  */
 export const Collapsible = ({
   component,

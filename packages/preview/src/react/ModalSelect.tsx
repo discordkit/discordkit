@@ -3,7 +3,9 @@ import { ComponentType } from "@discordkit/client/components/types/ComponentType
 import type { Select } from "@discordkit/client/components/types/Select";
 import { useInspect } from "./Inspect.js";
 import { MessageSelect } from "./MessageSelect.js";
+import { useOpenSelect } from "./OpenSelect.js";
 import { useSceneSettings } from "./SceneContext.js";
+import { SelectPopout } from "./SelectPopout.js";
 
 export interface ModalSelectProps {
   select: Select;
@@ -64,9 +66,16 @@ export const ModalSelect = ({
       // no default
     }
   }, [select, chosen, context]);
+  // Only while playing: a scene cannot open a modal's select.
+  const open = useOpenSelect();
   return (
     <div {...useInspect(select)}>
       <MessageSelect select={drawn} />
+      {open !== null &&
+      drawn.type === ComponentType.StringSelect &&
+      open.target === drawn.customId ? (
+        <SelectPopout select={drawn} anchorName={open.anchorName} />
+      ) : null}
     </div>
   );
 };

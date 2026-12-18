@@ -20,7 +20,7 @@ export interface LegacyTextInputRowProps {
 export const LegacyTextInputRow = ({
   component
 }: LegacyTextInputRowProps): ReactElement => {
-  const { values, submitted } = useModalState();
+  const { values, submitted, play } = useModalState();
   const inspect = useInspect(component);
   // Untyped JSON can hold the text input as a bare object rather than in an array; drawn the same, as `ActionRow.tsx` does.
   const children = Array.isArray(component.components)
@@ -32,7 +32,8 @@ export const LegacyTextInputRow = ({
         if (input.type !== ComponentType.TextInput) {
           throw unsupportedComponent(input.type, `a modal's Action Row`);
         }
-        const value = fieldValue(values, input);
+        const value =
+          fieldValue(play?.values, input) ?? fieldValue(values, input);
         const text = typeof value === `string` ? value : undefined;
         const problem = submitted
           ? fieldProblem(input, fieldCount(input, value))

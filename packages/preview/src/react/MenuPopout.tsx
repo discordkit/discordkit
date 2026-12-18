@@ -1,4 +1,10 @@
-import { Fragment, useMemo, type ReactElement } from "react";
+import {
+  Fragment,
+  useCallback,
+  useMemo,
+  useRef,
+  type ReactElement
+} from "react";
 import { ComponentType } from "@discordkit/client/components/types/ComponentType";
 import type { MenuActionItem } from "@discordkit/client/components/types/MenuActionItem";
 import { MenuActionItemStyle } from "@discordkit/client/components/types/MenuActionItemStyle";
@@ -6,7 +12,9 @@ import type { OverflowMenu } from "@discordkit/client/components/types/OverflowM
 import type { OverflowMenuGroup } from "@discordkit/client/components/types/OverflowMenuGroup";
 import { ArrowUpRightIcon } from "./icons.js";
 import { useInspect } from "./Inspect.js";
+import { usePopoutPlay } from "./OpenSelect.js";
 import { PartialEmoji } from "./PartialEmoji.js";
+import { activation } from "./PlayContext.js";
 import { overlayAttribute } from "./SelectPopout.js";
 import { unsupportedComponent } from "./unsupportedComponent.js";
 import styles from "./MenuPopout.module.css";
@@ -20,17 +28,40 @@ const itemColors: Record<MenuActionItemStyle, string> = {
 };
 
 /** One Menu Action Item: its emoji, its label and description, and the arrow a link item carries. Its colour follows its style; a disabled item is faded. */
-const MenuItem = ({ item }: { item: MenuActionItem }): ReactElement => {
+const MenuItem = ({
+  item,
+  choose
+}: {
+  item: MenuActionItem;
+  /** While playing: what choosing the item does. */
+  choose: (() => void) | undefined;
+}): ReactElement => {
   const style = item.style ?? MenuActionItemStyle.Default;
+  const disabled = item.disabled === true;
   const classes = [
     styles.item,
     itemColors[style],
-    item.disabled === true ? styles.disabled : ``
+    disabled ? styles.disabled : ``
   ]
     .filter(Boolean)
     .join(` `);
   return (
-    <div className={classes} {...useInspect(item)}>
+    <div
+      className={classes}
+      {...(choose === undefined
+        ? {}
+        : {
+            role: `menuitem`,
+            "aria-disabled": disabled ? true : undefined,
+            // Choosing a disabled action does nothing, as in Discord; a link action does not navigate either.
+            ...activation(() => {
+              if (!disabled) choose();
+            }),
+            // The arrow keys move between items; Tab does not stop on each.
+            tabIndex: -1
+          })}
+      {...useInspect(item)}
+    >
       <div className={styles.labelContainer}>
         {item.emoji ? (
           <span className={styles.emoji}>
@@ -54,8 +85,22 @@ const MenuItem = ({ item }: { item: MenuActionItem }): ReactElement => {
 };
 
 /** One group of items, under its label when it has one. */
-const MenuGroup = ({ group }: { group: OverflowMenuGroup }): ReactElement => (
-  <div {...useInspect(group)}>
+const MenuGroup = ({
+  group,
+  choose
+}: {
+  group: OverflowMenuGroup;
+  choose: (() => void) | undefined;
+}): ReactElement => (
+  <div
+    {...(choose === undefined
+      ? {}
+      : {
+          role: `group`,
+          "aria-label": group.label === `` ? undefined : group.label
+        })}
+    {...useInspect(group)}
+  >
     {group.label === undefined || group.label === `` ? null : (
       <div className={styles.groupLabel}>{group.label}</div>
     )}
@@ -66,7 +111,7 @@ const MenuGroup = ({ group }: { group: OverflowMenuGroup }): ReactElement => (
         throw unsupportedComponent(Number(kind), `an Overflow Menu's group`);
       }
       // oxlint-disable-next-line react/no-array-index-key -- payload order is the identity; items need not have an id.
-      return <MenuItem key={index} item={item} />;
+      return <MenuItem key={index} item={item} choose={choose} />;
     })}
   </div>
 );
@@ -91,14 +136,31 @@ export const MenuPopout = ({
     (): Record<string, string> => ({ positionAnchor: anchorName }),
     [anchorName]
   );
+  const ref = useRef<HTMLDivElement>(null);
+  const popout = usePopoutPlay(ref);
+  const { close } = popout;
+  // Choosing an action, any but a disabled one, closes the menu; nothing else happens, so a link action does not navigate.
+  const choose = useCallback((): void => {
+    close(true);
+  }, [close]);
   return (
-    <div className={styles.menu} style={style} {...overlay}>
+    <div
+      ref={ref}
+      className={styles.menu}
+      style={style}
+      {...overlay}
+      {...(popout.interactive ? { role: `menu` } : {})}
+      {...popout.props}
+    >
       <div className={styles.scroller}>
         {menu.groups.map((group, index) => (
           // oxlint-disable-next-line react/no-array-index-key -- payload order is the identity; groups have no id.
           <Fragment key={index}>
             {index === 0 ? null : <div className={styles.separator} />}
-            <MenuGroup group={group} />
+            <MenuGroup
+              group={group}
+              choose={popout.interactive ? choose : undefined}
+            />
           </Fragment>
         ))}
       </div>

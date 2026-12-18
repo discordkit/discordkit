@@ -10,6 +10,7 @@ import {
 import { Image, missingAttribute } from "./Image.js";
 import { useInspect } from "./Inspect.js";
 import { useLayout } from "./Layout.js";
+import { useSpoilerToggle } from "./PlayContext.js";
 import { useSceneSettings } from "./SceneContext.js";
 import styles from "./MediaGallery.module.css";
 
@@ -65,6 +66,7 @@ const AltBadge = (): ReactElement => (
 /** One picture: its alt text from `description`, its ratio from the payload or its file, and the spoiler treatment when it is marked as one. In the iOS layout, a described picture also carries the ALT badge. */
 const GalleryItem = ({ item, className }: GalleryItemProps): ReactElement => {
   const { revealSpoilers } = useSceneSettings();
+  const spoilerToggle = useSpoilerToggle(revealSpoilers);
   const badge =
     useLayout() === `ios` && (item.description ?? ``) !== `` ? (
       <AltBadge />
@@ -110,7 +112,7 @@ const GalleryItem = ({ item, className }: GalleryItemProps): ReactElement => {
           className={styles.toggle}
           type="checkbox"
           aria-label="Spoiler"
-          defaultChecked={revealSpoilers}
+          {...spoilerToggle}
         />
         {image}
         {badge}
