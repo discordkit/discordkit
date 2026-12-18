@@ -370,9 +370,42 @@ if (image) await writeFile(`preview.png`, image.png);
 | `@discordkit/preview/codegen`  | `codegen(input, { shape, name })`: TypeScript source.                                                                                                                                                                                                                                                                                        |
 | `@discordkit/preview/scene`    | `readScene(input)`: any input as a normalised camelCase scene, with intake findings. `devices`, `layouts` and `resolveViewport(viewport)`: the device registry and what a viewport draws. `parts` and `viewportFidelity(scene, viewport)`: which parts of a scene a viewport draws unobserved.                                               |
 | `@discordkit/preview/markdown` | `parseMarkdown(source, context)`: Discord-flavoured markdown to a typed AST.                                                                                                                                                                                                                                                                 |
-| `@discordkit/preview/react`    | `<Scene>` and the components it draws with, for showing a preview in your own React app (import `@discordkit/preview/react/styles.css` too).                                                                                                                                                                                                 |
+| `@discordkit/preview/react`    | `<Scene>` and the components it draws with, for showing a preview in your own React app (import `@discordkit/preview/react/styles.css` too), and `<PlayProvider>` to make a scene respond to the pointer and keyboard (below).                                                                                                               |
 
 `scene`, `lint`, `codegen` and `markdown` use no Node built-ins, React or Playwright, so they run anywhere. Pass a `browser` you launched yourself to `render` or `renderScene` to reuse it across renders; it must be Chromium.
+
+### Playing a scene in React
+
+A `<Scene>` is a picture: what is open or revealed comes from the scene. Wrap it in `<PlayProvider>` and it behaves as Discord does instead: a collapsible item opens and closes, an overflow menu and a string select open from their control and close on a choice, on Escape or on a press elsewhere in the scene, a string select shows what was chosen, a spoiler is revealed, and a modal's text inputs, checkboxes, checkbox and radio groups and string selects take input. Each is reachable by Tab and works with Enter, Space and the arrow keys. Buttons do nothing and links never navigate. Only states a scene can already describe are reached, so nothing is drawn that the renderer has not drawn before.
+
+```tsx
+import {
+  PlayProvider,
+  Scene,
+  type SceneProps
+} from "@discordkit/preview/react";
+
+const Frame = ({
+  scene,
+  playing,
+  resets
+}: {
+  scene: SceneProps;
+  playing: boolean;
+  resets: number;
+}) => (
+  // A new `key` returns the frame to the scene's starting state.
+  <PlayProvider key={resets} playing={playing}>
+    <Scene {...scene} />
+  </PlayProvider>
+);
+```
+
+- **The scene is the starting state.** `expanded`, `expandCollapsibles`, `openSelect`, `revealSpoilers` and `modal.values` seed each provider, and nothing played is written back to the scene.
+- **`playing`** (default `true`) turns play on and off. Off, the scene keeps whatever state it reached and ignores the pointer and the keyboard, so your app can use clicks on it for something else.
+- **Reset** by giving the provider a new `key`, which is React's own way to start a component's state over.
+- **When the scene changes**, what was played is kept where it still names something that exists (an option still in the select, a select or menu still in the message) and where the scene has not changed the very field that seeded it; the rest is dropped and the scene's own state shows. Collapsible items and spoilers, which have no id, are matched by their place in the message.
+- **Each provider holds its own state**, so several frames of the same scene in one page play independently, and a press in one frame never closes a list in another. Without a provider, `<Scene>` draws exactly what it always drew.
 
 ## 🎬 The scene
 
