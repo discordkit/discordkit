@@ -376,7 +376,7 @@ if (image) await writeFile(`preview.png`, image.png);
 
 ### Playing a scene in React
 
-A `<Scene>` is a picture: what is open or revealed comes from the scene. Wrap it in `<PlayProvider>` and it behaves as Discord does instead: a collapsible item opens and closes, an overflow menu and a string select open from their control and close on a choice, on Escape or on a press elsewhere in the scene, a string select shows what was chosen, a spoiler is revealed, and a modal's text inputs, checkboxes, checkbox and radio groups and string selects take input. Each is reachable by Tab and works with Enter, Space and the arrow keys. Buttons do nothing and links never navigate. Only states a scene can already describe are reached, so nothing is drawn that the renderer has not drawn before.
+A `<Scene>` is a picture: what is open or revealed comes from the scene. Wrap it in `<PlayProvider>` and it behaves as Discord does instead: a collapsible item opens and closes, an overflow menu and a string select open from their control and close on a choice, on Escape or on a press elsewhere in the scene, a string select shows what was chosen, a spoiler is revealed, and a modal's text inputs, checkboxes, checkbox and radio groups and string selects take input. Each is reachable by Tab and works with Enter, Space and the arrow keys. Buttons, link buttons included, do nothing and never navigate. Only states a scene can already describe are reached, so nothing is drawn that the renderer has not drawn before.
 
 ```tsx
 import {
