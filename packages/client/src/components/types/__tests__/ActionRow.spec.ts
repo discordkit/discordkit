@@ -4,6 +4,7 @@ import { type ActionRow, actionRowSchema } from "../ActionRow.js";
 import type { Button } from "../Button.js";
 import { ButtonStyle } from "../ButtonStyle.js";
 import { ComponentType } from "../ComponentType.js";
+import type { OverflowMenu } from "../OverflowMenu.js";
 import type { Select } from "../Select.js";
 import type { TextInput } from "../TextInput.js";
 import { TextInputStyle } from "../TextInputStyle.js";
@@ -20,6 +21,25 @@ const stringSelect = (customId: string) => ({
   customId,
   options: [{ label: `Anti-Mage`, value: `antimage` }]
 });
+const overflowMenu = {
+  type: ComponentType.OverflowMenu,
+  groups: [
+    {
+      components: [
+        { type: ComponentType.MenuActionItem, customId: `kick`, label: `Kick` }
+      ]
+    }
+  ]
+};
+
+const mixedRow = (buttons: number, menus: number) => ({
+  type: ComponentType.ActionRow,
+  components: [
+    ...Array.from({ length: buttons }, (_, i) => button(`b${i}`)),
+    ...Array.from({ length: menus }, () => overflowMenu)
+  ]
+});
+
 // The button rule was right before the fix and must survive it.
 const row = (count: number) => ({
   type: ComponentType.ActionRow,
@@ -84,10 +104,36 @@ describe(`actionRowSchema`, () => {
   });
 
   it(`types components as an array in every case`, () => {
-    // Code that builds an action row is checked against this type, so it has to say what Discord accepts: an array of buttons, of selects, or of text inputs, never a bare component and never a mix.
+    // Code that builds an action row is checked against this type, so it has to say what Discord accepts: an array of buttons and overflow menus, of selects, or of text inputs, never a bare component and never a select mixed with anything.
     expectTypeOf<ActionRow[`components`]>().toEqualTypeOf<
-      Button[] | Select[] | TextInput[]
+      (Button | OverflowMenu)[] | Select[] | TextInput[]
     >();
+  });
+
+  it(`accepts an overflow menu beside buttons`, () => {
+    // Discord's Overflow Menu example puts the menu in a row after two buttons; a row that only took buttons would reject it.
+    expect(
+      v.safeParse(actionRowSchema, {
+        type: ComponentType.ActionRow,
+        components: [button(`mute`), button(`warn`), overflowMenu]
+      }).success
+    ).toBe(true);
+  });
+
+  it(`counts buttons and overflow menus together toward the five per row`, () => {
+    // The limit is five buttons and overflow menus combined, not five of each.
+    expect(v.safeParse(actionRowSchema, mixedRow(3, 2)).success).toBe(true);
+    expect(v.safeParse(actionRowSchema, mixedRow(4, 2)).success).toBe(false);
+  });
+
+  it(`rejects an overflow menu beside a select`, () => {
+    // A select menu needs a row of its own; an overflow menu can join buttons but never a select.
+    expect(
+      v.safeParse(actionRowSchema, {
+        type: ComponentType.ActionRow,
+        components: [stringSelect(`hero`), overflowMenu]
+      }).success
+    ).toBe(false);
   });
 
   it(`accepts a single text input for a legacy modal`, () => {

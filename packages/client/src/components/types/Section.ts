@@ -4,6 +4,7 @@ import { boundedInteger } from "@discordkit/core/validations/boundedInteger";
 import { schema } from "@discordkit/core/validations/schema";
 import { ComponentType } from "./ComponentType.js";
 import { buttonSchema } from "./Button.js";
+import { overflowMenuSchema } from "./OverflowMenu.js";
 import { textDisplaySchema } from "./TextDisplay.js";
 import { thumbnailSchema } from "./Thumbnail.js";
 
@@ -14,8 +15,8 @@ const _sectionSchema = v.object({
   id: v.exactOptional(boundedInteger()),
   /** One to three child components representing the content of the section that is contextually associated to the accessory */
   components: boundedArray(textDisplaySchema, { max: 3 }),
-  /** A thumbnail or a button component, with a future possibility of adding more compatible components */
-  accessory: v.union([thumbnailSchema, buttonSchema])
+  /** A thumbnail, a button or an overflow menu component, with a future possibility of adding more compatible components */
+  accessory: v.union([thumbnailSchema, buttonSchema, overflowMenuSchema])
 });
 
 export interface Section extends v.InferOutput<typeof _sectionSchema> {}
