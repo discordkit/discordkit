@@ -4,6 +4,7 @@ import type { Label } from "@discordkit/client/components/types/Label";
 import { TextInputStyle } from "@discordkit/client/components/types/TextInputStyle";
 import type { ModalValue } from "../scene.js";
 import { CheckboxGroup } from "./CheckboxGroup.js";
+import { ColorPicker } from "./ColorPicker.js";
 import { FileUpload } from "./FileUpload.js";
 import { ModalSelect } from "./ModalSelect.js";
 import { ParagraphTextInput } from "./ParagraphTextInput.js";
@@ -73,9 +74,16 @@ export const ModalFieldControl = ({
         />
       );
     }
+    case ComponentType.ColorPicker: {
+      return (
+        <ColorPicker
+          picker={field}
+          color={typeof value === `number` ? value : undefined}
+        />
+      );
+    }
     /* oxlint-disable unicorn/no-useless-switch-case -- listed so switch-exhaustiveness-check sees every type; it falls through to default on purpose. */
     case ComponentType.Checkbox:
-    case ComponentType.ColorPicker:
     default: {
       throw unsupportedComponent(field.type, `a Label`);
     }

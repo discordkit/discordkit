@@ -8,6 +8,7 @@
 import type { ActionRow } from "@discordkit/client/components/types/ActionRow";
 import type { Button } from "@discordkit/client/components/types/Button";
 import { ButtonStyle } from "@discordkit/client/components/types/ButtonStyle";
+import type { CollapsibleItem } from "@discordkit/client/components/types/CollapsibleItem";
 import { ComponentType } from "@discordkit/client/components/types/ComponentType";
 import type { Container } from "@discordkit/client/components/types/Container";
 import type { OverflowMenu } from "@discordkit/client/components/types/OverflowMenu";
@@ -15,8 +16,9 @@ import type { Section } from "@discordkit/client/components/types/Section";
 import type { Select } from "@discordkit/client/components/types/Select";
 import type { TextInput } from "@discordkit/client/components/types/TextInput";
 import { TextInputStyle } from "@discordkit/client/components/types/TextInputStyle";
+import { ThumbnailSize } from "@discordkit/client/components/types/ThumbnailSize";
 import type { MessageComponent } from "@discordkit/client/messages/types/MessageComponent";
-import { isComponentsV2 } from "./components.js";
+import { findOpenSelect, isComponentsV2 } from "./components.js";
 import type { Platform } from "./devices.js";
 import { groupStarts, sentTimes } from "./format/groups.js";
 import { resolveClock } from "./format/timestamp.js";
@@ -103,7 +105,14 @@ export const parts = {
     ios: `tome-025, tome-028, tome-029`
   },
   sectionButton: { name: `section with a button`, ios: null },
+  thumbnailSize: {
+    name: `thumbnail of a size other than the default`,
+    ios: null
+  },
   select: { name: `select menu`, ios: null },
+  overflowMenu: { name: `overflow menu`, ios: null },
+  openOverflowMenu: { name: `open overflow menu`, ios: null },
+  collapsible: { name: `collapsible`, ios: null },
   file: { name: `file`, ios: null },
   spoiler: { name: `spoiler`, ios: null },
   modal: { name: `modal`, ios: null },
@@ -115,6 +124,7 @@ export const parts = {
   radioGroup: { name: `radio group`, ios: null },
   checkboxGroup: { name: `checkbox group`, ios: null },
   checkbox: { name: `checkbox`, ios: null },
+  colorPicker: { name: `color picker`, ios: null },
   modalError: { name: `modal field's error after Submit`, ios: null },
   lightTheme: { name: `light theme`, ios: null },
   ashTheme: { name: `ash theme`, ios: null },
@@ -136,7 +146,8 @@ const fieldParts: Partial<Record<ComponentType, PartId>> = {
   [ComponentType.FileUpload]: `fileUpload`,
   [ComponentType.RadioGroup]: `radioGroup`,
   [ComponentType.CheckboxGroup]: `checkboxGroup`,
-  [ComponentType.Checkbox]: `checkbox`
+  [ComponentType.Checkbox]: `checkbox`,
+  [ComponentType.ColorPicker]: `colorPicker`
 };
 
 const buttonParts: Record<ButtonStyle, PartId> = {
@@ -284,6 +295,7 @@ export const sceneParts = (scene: Scene): SceneParts => {
         : [target.components];
     for (const child of children) {
       if (child.type === ComponentType.Button) button(child);
+      else if (child.type === ComponentType.OverflowMenu) add(`overflowMenu`);
       else add(`select`);
     }
   };
@@ -293,13 +305,31 @@ export const sceneParts = (scene: Scene): SceneParts => {
     const { accessory } = target;
     if (accessory.type === ComponentType.Thumbnail) {
       add(`sectionThumbnail`);
+      if (
+        (accessory.size ?? ThumbnailSize.LargeResponsive) !==
+        ThumbnailSize.LargeResponsive
+      ) {
+        add(`thumbnailSize`);
+      }
       if (accessory.spoiler === true) add(`spoiler`);
     } else if (accessory.type === ComponentType.Button) {
       add(`sectionButton`);
       button(accessory);
+    } else {
+      // The only other accessory the client's types allow.
+      add(`overflowMenu`);
     }
-    // Whatever else the renderer refuses is reported by lint; it draws nothing here.
+    // Whatever else the renderer refuses is reported by lint; the renderer throws on it before this report is read.
   };
+
+  /** What the message being walked draws open, which opens the collapsible item that holds it, as `Collapsible` draws it. */
+  let openTarget: string | number | undefined;
+  /** Whether `Collapsible` draws an item expanded, so its components are drawn. */
+  const isExpanded = (item: CollapsibleItem): boolean =>
+    item.expanded === true ||
+    scene.expandCollapsibles === true ||
+    (openTarget !== undefined &&
+      !(`problem` in findOpenSelect(item.components, openTarget)));
 
   type Child = Container[`components`][number];
   const component = (target: MessageComponent[number] | Child): void => {
@@ -341,13 +371,19 @@ export const sceneParts = (scene: Scene): SceneParts => {
         if (target.spoiler === true) add(`spoiler`);
         break;
       }
-      /* oxlint-disable unicorn/no-useless-switch-case -- listed so switch-exhaustiveness-check sees every type; it falls through to default on purpose. */
-      case ComponentType.Collapsible:
+      case ComponentType.Collapsible: {
+        add(`collapsible`);
+        for (const item of target.items) {
+          if (isExpanded(item)) {
+            for (const child of item.components) component(child);
+          }
+        }
+        break;
+      }
       default: {
         // Whatever the renderer refuses is reported by lint; it draws nothing here.
         break;
       }
-      /* oxlint-enable unicorn/no-useless-switch-case */
     }
   };
 
@@ -417,7 +453,12 @@ export const sceneParts = (scene: Scene): SceneParts => {
     add(starts[index] ? `header` : `groupedMessage`);
     if (message.edited === true) add(`edited`);
     if (message.ephemeral === true) add(`ephemeral`);
-    if (message.openSelect !== undefined) add(`select`);
+    if (message.openSelect !== undefined) {
+      add(
+        typeof message.openSelect === `number` ? `openOverflowMenu` : `select`
+      );
+    }
+    openTarget = message.openSelect;
     body(message);
   });
   if (scene.modal !== undefined) modal(scene.modal);

@@ -28,6 +28,7 @@ import {
   insertModal,
   moveBy,
   newChild,
+  ownedLists,
   removeAt,
   type EditResult
 } from "./edits.js";
@@ -305,10 +306,7 @@ export const EditPanel = ({
   const parentName = ((): string => {
     if (path === undefined) return ``;
     const list = path.slice(0, -1);
-    const owner =
-      list.at(-1) === `components` || list.at(-1) === `embeds`
-        ? list.slice(0, -1)
-        : list;
+    const owner = ownedLists.has(list.at(-1)) ? list.slice(0, -1) : list;
     const ownerPath = owner.at(-1) === `payload` ? owner.slice(0, -1) : owner;
     const node =
       nodes.length === 0 ? undefined : findNode(nodes, pathKey(ownerPath));

@@ -1450,6 +1450,32 @@ export const notCovered: ReadonlyArray<{
   {
     what: `A role mention that resolves, and roles chosen in a select`,
     why: `the kit does not know the test server's roles, so it mentions a role id that is nothing, which shows as Discord shows a deleted role.`
+  },
+  // The components Discord added on 2026-12-17 came after this kit. A fixture for each would cover it, once a post of one has been seen to work.
+  {
+    what: `A thumbnail at a size other than large and responsive`,
+    part: `thumbnailSize`,
+    why: `Discord added the size on 2026-12-17 and the kit has no fixture for it yet.`
+  },
+  {
+    what: `A collapsible`,
+    part: `collapsible`,
+    why: `Discord added it on 2026-12-17 and the kit has no fixture for it yet.`
+  },
+  {
+    what: `An overflow menu`,
+    part: `overflowMenu`,
+    why: `Discord added it on 2026-12-17 and the kit has no fixture for it yet.`
+  },
+  {
+    what: `An open overflow menu`,
+    part: `openOverflowMenu`,
+    why: `the kit has no overflow menu to open yet; a fixture for one would ask for a second screenshot with it open, as the select fixture does.`
+  },
+  {
+    what: `A colour picker`,
+    part: `colorPicker`,
+    why: `it is a field in a modal, and posting cannot open a modal; the modal step covers it only if a bot of yours opens one with a colour picker in it.`
   }
 ];
 

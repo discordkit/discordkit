@@ -32,6 +32,7 @@ export const viewFields = [
   `timeZone`,
   `locale`,
   `revealSpoilers`,
+  `expandCollapsibles`,
   `viewports`
 ] as const;
 
@@ -247,7 +248,7 @@ export const withViewSettings = (
   const stillThere =
     first !== undefined &&
     openSelect !== undefined &&
-    `select` in findOpenSelect(first.payload.components, openSelect);
+    !(`problem` in findOpenSelect(first.payload.components, openSelect));
   return {
     ...next,
     ...view,

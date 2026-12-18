@@ -56,7 +56,7 @@ export type ViewChange =
   | { field: `theme`; value: Theme }
   | { field: `viewports`; value: SceneViewport[] }
   | { field: `locale` | `timeZone` | `now`; value: string }
-  | { field: `revealSpoilers`; value: boolean }
+  | { field: `revealSpoilers` | `expandCollapsibles`; value: boolean }
   | { field: `openSelect`; value: string };
 
 const kindNames: Record<Exclude<InputKind, `scene` | `unknown`>, string> = {
@@ -290,6 +290,14 @@ export const PreviewPane = memo(
               label="Reveal spoilers"
               isSelected={scene?.revealSpoilers ?? false}
               onChange={(value) => onChange({ field: `revealSpoilers`, value })}
+              isDisabled={disabled}
+            />
+            <ToggleField
+              label="Expand collapsibles"
+              isSelected={scene?.expandCollapsibles ?? false}
+              onChange={(value) =>
+                onChange({ field: `expandCollapsibles`, value })
+              }
               isDisabled={disabled}
             />
             {selects.length === 0 || scene === undefined ? null : (

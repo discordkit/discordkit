@@ -16,6 +16,12 @@ export interface ModalValueShape {
 const isString = (value: ModalValue): boolean => typeof value === `string`;
 const isStrings = (value: ModalValue): boolean => Array.isArray(value);
 const isBoolean = (value: ModalValue): boolean => typeof value === `boolean`;
+/** An RGB integer, `0x000000` to `0xffffff`, as a Color Picker's `default` and its submitted `value` are. */
+export const isColor = (value: unknown): value is number =>
+  typeof value === `number` &&
+  Number.isInteger(value) &&
+  value >= 0 &&
+  value <= 0xff_ff_ff;
 
 const shapes: Partial<Record<number, ModalValueShape>> = {
   [ComponentType.TextInput]: {
@@ -37,6 +43,10 @@ const shapes: Partial<Record<number, ModalValueShape>> = {
   [ComponentType.Checkbox]: {
     description: `true or false, whether it is ticked`,
     accepts: isBoolean
+  },
+  [ComponentType.ColorPicker]: {
+    description: `a number, the chosen colour as an RGB integer from 0 to 16777215 (0xFFFFFF), such as 5793266 for #5865F2`,
+    accepts: isColor
   },
   ...Object.fromEntries(
     selectTypes.map((type) => [
@@ -79,6 +89,8 @@ export interface FieldLike {
   minValues?: number;
   options?: ReadonlyArray<{ value?: string; default?: boolean }>;
   defaultValues?: readonly unknown[];
+  /** A Checkbox's tick or a Color Picker's colour, before anyone changes it. */
+  default?: boolean | number;
 }
 
 /**
@@ -111,6 +123,10 @@ export const fieldCount = (
     return Array.isArray(value) ? value.length : 0;
   }
   if (type === ComponentType.Checkbox) return value === true ? 1 : 0;
+  // A colour picker holds one colour or none: the scene's, else its `default`.
+  if (type === ComponentType.ColorPicker) {
+    return isColor(value ?? field.default) ? 1 : 0;
+  }
   // A member, role, mentionable or channel select.
   return Array.isArray(value)
     ? value.length

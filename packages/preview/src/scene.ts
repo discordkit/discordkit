@@ -32,15 +32,15 @@ export interface SceneMessage {
   edited?: boolean;
   /** When the message was sent, as an ISO 8601 string. Defaults to the scene's `now`. Drives the header time and whether the message joins the group above it. */
   timestamp?: string;
-  /** The `customId` of a String Select in this message to draw open, with its options listed below it, as the client shows them after a click. Only a string select can be drawn open: the other selects list members, roles or channels the client fetches. */
-  openSelect?: string;
+  /** What to draw open in this message, as the client shows it after a click: the `customId` of a String Select, drawn with its options listed below it, or the `id` (a number) of an Overflow Menu, drawn with its menu below it. Only these can be drawn open: the other selects list members, roles or channels the client fetches. An overflow menu has no `customId`, so it needs an `id` to be named here. */
+  openSelect?: string | number;
 }
 
 /** The modal a bot opens: the `data` of an interaction response of type `MODAL` (9), as you would pass it to `createInteractionResponse`. Its `components` are Labels and Text Displays, or the older Action Rows of one Text Input. */
 export type ModalPayload = ModalCallbackData;
 
-/** What a person has put into one field of a modal: the text of a Text Input or the chosen value of a Radio Group (a string); the chosen values of a select, the checked options of a Checkbox Group, or the names of the files in a File Upload (strings); whether a Checkbox is ticked (a boolean). */
-export type ModalValue = string | string[] | boolean;
+/** What a person has put into one field of a modal: the text of a Text Input or the chosen value of a Radio Group (a string); the chosen values of a select, the checked options of a Checkbox Group, or the names of the files in a File Upload (strings); whether a Checkbox is ticked (a boolean); the colour chosen in a Color Picker (a number, the RGB integer, such as `0x5865f2`). */
+export type ModalValue = string | string[] | boolean | number;
 
 /**
  * A modal open over the channel, as the client shows it after a button or command opens it. There is one at most, drawn over every message in the scene, so a scene of "the message with the button, then the modal it opens" is the message plus this.
@@ -125,6 +125,8 @@ export interface Scene {
   locale?: string;
   /** Draws every spoiler revealed, as it looks after a click. Spoilers are hidden by default, as a posted message shows them. */
   revealSpoilers?: boolean;
+  /** Draws every collapsible item expanded, as it looks after each is clicked open. Without it, each item is drawn open or closed by its `expanded`, as a posted message first shows it. */
+  expandCollapsibles?: boolean;
   /** Defaults to `dark`, Discord's default appearance. */
   theme?: Theme;
   /** Width of the chat column in CSS pixels. Defaults to 600. The same as one free-width viewport; ignored when `viewports` is set. */

@@ -1,7 +1,9 @@
 import { isObject } from "@discordkit/core/utils/isObject";
 import { ButtonStyle } from "@discordkit/client/components/types/ButtonStyle";
 import { ComponentType } from "@discordkit/client/components/types/ComponentType";
+import { MenuActionItemStyle } from "@discordkit/client/components/types/MenuActionItemStyle";
 import { TextInputStyle } from "@discordkit/client/components/types/TextInputStyle";
+import { ThumbnailSize } from "@discordkit/client/components/types/ThumbnailSize";
 import { EmbedType } from "@discordkit/client/messages/types/EmbedType";
 import { MessageFlag } from "@discordkit/client/messages/types/MessageFlag";
 import type { Finding } from "../findings.js";
@@ -127,8 +129,23 @@ const toDoc = (value: unknown, place: Place, enums: Enums): Doc => {
           ? member(enums, `ButtonStyle`, ButtonStyle, item)
           : value.type === ComponentType.TextInput
             ? member(enums, `TextInputStyle`, TextInputStyle, item)
-            : undefined;
+            : value.type === ComponentType.MenuActionItem
+              ? member(enums, `MenuActionItemStyle`, MenuActionItemStyle, item)
+              : undefined;
+    } else if (
+      component &&
+      key === `size` &&
+      value.type === ComponentType.Thumbnail
+    ) {
+      special = member(enums, `ThumbnailSize`, ThumbnailSize, item);
     } else if (component && key === `accentColor` && isColor(item)) {
+      special = hex(item);
+    } else if (
+      component &&
+      key === `default` &&
+      value.type === ComponentType.ColorPicker &&
+      isColor(item)
+    ) {
       special = hex(item);
     } else if (place === `embed` && key === `color` && isColor(item)) {
       special = hex(item);

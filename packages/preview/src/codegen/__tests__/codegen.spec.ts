@@ -4,7 +4,9 @@ import ts from "typescript";
 import { describe, expect, it } from "vite-plus/test";
 import { ButtonStyle } from "@discordkit/client/components/types/ButtonStyle";
 import { ComponentType } from "@discordkit/client/components/types/ComponentType";
+import { MenuActionItemStyle } from "@discordkit/client/components/types/MenuActionItemStyle";
 import { TextInputStyle } from "@discordkit/client/components/types/TextInputStyle";
+import { ThumbnailSize } from "@discordkit/client/components/types/ThumbnailSize";
 import { EmbedType } from "@discordkit/client/messages/types/EmbedType";
 import { MessageFlag } from "@discordkit/client/messages/types/MessageFlag";
 import { toSnakeKeys } from "@discordkit/core/utils/toSnakeKeys";
@@ -31,6 +33,13 @@ import {
   modalScenes,
   paragraphTextInputSheet
 } from "../../__tests__/modalFixtures.js";
+import {
+  discordCollapsible,
+  discordColorPicker,
+  discordOverflowMenu,
+  newComponentsSheet,
+  thumbnailSizes
+} from "../../__tests__/newComponentFixtures.js";
 import inbouQuestionWire from "../../__tests__/wire/inbou-question.json" with { type: "json" };
 import { codegen, templateLiteral } from "../index.js";
 
@@ -50,7 +59,11 @@ const scenes = {
   selectSheet,
   openSelectSheet,
   openMultiSelectSheet,
-  spoilerSheet
+  spoilerSheet,
+  discordCollapsible,
+  discordOverflowMenu,
+  thumbnailSizes,
+  newComponentsSheet
 };
 
 /**
@@ -60,8 +73,10 @@ const client = {
   ButtonStyle,
   ComponentType,
   EmbedType,
+  MenuActionItemStyle,
   MessageFlag,
-  TextInputStyle
+  TextInputStyle,
+  ThumbnailSize
 };
 
 /** Where the generated files pretend to live, so module resolution and the package's tsconfig apply to them as to any source file here. */
@@ -227,11 +242,34 @@ describe(`codegen output for modals compiles and round-trips`, () => {
     expect(exports.modal).toStrictEqual(modalOpening.modal?.payload);
   });
 
+  it(`type-checks and round-trips the reference's Color Picker modal, writing each starting colour as hex`, () => {
+    const source = generate(discordColorPicker.modal?.payload);
+    expect(source).toContain(`default: 0x5865f2`);
+    expect(source).toContain(`type: ComponentType.ColorPicker,`);
+    expect(typecheck({ colorPicker: source })).toStrictEqual([]);
+    expect(evaluate(source).modal).toStrictEqual(
+      discordColorPicker.modal?.payload
+    );
+  }, 120_000);
+
   it(`writes the components a Label wraps with enum members, as it does a message's`, () => {
     const { source } = codegen(paragraphTextInputSheet.modal?.payload);
     expect(source).toContain(`type: ComponentType.Label,`);
     expect(source).toContain(`type: ComponentType.TextInput,`);
     expect(source).toContain(`style: TextInputStyle.Paragraph,`);
+  });
+});
+
+describe(`codegen style for the components added on 2026-12-17`, () => {
+  it(`writes a menu action's style and a thumbnail's size as enum members, as it does a button's style`, () => {
+    const menu = generate(discordOverflowMenu);
+    expect(menu).toContain(`type: ComponentType.OverflowMenu,`);
+    expect(menu).toContain(`style: MenuActionItemStyle.Danger`);
+    expect(menu).toContain(`style: MenuActionItemStyle.Link`);
+    expect(menu).toMatch(/import \{[^}]*MenuActionItemStyle[^}]*\}/s);
+    const sizes = generate(thumbnailSizes);
+    expect(sizes).toContain(`size: ThumbnailSize.MediumResponsive`);
+    expect(sizes).toContain(`size: ThumbnailSize.Small`);
   });
 });
 

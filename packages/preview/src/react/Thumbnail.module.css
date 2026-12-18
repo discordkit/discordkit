@@ -1,10 +1,11 @@
 /*
  * Discord build 679963: `.imgContainer_*`, the thumbnail's box, with `--__thumbnail-size: 85px`, `--radius-sm` corners and `overflow: auto`, and `.img_*`, `object-fit: cover`. The picture filling the box, and drawing it as a block so no line box adds space below it, are ours.
  *
+ * Build 697750 adds the sizes a Thumbnail's `size` chooses (`.medium_*`: 60px, `.small_*`: 40px). Discord's picture of the five sizes (its component reference) shows Large at 85px, Medium at 60px and Small at 40px in a wide and a narrow message, and the two responsive sizes one step smaller in the narrow one (Large Responsive 85px, then 60px; Medium Responsive 60px, then 40px). Which width the client switches at is decided in JavaScript and is not known, so the preview switches by layout: the larger step on desktop, the smaller in the iOS layout, where a default thumbnail has been measured at 60 points (below).
+ *
  * A picture that has not arrived is drawn in the image loader's colour, as a Media Gallery's is (`.imagePlaceholder_*`, `--background-base-low`); whether a thumbnail uses the same loading box is unverified.
  */
 .thumbnail {
-  --__thumbnail-size: 85px;
   --dkp-placeholder-background: var(--background-base-low);
   flex-shrink: 0;
   width: var(--__thumbnail-size);
@@ -25,16 +26,29 @@
 /* A spoilered thumbnail: the cover takes the thumbnail's size, and its 8px corners are the thumbnail's own. */
 .cover {
   flex-shrink: 0;
-  width: 85px;
-  height: 85px;
+  width: var(--__thumbnail-size);
+  height: var(--__thumbnail-size);
 }
 
-/* The iOS layout: a 60-point square (109 px at 1.8041 px per point on `tome-029`, 90 px at 1.5038 on `tome-028`), with corners of about 8, the picture cropped to fill it. A spoilered thumbnail has not been seen in the app; its cover takes the same size. */
-[data-discordkit-preview-layout="ios"] .thumbnail {
+.large,
+.largeResponsive {
+  --__thumbnail-size: 85px;
+}
+
+.medium,
+.mediumResponsive {
   --__thumbnail-size: 60px;
 }
 
-[data-discordkit-preview-layout="ios"] .cover {
-  width: 60px;
-  height: 60px;
+.small {
+  --__thumbnail-size: 40px;
+}
+
+/* The iOS layout: a default (Large Responsive) thumbnail is a 60-point square (109 px at 1.8041 px per point on `tome-029`, 90 px at 1.5038 on `tome-028`), with corners of about 8, the picture cropped to fill it. A Medium Responsive one takes the next step down, as in Discord's narrow picture; that, the fixed sizes and a spoilered thumbnail have not been seen in the app. */
+[data-discordkit-preview-layout="ios"] .largeResponsive {
+  --__thumbnail-size: 60px;
+}
+
+[data-discordkit-preview-layout="ios"] .mediumResponsive {
+  --__thumbnail-size: 40px;
 }

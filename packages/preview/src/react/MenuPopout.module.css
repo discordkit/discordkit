@@ -1,0 +1,132 @@
+/*
+ * An Overflow Menu, open. Discord build 697750's general menu (`.menu_*`, `.scroller_*`, `.item_*`, `.labelContainer_*`, `.label_*`, `.subtext_*`, `.iconContainer_*`, `.iconContainerLeft_*`, `.separator_*`, `.groupLabel_*`, `.colorDefault_*`, `.colorDanger_*`, `.disabled_*`): the higher surface colour inside a 1px subtle border, 8px corners and the high shadow; 8px of padding around the items; each item padded 8px, at least 32px tall, its label in the strong colour (the danger colour for a Danger item) cut to one line; a description 2px below the label in the muted colour; a 20px icon box 8px after the label; a group's label at 14px medium on a 20px line in the muted colour; a 1px subtle line between groups.
+ *
+ * From Discord's picture of an overflow menu (its component reference, dark theme, 2x), where the stylesheet leaves it to JavaScript: the menu 8px below the button and lined up with its leading edge, as wide as its widest line (146px there, under the 188px minimum of the stylesheet's `.flexible_*` menus, so neither of its two widths applies); item labels at 14px medium on an 18px line; a group label padded 8px like an item; 8px above and below the line between groups, which runs the width of the items; the link item's arrow, about 13px, in the default interactive colour. Every measured line falls within half a pixel of this model.
+ *
+ * Ours, unverified: the 320px widest (the stylesheet's `.flexible_*` maximum); a description's 12px on a 16px line; an emoji 20px across in a box before the label (`.iconContainerLeft_*`), since no picture shows an item with an emoji or a description.
+ */
+.menu {
+  position: absolute;
+  z-index: 1;
+  top: anchor(bottom);
+  left: anchor(left);
+  display: flex;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 320px;
+  margin: 8px 0 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background-color: var(--background-surface-higher);
+  box-shadow: var(--shadow-high);
+}
+
+.scroller {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 8px;
+}
+
+.groupLabel {
+  overflow: hidden;
+  padding: 8px;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: var(--font-weight-medium);
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item {
+  box-sizing: border-box;
+  margin: 0;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.labelContainer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  min-height: 32px;
+  padding: 8px;
+}
+
+.label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: var(--font-weight-medium);
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subtext {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: var(--font-weight-normal);
+  line-height: 16px;
+  white-space: normal;
+}
+
+.colorDefault .label {
+  color: var(--text-strong);
+}
+
+.colorDefault .subtext {
+  color: var(--text-muted);
+}
+
+.colorDanger .label {
+  color: var(--text-feedback-critical);
+}
+
+.colorDanger .subtext {
+  color: var(--text-muted);
+}
+
+.disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.iconContainer {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  width: 20px;
+  height: 20px;
+  margin-inline-start: 8px;
+  color: var(--interactive-text-default);
+}
+
+.icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.emoji {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-inline-end: 8px;
+}
+
+/* Doubled, so it outranks the emoji's own size whatever order the stylesheets join in. */
+.emoji.emoji > img {
+  width: 20px;
+  height: 20px;
+}
+
+.separator {
+  margin: 8px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}

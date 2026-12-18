@@ -3,6 +3,7 @@ import type { Container as ContainerComponent } from "@discordkit/client/compone
 import { ComponentType } from "@discordkit/client/components/types/ComponentType";
 import { colorToHex } from "../format/color.js";
 import { ActionRow } from "./ActionRow.js";
+import { Collapsible } from "./Collapsible.js";
 import { FileAttachment } from "./FileAttachment.js";
 import { useInspect } from "./Inspect.js";
 import { MediaGallery } from "./MediaGallery.js";
@@ -40,9 +41,8 @@ const renderChild = (child: Child, key: number): ReactElement => {
     case ComponentType.File: {
       return <FileAttachment key={key} component={child} />;
     }
-    // The renderer does not draw a Collapsible yet.
     case ComponentType.Collapsible: {
-      throw unsupportedComponent(child.type, `a Container`);
+      return <Collapsible key={key} component={child} inContainer />;
     }
     default: {
       throw unsupportedComponent(

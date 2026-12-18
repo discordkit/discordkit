@@ -26,6 +26,12 @@ import {
   modalOpening,
   radioGroupSheet
 } from "./modalFixtures.js";
+import {
+  discordColorPicker,
+  discordOverflowMenu,
+  newComponentsSheet,
+  thumbnailSizes
+} from "./newComponentFixtures.js";
 
 /**
  * Which parts of a scene each viewport draws from rules nobody has observed on its platform. What this holds to: an iPhone drawing of a card built only from what the captures of the app show carries no warning, one holding anything else names exactly that, an iPad (never captured) warns about everything, desktop warns about nothing (it draws from Discord's own stylesheet), and the walk finds a part wherever the components would draw it.
@@ -51,6 +57,18 @@ const card = (
 
 const text = (content: string): never =>
   ({ type: ComponentType.TextDisplay, content }) as never;
+
+/** A section of one line with a thumbnail of `size`, or of no size at all. */
+const thumbnailSection = (size?: number): never =>
+  ({
+    type: ComponentType.Section,
+    components: [text(`x`)],
+    accessory: {
+      type: ComponentType.Thumbnail,
+      media: { url: `attachment://x.png` },
+      ...(size === undefined ? {} : { size })
+    }
+  }) as never;
 
 const unobserved = (scene: Scene): string[] =>
   viewportFidelity(scene, iphone).unobserved.map(({ part }) => part);
@@ -251,6 +269,62 @@ describe(`modals on an iPhone`, () => {
     expect(
       fidelitySummary(viewportFidelity(checkboxSheet, iphone), iphone)
     ).toMatch(/Not yet seen in the iOS app.*modal.*checkbox/);
+  });
+});
+
+describe(`the components added on 2026-12-17`, () => {
+  it(`are all unobserved on iOS, since none has been captured in the app`, () => {
+    for (const part of [
+      `collapsible`,
+      `overflowMenu`,
+      `openOverflowMenu`,
+      `colorPicker`,
+      `thumbnailSize`
+    ] as const) {
+      expect(parts[part].ios).toBeNull();
+    }
+  });
+
+  it(`finds an overflow menu, open or closed, in a row or as an accessory, and never counts it as a select`, () => {
+    expect(sceneParts(discordOverflowMenu).parts).toEqual(
+      expect.arrayContaining([`overflowMenu`, `openOverflowMenu`])
+    );
+    expect(sceneParts(discordOverflowMenu).parts).not.toContain(`select`);
+    const closed = {
+      ...discordOverflowMenu,
+      messages: [{ ...discordOverflowMenu.messages[0], openSelect: undefined }]
+    };
+    expect(sceneParts(closed).parts).not.toContain(`openOverflowMenu`);
+    // The sheet's second menu is a section's accessory inside an open collapsible item.
+    expect(sceneParts(newComponentsSheet).parts).toEqual(
+      expect.arrayContaining([`collapsible`, `overflowMenu`, `thumbnailSize`])
+    );
+  });
+
+  it(`walks only the collapsible items that are drawn open, as the renderer does`, () => {
+    const closed = card({
+      type: ComponentType.Collapsible,
+      items: [{ label: `Notes`, components: [text(`- a list`)] }]
+    } as never);
+    expect(unobserved(closed)).toStrictEqual([`collapsible`]);
+    expect(unobserved({ ...closed, expandCollapsibles: true })).toStrictEqual([
+      `list`,
+      `collapsible`
+    ]);
+  });
+
+  it(`reports a thumbnail's size only when it is not the default, which the app was seen drawing`, () => {
+    expect(sceneParts(thumbnailSizes).parts).toContain(`thumbnailSize`);
+    expect(unobserved(card(thumbnailSection()))).toStrictEqual([]);
+    // Large, responsive written out is still the default.
+    expect(unobserved(card(thumbnailSection(0)))).toStrictEqual([]);
+    expect(unobserved(card(thumbnailSection(4)))).toStrictEqual([
+      `thumbnailSize`
+    ]);
+  });
+
+  it(`finds a color picker by its type`, () => {
+    expect(sceneParts(discordColorPicker).parts).toContain(`colorPicker`);
   });
 });
 

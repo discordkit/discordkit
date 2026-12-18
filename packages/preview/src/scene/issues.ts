@@ -179,7 +179,7 @@ export const issueFindings = (
             code: `schema-position`,
             severity: `error`,
             path,
-            message: `Each component in ${fieldName(path)} is valid on its own, but not in this combination here (${issue.input.map((item: unknown) => (isComponentObject(item) ? componentName(item.type) : typeof item)).join(`, `)}). ${why} Check which components this position allows and how many: an action row takes up to five buttons or one select menu, and a message without the Components V2 flag takes only action rows.`
+            message: `Each component in ${fieldName(path)} is valid on its own, but not in this combination here (${issue.input.map((item: unknown) => (isComponentObject(item) ? componentName(item.type) : typeof item)).join(`, `)}). ${why} Check which components this position allows and how many: an action row takes up to five buttons and overflow menus or one select menu, and a message without the Components V2 flag takes only action rows of buttons or a select menu.`
           });
         }
       } else {
