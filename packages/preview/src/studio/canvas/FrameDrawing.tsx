@@ -18,24 +18,35 @@ import type { ResolvedViewport } from "../../viewport.js";
 import { DrawBoundary } from "../preview/DrawBoundary.js";
 import { clickedNode } from "../preview/selection.js";
 import { useCanvasState } from "./CanvasContext.js";
+import type { FramePlay } from "./framePlay.js";
 import { useHighlights } from "./highlight.js";
 import styles from "./Frame.module.css";
 
 export interface FrameDrawingProps {
   resolved: ResolvedViewport;
-  /** Whether a press here picks what it draws. Off under the hand tool; slice 10c turns it off in a frame that is playing, where the drawing takes the pointer itself. */
+  /** Whether a press here picks what it draws (the select tool). Off under the hand tool, where every press pans. */
   picking: boolean;
+  /** The frame's play state, once it has been played (see `framePlay.ts`). */
+  play: FramePlay | undefined;
   /** Told the drawing's height whenever it changes, so the frame on the canvas is as tall as what it draws. */
   onHeight: (height: number) => void;
 }
 
+/** Whether a click landed on a link the drawing draws (a markdown link, an embed's title or author, an ephemeral message's "Dismiss message", a file's name). */
+const isLink = (target: EventTarget): boolean =>
+  target instanceof Element && target.closest(`a[href]`) !== null;
+
 /**
  * What one frame draws: the scene at its viewport's chat column, at its real size (the canvas's camera does all the zooming), through `DrawBoundary`, with the marks where a phone's first screen ends, and the two highlights over it: the component under the pointer and the selected one, named as the Layers tree names them.
  *
- * A click on a component selects it, as a click in the preview always has. The press is marked as handled for tldraw, so it never starts a drag of the frame; a press on what no component draws is left to tldraw, which selects the frame and can move it.
+ * Still, a click on a component selects it, as a click in the preview always has. The press is marked as handled for tldraw, so it never starts a drag of the frame; a press on what no component draws is left to tldraw, which selects the frame and can move it.
+ *
+ * Playing, the drawing is the scene's own: nothing is picked or highlighted, and every press and key in it is marked as handled for tldraw, so none of them moves the frame, draws a selection box, changes the canvas's selection, pans or reaches tldraw's keys. The wheel is left to tldraw, so it still pans and zooms the canvas over a playing frame.
+ *
+ * No link the drawing draws ever navigates, playing or not: Studio is the page they would leave, or a tab they would open.
  */
 export const FrameDrawing = memo(
-  ({ resolved, picking, onHeight }: FrameDrawingProps): ReactElement => {
+  ({ resolved, picking, play, onHeight }: FrameDrawingProps): ReactElement => {
     const editor = useEditor();
     const {
       scene,
@@ -52,6 +63,8 @@ export const FrameDrawing = memo(
     const hoverRef = useRef<HTMLDivElement>(null);
     const selectedRef = useRef<HTMLDivElement>(null);
     const [hovered, setHovered] = useState<string>();
+    const playing = play?.playing === true;
+    const picks = picking && !playing;
     const fold = resolved.visibleChat?.height;
     // The scene at this viewport's chat column. Only the top level is copied, so every message and component keeps the identity the selection map knows it by.
     const drawn = useMemo(
@@ -65,8 +78,8 @@ export const FrameDrawing = memo(
       drawingRef,
       hoverRef,
       selectedRef,
-      picking ? hovered : undefined,
-      selected,
+      picks ? hovered : undefined,
+      playing ? undefined : selected,
       nameOf,
       drawn
     );
@@ -120,13 +133,25 @@ export const FrameDrawing = memo(
         {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the tree is the keyboard route to the same selection. */}
         <div
           ref={drawingRef}
-          className={picking ? styles.drawing : styles.drawingStill}
+          className={
+            picking
+              ? playing
+                ? styles.drawingPlaying
+                : styles.drawing
+              : styles.drawingStill
+          }
           data-testid="preview-viewport"
           data-device={resolved.device ?? `responsive`}
           data-frame-drawing=""
+          // `playingAttribute`, which the canvas's and Studio's shortcuts look for.
+          data-frame-playing={playing ? `` : undefined}
           onPointerDown={(event) => {
+            if (playing) {
+              editor.markEventAsHandled(event);
+              return;
+            }
             if (
-              !picking ||
+              !picks ||
               event.button !== 0 ||
               editor.inputs.keys.has(`Space`) ||
               clickedNode(event.target) === undefined
@@ -136,13 +161,29 @@ export const FrameDrawing = memo(
             editor.markEventAsHandled(event);
             editor.focus();
           }}
+          onPointerUp={(event) => {
+            if (playing) editor.markEventAsHandled(event);
+          }}
+          // Caught on the way down, before tldraw's own listener on its container hears them.
+          onKeyDownCapture={(event) => {
+            if (playing) editor.markEventAsHandled(event);
+          }}
+          onKeyUpCapture={(event) => {
+            if (playing) editor.markEventAsHandled(event);
+          }}
+          onClickCapture={(event) => {
+            if (isLink(event.target)) event.preventDefault();
+          }}
+          onAuxClickCapture={(event) => {
+            if (isLink(event.target)) event.preventDefault();
+          }}
           onClick={(event) => {
-            if (!picking) return;
+            if (!picks) return;
             const id = clickedNode(event.target);
             if (id !== undefined) onSelect(id);
           }}
           onPointerMove={(event) => {
-            if (picking) setHovered(clickedNode(event.target));
+            if (picks) setHovered(clickedNode(event.target));
           }}
           onPointerLeave={() => setHovered(undefined)}
           onDragStart={(event) => event.preventDefault()}
@@ -155,6 +196,7 @@ export const FrameDrawing = memo(
                 scene={drawn}
                 layout={resolved.layout}
                 assetUrl={assetUrl}
+                play={play}
                 refusal={refusal}
                 onProblem={onProblem}
               />

@@ -33,7 +33,7 @@
   }
 }
 
-/* The frame's name, above its top-left corner. The row is as wide as the frame on screen, so slice 10c's Play and Reset can sit at its right end. */
+/* The frame's name, above its top-left corner, and its Play and Reset at the right end. The row is as wide as the frame on screen; when the frame is narrower on screen than the controls (far out), the name gives way first and the controls stay whole. */
 .heading {
   position: absolute;
   bottom: 100%;
@@ -44,13 +44,16 @@
   gap: var(--st-space-4);
   width: calc(100% * var(--tl-zoom, 1));
   height: 28px;
-  padding-bottom: var(--st-space-3);
+  padding-bottom: var(--st-space-2);
   transform: scale(calc(1 / var(--tl-zoom, 1)));
   transform-origin: bottom left;
 }
 
 /* The name takes the pointer, as any visible control does; the press goes on up to tldraw's canvas, which finds the frame's label there and selects or moves the frame. */
 .name {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding-bottom: var(--st-space-1);
   overflow: hidden;
   pointer-events: auto;
   color: var(--st-text-muted);
@@ -66,6 +69,70 @@
   color: var(--st-accent);
 }
 
+/* "Playing", beside the name: the word, so the state is never told by colour alone. */
+.playingMark {
+  flex: none;
+  margin-bottom: var(--st-space-1);
+  padding: 0 var(--st-space-3);
+  border-radius: var(--st-radius-sm);
+  background: var(--st-accent);
+  color: var(--st-accent-text);
+  font-family: var(--st-font-ui);
+  font-size: var(--st-text-xs);
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.controls {
+  display: flex;
+  flex: none;
+  gap: var(--st-space-1);
+  margin-left: auto;
+  pointer-events: auto;
+}
+
+/* 24px square, the smallest target WCAG 2.2 asks for. */
+.control {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--st-radius-sm);
+  background: transparent;
+  color: var(--st-text-muted);
+  cursor: default;
+  outline: none;
+}
+
+.control[data-hovered] {
+  background: var(--st-surface-hover);
+  color: var(--st-text);
+}
+
+.control[data-selected] {
+  background: var(--st-accent);
+  color: var(--st-accent-text);
+}
+
+.control[data-focus-visible] {
+  outline: var(--st-focus-width) solid var(--st-focus);
+  outline-offset: 1px;
+}
+
+.control[data-disabled] {
+  opacity: 0.4;
+}
+
+.controlIcon {
+  width: 14px;
+  height: 14px;
+}
+
 .body {
   position: absolute;
   inset: 0 auto auto 0;
@@ -78,7 +145,8 @@
  * The brand font is set to the bundled Noto Sans, as the Node renderer does without a gg sans of its own, so a gg sans installed on this machine does not make Studio differ from `render`.
  */
 .drawing,
-.drawingStill {
+.drawingStill,
+.drawingPlaying {
   all: initial;
   display: block;
   width: var(--frame-width);
@@ -93,6 +161,13 @@
 /* Under the hand tool the drawing lets every press through to the canvas, which pans. */
 .drawingStill {
   pointer-events: none;
+}
+
+/* Playing: an accent line round the drawing, 2px on screen at every zoom, with "Playing" in the frame's header. */
+.drawingPlaying {
+  box-shadow:
+    0 0 0 calc(2px / var(--tl-zoom, 1)) var(--st-accent),
+    var(--st-shadow);
 }
 
 /* Where a phone's first screen of chat ends, roughly: Studio's marks at both sides of the drawing, shown only when the drawing reaches them. Each is 12px long, inside the 16px every layout leaves empty at each side of a message, so it never covers what the message draws (as `foldMarkWidth` in `Sheet.tsx`). */

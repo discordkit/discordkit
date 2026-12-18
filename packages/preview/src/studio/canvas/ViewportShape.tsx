@@ -1,4 +1,5 @@
-import { useCallback, type ReactElement } from "react";
+import { useCallback, type ReactElement, type SyntheticEvent } from "react";
+import { Button, ToggleButton } from "react-aria-components";
 import {
   Group2d,
   HTMLContainer,
@@ -11,8 +12,10 @@ import {
   type TLShape
 } from "tldraw";
 import type { ResolvedViewport } from "../../viewport.js";
+import { PlayIcon, ResetIcon, StopIcon } from "../controls/icons.js";
 import { useCanvasState } from "./CanvasContext.js";
 import { FrameDrawing } from "./FrameDrawing.js";
+import type { FramePlay } from "./framePlay.js";
 import styles from "./Frame.module.css";
 
 export const viewportShapeType = `viewport`;
@@ -33,11 +36,67 @@ const headingHeight = 28;
 export const frameName = (viewport: ResolvedViewport): string =>
   viewport.device === null ? `${String(viewport.chatWidth)} px` : viewport.name;
 
-/** A frame: its name, which moves it, and its drawing. */
+/**
+ * A frame's Play and Reset, at the right end of its name's row. They are Studio's own controls inside tldraw's canvas, so every press and key on them is marked as handled for tldraw: a press never starts a drag of the frame or changes the selection (React Aria keeps an enabled button's presses to itself, but a disabled Reset would otherwise pass them on), and a key never reaches tldraw (whose Escape would take the focus).
+ */
+const FrameControls = ({
+  name,
+  play,
+  onTogglePlay,
+  onReset
+}: {
+  name: string;
+  play: FramePlay | undefined;
+  onTogglePlay: () => void;
+  onReset: () => void;
+}): ReactElement => {
+  const editor = useEditor();
+  const handled = (event: SyntheticEvent): void => {
+    editor.markEventAsHandled(event);
+  };
+  const playing = play?.playing === true;
+  return (
+    <div
+      className={styles.controls}
+      data-frame-controls=""
+      onPointerDownCapture={handled}
+      onPointerUpCapture={handled}
+      onKeyDownCapture={handled}
+      onKeyUpCapture={handled}
+    >
+      <Button
+        className={styles.control}
+        aria-label={`Reset the ${name} frame`}
+        isDisabled={play === undefined}
+        onPress={onReset}
+      >
+        <ResetIcon className={styles.controlIcon} />
+      </Button>
+      <ToggleButton
+        className={styles.control}
+        aria-label={`Play the ${name} frame`}
+        isSelected={playing}
+        onChange={onTogglePlay}
+      >
+        {playing ? (
+          <StopIcon className={styles.controlIcon} />
+        ) : (
+          <PlayIcon className={styles.controlIcon} />
+        )}
+      </ToggleButton>
+    </div>
+  );
+};
+
+/** A frame: its name, which moves it, its Play and Reset, and its drawing. */
 const Frame = ({ shape }: { shape: ViewportShape }): ReactElement => {
   const editor = useEditor();
-  const { viewports, picking } = useCanvasState();
-  const resolved = viewports.at(shape.props.index);
+  const { viewports, picking, plays, onTogglePlay, onResetPlay } =
+    useCanvasState();
+  const { index } = shape.props;
+  const resolved = viewports.at(index);
+  const play = plays.get(index);
+  const playing = play?.playing === true;
   const isSelected = useValue(
     `frame selected`,
     () => editor.getSelectedShapeIds().includes(shape.id),
@@ -62,21 +121,39 @@ const Frame = ({ shape }: { shape: ViewportShape }): ReactElement => {
     [editor, id]
   );
   if (resolved === undefined) return <HTMLContainer />;
+  const name = frameName(resolved);
   return (
     <HTMLContainer
       className={
         isSelected ? `${styles.frame} ${styles.selectedFrame}` : styles.frame
       }
       data-testid="frame"
-      data-frame-index={shape.props.index}
+      data-frame-index={index}
     >
       {/* The name moves the frame: a press on it goes on up to tldraw's canvas, which finds the frame's label there (see `getGeometry`). */}
       <div className={styles.heading}>
         <span className={styles.name} data-testid="frame-name">
-          {frameName(resolved)}
+          {name}
         </span>
+        {/* Said in words as well as in colour, so a playing frame is never taken for a still one. */}
+        {playing ? (
+          <span className={styles.playingMark} data-testid="frame-playing">
+            Playing
+          </span>
+        ) : null}
+        <FrameControls
+          name={name}
+          play={play}
+          onTogglePlay={() => onTogglePlay(index)}
+          onReset={() => onResetPlay(index)}
+        />
       </div>
-      <FrameDrawing resolved={resolved} picking={picking} onHeight={onHeight} />
+      <FrameDrawing
+        resolved={resolved}
+        picking={picking}
+        play={play}
+        onHeight={onHeight}
+      />
     </HTMLContainer>
   );
 };

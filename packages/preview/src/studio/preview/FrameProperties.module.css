@@ -67,3 +67,9 @@
   font-size: var(--st-text-xs);
   line-height: 1.4;
 }
+
+/* Play and Reset, as in the frame's header on the canvas. */
+.play {
+  display: flex;
+  gap: var(--st-space-3);
+}

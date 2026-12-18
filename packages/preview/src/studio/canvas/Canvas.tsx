@@ -41,6 +41,7 @@ import {
   withFrameAt
 } from "./arrangement.js";
 import { CanvasContext, type CanvasState } from "./CanvasContext.js";
+import { isInPlayingFrame } from "./framePlay.js";
 import {
   viewportShapeType,
   ViewportShapeUtil,
@@ -331,14 +332,16 @@ export const Canvas = ({
     };
   }, [editor, onSelectFrame, onClear]);
 
-  /** The canvas's own keys, before tldraw sees them: with a component selected, the arrows move the selection through the tree and Escape clears it; with a frame selected, Delete removes its viewport. Keys typed into a field are left alone. */
+  /** The canvas's own keys, before tldraw sees them: with a component selected, the arrows move the selection through the tree and Escape clears it; with a frame selected, Delete removes its viewport. Keys typed into a field are left alone, and so are keys typed into a playing frame or on a frame's Play and Reset, which belong to them. */
   const onKeyDownCapture = (event: KeyboardEvent<HTMLElement>): void => {
     const container = editor?.getContainer();
     if (
       editor === undefined ||
       container === undefined ||
-      !(event.target instanceof Node) ||
+      !(event.target instanceof Element) ||
       !container.contains(event.target) ||
+      isInPlayingFrame(event.target) ||
+      event.target.closest(`[data-frame-controls]`) !== null ||
       event.altKey ||
       event.ctrlKey ||
       event.metaKey
