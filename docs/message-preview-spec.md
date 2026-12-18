@@ -692,25 +692,78 @@ Discord's changelog of 2026-12-17 added the Collapsible (24), the Overflow Menu 
 
 **Not done:** the open color picker; clicking an item or the menu button in the preview; a breakpoint for responsive thumbnails; anything on iOS beyond desktop's design at the app's sizes.
 
+### 12h. Design: the canvas, Figma's layout, and frames that play
+
+Decided with the owner on 2026-12-17. Studio's first layout was a row of scaled drawings between two columns. This replaces it with Figma's arrangement: an infinite canvas in the middle, each viewport a frame on it, and each frame a live React tree that can be played.
+
+**The model is Figma's code layers** (Config 2026; help article "Code layers in Figma Design", read 2026-12-17). There, a code layer is an ordinary object on the canvas until it is selected and Play is pressed in its top-right corner; then its contents take the pointer, and several layers can play at once. A separate Edit tool lets a person point at an element to change it in a properties panel. Studio maps onto that directly: a viewport is a code layer, the properties panel is the component's form, and Play is Play.
+
+#### Decisions
+
+- **The canvas is tldraw.** The owner chose it over React Flow and a hand-written canvas, for frames, snapping, zoom to fit and the feel of Figma.
+- **tldraw's licence is not MIT, and Studio says so.** Without a key the tldraw SDK may be used in development only. This package is non-commercial, MIT and open source, and Studio is run on a person's own machine in the way Storybook is, or driven by their agent; it is not hosted. The owner's position: tldraw's "made with tldraw" watermark stays on the canvas, the package carries tldraw's licence text and a notice that anyone using Studio beyond development needs their own tldraw licence, and the owner applies for a hobby licence if one turns out to be needed. A licence key, when there is one, is given to Studio at build or start time and never committed. Nothing may hide the watermark or interfere with tldraw's licence checks. tldraw is bundled into `dist/studio` only: the renderer, CLI `render`, lint and codegen never import it.
+- **A viewport is a frame on the canvas.** One custom tldraw shape per entry of the scene's `viewports`. It is drawn at its real size (the chat column's width, and as tall as its content); the canvas's camera does the zooming, so the old "Fit / 100%" control and the scaling of the row are gone. A frame carries its name above it, as a Figma frame does.
+- **The scene still owns which viewports exist; the browser owns where they sit.** Adding, removing or changing a frame's device edits `viewports` in the scene, as before, so an agent and the `render` command see the same set. A frame's position on the canvas and the camera are an arrangement of the editor, kept in the browser's storage per file, and never written to the scene. Frames nobody has moved are laid out in a row with their tops level.
+- **Each frame is its own React tree with its own state.** Opening a menu in the iPhone frame leaves the laptop frame as it was.
+- **A frame is still until it is played.** Not playing, a frame is a canvas object: a click on what it draws selects that component (the tree row, the form, the outline in every frame), exactly as a click in the preview did before, and the frame is moved by its name. Playing, the frame's contents take the pointer and the keyboard, and it behaves as Discord does. Play is a control in the frame's top-right corner; it is per frame, any number can play at once, and a playing frame is marked so it cannot be mistaken for a still one. Beside it, Reset returns the frame to the state the scene describes.
+- **Playing reaches only states the scene can already describe.** A collapsible item opens and closes; an overflow menu and a string select open, and close on a choice, on Escape or on a click outside; a string select shows what was chosen; a spoiler is revealed; a modal's text inputs, checkboxes, radio groups and string selects take input. These are the states `expanded`, `openSelect`, `revealSpoilers` and `modal.values` already draw, so playing adds no drawing that has not been checked against Discord, and the fidelity notes on a frame stay true. Hover and pressed styles, the open color picker, selects that list a server's members, roles or channels, and submitting a modal are not part of this.
+- **What a person does while playing is never written to the file.** The scene's own fields are each frame's starting state, so a scene still renders the same from the command line, and an agent that sets `openSelect` sees it open in every frame. Writing a played frame's state back into the scene (Figma's "Extract designs: current state") is a follow-up, not part of this design.
+- **A change to the scene resets nothing it does not have to.** When the file changes while a frame is playing, the frame redraws with the new scene and keeps its played state where that state still names something that exists.
+
+#### Layout
+
+```mermaid
+block-beta
+  columns 4
+  top["Top bar: file · undo and redo · history · export · file state"]:4
+  left["Left panel<br/>Layers | Surroundings"]
+  block:middle:2
+    columns 1
+    canvas["Canvas<br/>one frame per viewport, each a live React tree<br/>floating toolbar: select · hand · add viewport · zoom"]
+    issues["Issues drawer<br/>findings and limits, always visible"]
+  end
+  right["Right panel<br/>Design | Code"]
+```
+
+- **Top bar:** the product name, the file, undo and redo, history, export, and the file's state, as now.
+- **Left panel, two tabs.** _Layers_ is the component tree with its Add menu and its move, duplicate and remove controls. _Surroundings_ is the editor for users, roles, channels, emoji and attachments.
+- **Right panel, two tabs.** _Design_ shows the properties of whatever is selected: a component's form; a frame's device, width, member list and its fidelity notes (which used to sit above each drawing); and, with nothing selected, the scene's own settings (theme, locale, time zone, clock, reveal spoilers, expand collapsibles, open select), which used to be the preview's toolbar. _Code_ holds the JSON pane and the generated TypeScript.
+- **Canvas:** the frames, with a small toolbar floating at the bottom centre (select, hand, add a viewport) and the zoom control. tldraw's own drawing tools are not offered in this version.
+- **Issues drawer, under the canvas:** the findings and the limits, always visible, collapsible to its header, which keeps the count. Choosing a finding selects its component, as now.
+- The side panels can be resized and collapsed. Below a width where three columns do not fit, the layout stacks as Studio's does today.
+
+#### What does not change
+
+The scene format, the file bridge, lint, codegen, the Node renderer and every CLI command. `<Scene>` rendered without the play machinery draws exactly what it drew before, so `render` output is the same byte for byte. Every control stays a react-aria-components control with CSS Modules; tldraw's own stylesheet is the one exception, loaded for the canvas alone.
+
+#### Slices
+
+| #   | Slice                         | Done when                                                                                                                                                                                                                                                               |
+| --- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 10a | Renderer: playable components | `<Scene>` inside a play provider responds to the pointer and keyboard for every state listed above, each with a browser spec; without the provider it renders what it rendered before, shown by the existing render specs and image comparisons passing unchanged.      |
+| 10b | Canvas and layout             | Studio opens with each viewport as a frame on a tldraw canvas, the panels arranged as above, the issues drawer, frame positions kept across reloads, the licence notice and watermark in place, and every existing Studio spec passing or rewritten for the new layout. |
+| 10c | Play                          | A frame's Play and Reset controls drive slice 10a's provider; frames play independently; a still frame selects on click as before.                                                                                                                                      |
+
 ## 13. Slices
 
 Each slice is implemented by a sub-agent from a written brief and reviewed against its criteria before the next starts.
 
-| #        | Slice                                                                             | Done when                                                                                                                                                                                                                |
-| -------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 0        | Client schema fixes (§11). **Implemented**, PR #106.                              | Each defect has a spec that fails before the fix; `vp check` and `vp test` pass; bump file added.                                                                                                                        |
-| 1        | Package skeleton and pipeline proof. **Implemented.**                             | A container with one text display builds with `vp pack`, renders to a PNG from Node, and passes a computed-style spec in the browser project. The CSS Modules output shape and the JSR question are answered in writing. |
-| 2        | Markdown parser. **Implemented.**                                                 | Every quirk in §6 is a passing test; rule sets per context are data.                                                                                                                                                     |
-| 3a       | Text rendering, scene context, message chrome, asset loader. **Implemented.**     | Markdown, mentions, timestamps and emoji render to Discord's styles against a fixed clock; a render reaches nothing on the network.                                                                                      |
-| 3b       | Separator, media gallery, action row and buttons, legacy embeds. **Implemented.** | Inbou's and Tome's real cards render completely, in all four themes, each component with computed-style specs.                                                                                                           |
-| 4a       | Scene intake, lint, codegen. **Implemented.**                                     | An agent can hand over snake_case JSON and get back a normalised scene, findings with counts, and TypeScript that compiles and round-trips.                                                                              |
-| 4b       | CLI, gg sans and CJK font options, HTML output, image diff. **Implemented.**      | An agent can render, lint, generate code and compare two renders with one command each, and read every result as JSON.                                                                                                   |
-| 5        | Dogfood                                                                           | Inbou and Tome render their real cards through the tool from their own specs; Tome's `sample:post` is no longer needed for layout review.                                                                                |
-| C        | Calibration (parallel, needs the owner)                                           | Reference files exist for the fixture set from the live client; every deviation found is fixed or recorded.                                                                                                              |
-| 6        | Remaining message components. **Implemented.**                                    | Section, thumbnail, file, all five selects.                                                                                                                                                                              |
-| 7        | Modals. **Implemented** (§12f).                                                   | Label, text input, file upload, radio and checkbox groups.                                                                                                                                                               |
-| 7b       | The 2026-12-17 components. **Implemented** (§12g).                                | Collapsible, Overflow Menu, Menu Action Item, Color Picker and Thumbnail size drawn, linted, generated and edited.                                                                                                       |
-| 8a to 8c | Studio, the editor                                                                | See the slice table in §12.                                                                                                                                                                                              |
+| #          | Slice                                                                             | Done when                                                                                                                                                                                                                |
+| ---------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 0          | Client schema fixes (§11). **Implemented**, PR #106.                              | Each defect has a spec that fails before the fix; `vp check` and `vp test` pass; bump file added.                                                                                                                        |
+| 1          | Package skeleton and pipeline proof. **Implemented.**                             | A container with one text display builds with `vp pack`, renders to a PNG from Node, and passes a computed-style spec in the browser project. The CSS Modules output shape and the JSR question are answered in writing. |
+| 2          | Markdown parser. **Implemented.**                                                 | Every quirk in §6 is a passing test; rule sets per context are data.                                                                                                                                                     |
+| 3a         | Text rendering, scene context, message chrome, asset loader. **Implemented.**     | Markdown, mentions, timestamps and emoji render to Discord's styles against a fixed clock; a render reaches nothing on the network.                                                                                      |
+| 3b         | Separator, media gallery, action row and buttons, legacy embeds. **Implemented.** | Inbou's and Tome's real cards render completely, in all four themes, each component with computed-style specs.                                                                                                           |
+| 4a         | Scene intake, lint, codegen. **Implemented.**                                     | An agent can hand over snake_case JSON and get back a normalised scene, findings with counts, and TypeScript that compiles and round-trips.                                                                              |
+| 4b         | CLI, gg sans and CJK font options, HTML output, image diff. **Implemented.**      | An agent can render, lint, generate code and compare two renders with one command each, and read every result as JSON.                                                                                                   |
+| 5          | Dogfood                                                                           | Inbou and Tome render their real cards through the tool from their own specs; Tome's `sample:post` is no longer needed for layout review.                                                                                |
+| C          | Calibration (parallel, needs the owner)                                           | Reference files exist for the fixture set from the live client; every deviation found is fixed or recorded.                                                                                                              |
+| 6          | Remaining message components. **Implemented.**                                    | Section, thumbnail, file, all five selects.                                                                                                                                                                              |
+| 7          | Modals. **Implemented** (§12f).                                                   | Label, text input, file upload, radio and checkbox groups.                                                                                                                                                               |
+| 7b         | The 2026-12-17 components. **Implemented** (§12g).                                | Collapsible, Overflow Menu, Menu Action Item, Color Picker and Thumbnail size drawn, linted, generated and edited.                                                                                                       |
+| 8a to 8c   | Studio, the editor                                                                | See the slice table in §12.                                                                                                                                                                                              |
+| 10a to 10c | The canvas, Figma's layout, and frames that play                                  | See the slice table in §12h.                                                                                                                                                                                             |
 
 ## 14. Repo conventions this package must follow
 
