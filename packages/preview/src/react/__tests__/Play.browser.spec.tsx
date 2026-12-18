@@ -207,6 +207,13 @@ const menuItemNamed = (frame: HTMLElement, name: string): HTMLElement => {
 const elsewhere = (frame: HTMLElement): HTMLElement =>
   find(frame, `[class*="textDisplay"]`);
 
+/** A message with a select that takes up to two of `labels`. */
+const several = (labels: string[]): SceneProps =>
+  message([
+    text(`Pick`),
+    row([select({ maxValues: 2, options: options(labels) })])
+  ]);
+
 /** An overflow menu's closed button. */
 const menuButton = (frame: HTMLElement): HTMLElement =>
   find(frame, `button[aria-label="More actions"]`);
@@ -770,11 +777,6 @@ describe(`a scene that changes while it is played`, () => {
   });
 
   it(`forgets a chosen option the select no longer has, so it does not count against \`maxValues\``, async () => {
-    const several = (labels: string[]): SceneProps =>
-      message([
-        text(`Pick`),
-        row([select({ maxValues: 2, options: options(labels) })])
-      ]);
     const { frame, render } = mountFrames(several([`N5`, `N4`, `N3`]));
     await userEvent.click(control(frame()));
     await userEvent.click(optionNamed(frame(), `N5`));
