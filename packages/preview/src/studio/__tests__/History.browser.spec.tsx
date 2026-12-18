@@ -199,7 +199,9 @@ describe(`undo and redo`, () => {
     mount(file.backend);
     await drawn(`Keep me`);
     await userEvent.click(page.getByRole(`row`, { name: /^Text Display/ }));
-    await userEvent.click(page.getByRole(`button`, { name: /^Add/ }));
+    await userEvent.click(
+      page.getByRole(`button`, { name: `Add`, exact: true })
+    );
     await userEvent.click(
       page
         .getByRole(`group`, { name: /^After it/ })

@@ -164,8 +164,13 @@ describe(`a modal in Studio`, () => {
       page.getByRole(`textbox`, { name: `Title` }),
       `t`.repeat(46)
     );
+    // On the field, in the Design tab; the drawer under the canvas lists it too.
     await expect
-      .element(page.getByText(/over Discord's limit of 45/))
+      .element(
+        page
+          .getByRole(`tabpanel`, { name: `Design` })
+          .getByText(/over Discord's limit of 45/)
+      )
       .toBeVisible();
   }, 30_000);
 
@@ -173,7 +178,9 @@ describe(`a modal in Studio`, () => {
     const file = fakeFile(scene);
     mount(file.backend);
     await userEvent.click(row(/^Modal Report a bug/));
-    await userEvent.click(page.getByRole(`button`, { name: /^Add/ }));
+    await userEvent.click(
+      page.getByRole(`button`, { name: `Add`, exact: true })
+    );
     await expect
       .element(page.getByRole(`menuitem`, { name: /^Label/ }))
       .toBeVisible();

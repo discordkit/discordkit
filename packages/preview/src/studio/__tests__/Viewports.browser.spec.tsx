@@ -8,7 +8,7 @@ import "../global.css";
 import { Studio } from "../Studio.js";
 
 /**
- * Studio's preview in several viewports at once. What a person relies on: a scene is shown on a desktop window and a phone side by side without asking, a phone never passes for the iOS app, each viewport's device can be chosen from a searchable list with the keyboard, the choice is saved into a scene file (and only there), and a selection made in one viewport shows in all of them.
+ * Studio's preview in several viewports at once, each a frame on the canvas. What a person relies on: a scene is shown on a desktop window and a phone side by side without asking, a phone never passes for the iOS app, each viewport's device can be chosen from a searchable list with the keyboard, and the choice is saved into a scene file (and only there). The canvas itself (selecting, adding and removing frames, where they sit) is `Canvas.browser.spec.tsx`'s.
  */
 
 const fakeFile = (initial: string): { backend: Backend; saves: string[] } => {
@@ -47,6 +47,10 @@ const fakeFile = (initial: string): { backend: Backend; saves: string[] } => {
 };
 
 const mount = (backend: Backend): void => {
+  // Every spec's file has the same path, so the canvas would open where the last spec left its camera and frames.
+  localStorage.clear();
+  // In one column the page scrolls (a selection brings its form into view), and each spec starts at the top, as a page does.
+  window.scrollTo(0, 0);
   const host = document.createElement(`div`);
   document.body.append(host);
   const root = createRoot(host);
@@ -78,7 +82,7 @@ const card = {
 const scene = (extra: Record<string, unknown> = {}): string =>
   json({ messages: [{ payload: card }], ...extra });
 
-/** Each viewport's drawn scene, in order. */
+/** Each frame's drawn scene, in order. */
 const drawings = (): HTMLElement[] => [
   ...document.querySelectorAll<HTMLElement>(
     `[data-testid="preview-viewport"] [data-discordkit-preview-scene]`
@@ -87,11 +91,51 @@ const drawings = (): HTMLElement[] => [
 
 const widths = (): string[] => drawings().map((root) => root.style.width);
 
+const nextFrame = async (): Promise<void> =>
+  new Promise((resolve) => {
+    requestAnimationFrame(() => resolve());
+  });
+
+/** Where the first frame's name is on screen, to tell when the frames have stopped moving. */
+const firstNameBox = (): string =>
+  JSON.stringify(
+    document
+      .querySelector(`[data-testid="frame-name"]`)
+      ?.getBoundingClientRect()
+  );
+
+/** Waits for the canvas to place its camera, which it does a couple of frames after the frames first draw (once they know their heights), so a click aims where the frame will be. */
+const settled = async (): Promise<void> => {
+  let last = ``;
+  for (let count = 0; count < 60; count++) {
+    // oxlint-disable-next-line no-await-in-loop -- one animation frame at a time, until the frames stop moving.
+    await nextFrame();
+    const now = firstNameBox();
+    if (count >= 3 && now === last) return;
+    last = now;
+  }
+};
+
 const drawn = async (count: number): Promise<void> => {
   await vi.waitFor(() => expect(drawings()).toHaveLength(count));
+  await settled();
 };
-const text = (name: string): string =>
-  page.getByRole(`region`, { name }).element().textContent;
+
+/** Selects a frame as a person does on the canvas, by its name, and returns its properties in the Design tab. */
+const selectFrame = async (name: string): Promise<HTMLElement> => {
+  await userEvent.click(
+    page.getByTestId(`frame-name`).getByText(name, { exact: true })
+  );
+  const properties = page.getByRole(`region`, { name: `${name} viewport` });
+  await expect.element(properties).toBeVisible();
+  const element = properties.element();
+  if (!(element instanceof HTMLElement)) throw new TypeError(`No properties.`);
+  return element;
+};
+
+/** The phone's frame, the second, as the canvas draws it now. */
+const phoneFrame = (): Element | null =>
+  document.querySelector(`[data-testid="frame"][data-frame-index="1"]`);
 
 /** Where the preview asked for the emoji: its `src`, or, once a load that failed (nothing serves either address here) has turned it into the renderer's placeholder, the address the placeholder stands in for. */
 const emojiSource = (): string | null | undefined => {
@@ -105,7 +149,7 @@ const emojiSource = (): string | null | undefined => {
 };
 
 describe(`the preview's viewports`, () => {
-  it(`shows a scene that names none on a desktop window and the iPhone 14 Pro side by side, the phone in the iOS layout, and says every part of a card made of observed parts was measured from the app`, async () => {
+  it(`shows a scene that names none on a desktop window and the iPhone 14 Pro, the phone in the iOS layout, and says every part of a card made of observed parts was measured from the app`, async () => {
     mount(fakeFile(scene()).backend);
     await drawn(2);
     // A 1280-pixel window with the member list open leaves 732 pixels for the chat; the phone's chat is its screen.
@@ -113,16 +157,16 @@ describe(`the preview's viewports`, () => {
     expect(
       drawings().map((root) => root.dataset.discordkitPreviewLayout)
     ).toStrictEqual([`desktop`, `ios`]);
-    expect(text(`iPhone 14 Pro viewport`)).toMatch(
+    const phone = await selectFrame(`iPhone 14 Pro`);
+    expect(phone.textContent).toMatch(
       /Every part of this message was drawn as measured from the iOS app\./
     );
-    expect(text(`iPhone 14 Pro viewport`)).not.toMatch(/not the app/);
-    expect(text(`Laptop 1280 × 800 viewport`)).not.toMatch(
-      /not the app|iOS app/
-    );
+    expect(phone.textContent).not.toMatch(/not the app/);
+    const desktop = await selectFrame(`Laptop 1280 × 800`);
+    expect(desktop.textContent).not.toMatch(/not the app|iOS app/);
   });
 
-  it(`lists, over the phone, exactly the parts of this scene nobody has seen in the iOS app, so the person knows what to check on a real phone`, async () => {
+  it(`lists, in the phone's properties, exactly the parts of this scene nobody has seen in the iOS app, so the person knows what to check on a real phone`, async () => {
     mount(
       fakeFile(
         json({
@@ -147,9 +191,7 @@ describe(`the preview's viewports`, () => {
       ).backend
     );
     await drawn(2);
-    const phone = page
-      .getByRole(`region`, { name: `iPhone 14 Pro viewport` })
-      .element();
+    const phone = await selectFrame(`iPhone 14 Pro`);
     const report = phone.querySelector(`[data-testid="viewport-fidelity"]`);
     expect(report?.textContent).toBe(
       `Not yet seen in the iOS app, so drawn from desktop's design at the app's sizes: component outside a container, subtext, danger button. Check these on a real phone.`
@@ -160,16 +202,29 @@ describe(`the preview's viewports`, () => {
     mount(fakeFile(scene({ width: 480 })).backend);
     await drawn(1);
     expect(widths()).toStrictEqual([`480px`]);
+    await expect
+      .element(page.getByTestId(`frame-name`))
+      .toHaveTextContent(`480 px`);
   });
 
   it(`chooses a device from a searchable list with the keyboard alone, and saves it into the scene file in place of its width`, async () => {
     const file = fakeFile(scene({ width: 480 }));
     mount(file.backend);
     await drawn(1);
+    // The scene settings list the frames, which is the keyboard's way to one; its properties take the focus.
     page
-      .getByRole(`button`, { name: /Device/ })
+      .getByRole(`list`, { name: `Viewports` })
+      .getByRole(`button`, { name: `480 px` })
       .element()
       .focus();
+    await userEvent.keyboard(`{Enter}`);
+    await expect
+      .element(page.getByRole(`heading`, { name: `Responsive viewport` }))
+      .toHaveFocus();
+    await userEvent.tab();
+    await expect
+      .element(page.getByRole(`button`, { name: /Device/ }))
+      .toHaveFocus();
     await userEvent.keyboard(`{Enter}`);
     await expect
       .element(page.getByRole(`searchbox`, { name: `Search devices` }))
@@ -189,7 +244,8 @@ describe(`the preview's viewports`, () => {
   it(`groups the devices by platform, with a free width first`, async () => {
     mount(fakeFile(scene()).backend);
     await drawn(2);
-    await userEvent.click(page.getByRole(`button`, { name: /Device/ }).first());
+    await selectFrame(`Laptop 1280 × 800`);
+    await userEvent.click(page.getByRole(`button`, { name: /Device/ }));
     const list = page.getByRole(`listbox`);
     await expect.element(list).toBeVisible();
     const options = list.getByRole(`option`).elements();
@@ -202,80 +258,20 @@ describe(`the preview's viewports`, () => {
     await userEvent.keyboard(`{Escape}`);
   });
 
-  it(`adds and removes viewports, and sets a free width`, async () => {
-    const file = fakeFile(scene());
-    mount(file.backend);
+  it(`sets a free width from a frame's properties, starting at the chat column the device had so nothing jumps`, async () => {
+    mount(fakeFile(scene()).backend);
     await drawn(2);
-    await userEvent.click(page.getByRole(`button`, { name: `New viewport` }));
-    await drawn(3);
-    await userEvent.click(
-      page.getByRole(`button`, { name: `Remove the iPhone 14 Pro viewport` })
-    );
-    await drawn(2);
-    await vi.waitFor(() => {
-      const saved = JSON.parse(file.saves.at(-1) ?? `{}`) as {
-        viewports?: { device?: string }[];
-      };
-      expect(saved.viewports?.map((viewport) => viewport.device)).toStrictEqual(
-        [`desktop-1280x800`, `desktop-1920x1080`]
-      );
-    });
-    // The last viewport cannot be removed: there would be nothing to draw.
-    await userEvent.click(
-      page.getByRole(`button`, {
-        name: `Remove the Desktop 1920 × 1080 viewport`
-      })
-    );
-    await drawn(1);
-    await expect
-      .element(page.getByRole(`button`, { name: /^Remove the/ }))
-      .not.toBeInTheDocument();
+    await selectFrame(`Laptop 1280 × 800`);
     await userEvent.click(page.getByRole(`button`, { name: /Device/ }));
     await userEvent.click(page.getByRole(`option`, { name: /^Responsive/ }));
-    // Switching to a free width starts at the chat column the device had, so nothing jumps.
-    await vi.waitFor(() => expect(widths()).toStrictEqual([`732px`]));
+    await vi.waitFor(() => expect(widths()).toStrictEqual([`732px`, `393px`]));
     const width = page.getByRole(`textbox`, { name: `Width (px)` });
     await userEvent.clear(width);
     await userEvent.type(width, `500{Enter}`);
-    await vi.waitFor(() => expect(widths()).toStrictEqual([`500px`]));
+    await vi.waitFor(() => expect(widths()).toStrictEqual([`500px`, `393px`]));
   });
 
-  it(`selects a component clicked in any viewport and outlines it in every one`, async () => {
-    mount(fakeFile(scene()).backend);
-    await drawn(2);
-    const phoneButton = page
-      .getByTestId(`preview-viewport`)
-      .nth(1)
-      .getByRole(`button`, { name: `Answer` });
-    await userEvent.click(phoneButton);
-    await expect
-      .element(page.getByRole(`textbox`, { name: `Label` }))
-      .toHaveValue(`Answer`);
-    // Each viewport's outline sits over its own drawing of the button, at that viewport's zoom.
-    await vi.waitFor(() => {
-      const panels = [
-        ...document.querySelectorAll(`[data-testid="preview-viewport"]`)
-      ];
-      const outlines = [
-        ...document.querySelectorAll(`[data-testid="selection-outline"]`)
-      ];
-      expect(outlines).toHaveLength(panels.length);
-      panels.forEach((panel, index) => {
-        const button = [...panel.querySelectorAll(`button`)].find(
-          (element) => element.textContent === `Answer`
-        );
-        const target = button?.getBoundingClientRect();
-        const outline = outlines[index];
-        expect(outline.hasAttribute(`hidden`)).toBe(false);
-        const box = outline.getBoundingClientRect();
-        expect(Math.abs(box.left - (target?.left ?? -99))).toBeLessThan(1);
-        expect(Math.abs(box.top - (target?.top ?? -99))).toBeLessThan(1);
-        expect(Math.abs(box.width - (target?.width ?? -99))).toBeLessThan(1);
-      });
-    });
-  });
-
-  it(`starts drawings side by side at the same height, though the phone carries a report the desktop window does not, so they can be compared line by line`, async () => {
+  it(`starts frames in a row with their tops level, so they can be compared line by line`, async () => {
     mount(
       fakeFile(
         scene({
@@ -290,19 +286,15 @@ describe(`the preview's viewports`, () => {
         })
       ).backend
     );
-    // Wide enough for both side by side; in a narrower window the phone wraps to a row of its own.
-    await page.viewport(1440, 900);
-    onTestFinished(async () => page.viewport(414, 896));
     await drawn(2);
-    await expect
-      .element(page.getByTestId(`viewport-fidelity`))
-      .toBeInTheDocument();
     await vi.waitFor(() => {
-      const tops = [
+      const boxes = [
         ...document.querySelectorAll(`[data-testid="preview-viewport"]`)
-      ].map((element) => Math.round(element.getBoundingClientRect().top));
-      expect(tops).toHaveLength(2);
-      expect(tops[0]).toBe(tops[1]);
+      ].map((element) => element.getBoundingClientRect());
+      expect(boxes).toHaveLength(2);
+      expect(Math.round(boxes[0].top)).toBe(Math.round(boxes[1].top));
+      // Side by side, the first on the left, not overlapping.
+      expect(boxes[0].right).toBeLessThan(boxes[1].left);
     });
   });
 
@@ -329,18 +321,23 @@ describe(`the preview's viewports`, () => {
       ).backend
     );
     await drawn(2);
-    const phone = page
-      .getByRole(`region`, { name: `iPhone 14 Pro viewport` })
-      .element();
-    const marker = phone.querySelector<HTMLElement>(
+    await vi.waitFor(() =>
+      expect(
+        phoneFrame()?.querySelector<HTMLElement>(
+          `[data-testid="viewport-fold"]`
+        )?.hidden
+      ).toBe(false)
+    );
+    const frame = phoneFrame();
+    const marker = frame?.querySelector<HTMLElement>(
       `[data-testid="viewport-fold"]`
     );
-    await vi.waitFor(() => expect(marker?.hidden).toBe(false));
-    const drawing = phone.querySelector(
+    const drawing = frame?.querySelector(
       `[data-testid="preview-viewport"] [data-discordkit-preview-scene]`
     );
     if (!marker || !drawing) throw new Error(`The phone has no drawing.`);
     const column = drawing.getBoundingClientRect();
+    // The canvas's camera scales the frame.
     const zoom = column.width / 393;
     // Everything the marker paints, and everything drawn inside a message: its avatar, header, text and components. The message's own row is left out, since it spans the margins either side.
     const marks = [marker, ...marker.querySelectorAll(`*`)]
@@ -363,24 +360,25 @@ describe(`the preview's viewports`, () => {
     );
     expect(covered).toStrictEqual([]);
     // And it still marks the screen's end: at both sides of the column, 647 points down.
-    expect(marks.some((mark) => Math.abs(mark.left - column.left) < 0.5)).toBe(
-      true
-    );
     expect(
-      marks.some((mark) => Math.abs(column.right - mark.right) < 0.5)
+      marks.some((mark) => Math.abs(mark.left - column.left) < 0.5 * zoom)
+    ).toBe(true);
+    expect(
+      marks.some((mark) => Math.abs(column.right - mark.right) < 0.5 * zoom)
     ).toBe(true);
     for (const mark of marks) {
       expect((mark.top - column.top) / zoom).toBeCloseTo(647, 0);
     }
-    // The words the marks no longer carry are above the drawing.
+    // The words the marks do not carry are in the phone's properties.
+    const phone = await selectFrame(`iPhone 14 Pro`);
     expect(phone.textContent).toMatch(
       /About 647 px of chat show on one screen \(approximate\)\. When the message is taller, marks at the sides of the drawing show where the screen ends\./
     );
   });
 
-  it(`brings the form of a component clicked in the preview into view in a narrow window, where the form sits below the preview`, async () => {
-    // The default viewport here is a phone's, so Studio is in one column: preview first, then the tree and the form.
-    expect(window.innerWidth).toBeLessThan(820);
+  it(`brings the form of a component clicked in a frame into view in a narrow window, where the form sits below the canvas`, async () => {
+    // The default viewport here is a phone's, so Studio is in one column: canvas first, then the panels.
+    expect(window.innerWidth).toBeLessThan(960);
     mount(fakeFile(scene()).backend);
     await drawn(2);
     await userEvent.click(
@@ -422,12 +420,14 @@ describe(`the preview's viewports`, () => {
     );
   });
 
-  it(`names the pane by its own heading, so two panes would not share an id`, async () => {
+  it(`names a frame's properties by their own heading, so two would not share an id`, async () => {
     mount(fakeFile(scene()).backend);
     await drawn(2);
-    const region = page.getByRole(`region`, { name: `Preview` }).element();
+    const region = await selectFrame(`iPhone 14 Pro`);
     const id = region.getAttribute(`aria-labelledby`);
-    expect(id).not.toBe(`preview-heading`);
-    expect(document.getElementById(id ?? ``)?.textContent).toBe(`Preview`);
+    expect(id).not.toBe(`frame-heading`);
+    expect(document.getElementById(id ?? ``)?.textContent).toBe(
+      `iPhone 14 Pro viewport`
+    );
   });
 });
