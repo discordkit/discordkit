@@ -20,6 +20,7 @@ import { readScene } from "../scene/intake.js";
 import {
   bridgeMetaName,
   bridgeRoutes,
+  licenseKeyMetaName,
   fileEvent,
   type BridgeError,
   type FileSnapshot,
@@ -60,7 +61,17 @@ export interface StudioServerOptions {
   channel?: string;
   /** Limits and stand-ins for the PNG export; tests pass their own. */
   exporter?: Omit<ExporterOptions, `channel` | `cwd`>;
+  /** A tldraw licence key for Studio's canvas, handed to the page on every load and never written anywhere. */
+  licenseKey?: string;
 }
+
+/** A value written into an HTML attribute in double quotes. */
+const escapeAttribute = (value: string): string =>
+  value
+    .replaceAll(`&`, `&amp;`)
+    .replaceAll(`"`, `&quot;`)
+    .replaceAll(`<`, `&lt;`)
+    .replaceAll(`>`, `&gt;`);
 
 /** The largest export request the bridge reads: a version and a few view settings. */
 export const maxExportBodyBytes = 64 * 1024;
@@ -304,7 +315,8 @@ export const startStudioServer = async ({
   cacheDir = defaultCacheDir(),
   fetch = globalThis.fetch,
   channel,
-  exporter: exporterOptions
+  exporter: exporterOptions,
+  licenseKey
 }: StudioServerOptions): Promise<StudioServer> => {
   const root = resolvePath(staticDir);
   const index = resolvePath(root, `index.html`);
@@ -486,15 +498,14 @@ export const startStudioServer = async ({
     const type =
       staticTypes[extname(target).toLowerCase()] ?? `application/octet-stream`;
     if (target === index) {
-      const html =
-        file === undefined
-          ? body.toString(`utf8`)
-          : body
-              .toString(`utf8`)
-              .replace(
-                `</head>`,
-                `<meta name="${bridgeMetaName}" content="1"></head>`
-              );
+      // The page learns from these whether it has a file to work on, and the canvas its licence key, if one was given.
+      const meta = [
+        file === undefined ? `` : `<meta name="${bridgeMetaName}" content="1">`,
+        licenseKey === undefined || licenseKey === ``
+          ? ``
+          : `<meta name="${licenseKeyMetaName}" content="${escapeAttribute(licenseKey)}">`
+      ].join(``);
+      const html = body.toString(`utf8`).replace(`</head>`, `${meta}</head>`);
       send(response, 200, request.method === `HEAD` ? `` : html, {
         "Content-Type": type,
         "Content-Security-Policy": contentSecurityPolicy

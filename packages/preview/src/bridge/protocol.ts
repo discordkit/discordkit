@@ -42,6 +42,12 @@ export interface RenderRequest {
 /** The `<meta name>` the bridge adds to the page it serves, so the app knows it has a file to work on. Without it (a static copy opened from anywhere else) the app works on a draft in the browser's storage. */
 export const bridgeMetaName = `discordkit-preview-bridge`;
 
+/** The `<meta name>` carrying a tldraw licence key, when the `studio` command was given one (`TLDRAW_LICENSE_KEY` in its environment). The key is handed to the page each run and never stored in the build or the scene. */
+export const licenseKeyMetaName = `discordkit-preview-tldraw-license-key`;
+
+/** The environment variable the `studio` command reads a tldraw licence key from: tldraw's own name for it. */
+export const licenseKeyVariable = `TLDRAW_LICENSE_KEY`;
+
 /** The name of the server-sent event carrying a {@link FileSnapshot}. */
 export const fileEvent = `file`;
 
