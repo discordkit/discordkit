@@ -35,8 +35,12 @@ const Accessory = ({
         </div>
       );
     }
+    // The renderer does not draw an Overflow Menu yet.
+    case ComponentType.OverflowMenu: {
+      throw unsupportedComponent(accessory.type, `a Section's accessory`);
+    }
     default: {
-      // The schema admits only a thumbnail or a button, but a payload built without it can hold anything.
+      // The schema admits only a thumbnail, a button or an overflow menu, but a payload built without it can hold anything.
       throw unsupportedComponent(
         (accessory satisfies never as { type: number }).type,
         `a Section's accessory`

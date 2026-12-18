@@ -194,6 +194,15 @@ export const newChild = (
         ]
       };
     }
+    // Never offered as a child: `supportedComponents` does not list them, because the renderer does not draw them yet.
+    case ComponentType.Collapsible:
+    case ComponentType.OverflowMenu:
+    case ComponentType.MenuActionItem:
+    case ComponentType.ColorPicker: {
+      throw new Error(
+        `Studio cannot add a ${ComponentType[type]} component, because @discordkit/preview does not draw that component yet. This is a bug in Studio: it should only offer the components listed in \`supportedComponents\`. Add the component in the JSON pane instead.`
+      );
+    }
     // no default
   }
 };

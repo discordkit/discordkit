@@ -3,6 +3,7 @@ import { boundedInteger } from "@discordkit/core/validations/boundedInteger";
 import { boundedString } from "@discordkit/core/validations/boundedString";
 import { schema } from "@discordkit/core/validations/schema";
 import { ComponentType } from "./ComponentType.js";
+import { thumbnailSizeSchema } from "./ThumbnailSize.js";
 import { unfurledMediaItemSchema } from "./UnfurledMediaItem.js";
 
 const _thumbnailSchema = v.object({
@@ -15,7 +16,9 @@ const _thumbnailSchema = v.object({
   /** Alt text for the media, max 1024 characters */
   description: v.exactOptional(boundedString({ max: 1024 })),
   /** Whether the thumbnail should be a spoiler (or blurred out). Defaults to false */
-  spoiler: v.exactOptional(v.boolean())
+  spoiler: v.exactOptional(v.boolean()),
+  /** A thumbnail size. Defaults to `0` (Large Responsive) */
+  size: v.exactOptional(thumbnailSizeSchema)
 });
 
 export interface Thumbnail extends v.InferOutput<typeof _thumbnailSchema> {}
