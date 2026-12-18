@@ -468,3 +468,26 @@
   /* opacity-20 */
   --checkbox-border-selected-default: hsl(240 4% 60.784% / 0.2);
 }
+
+/*
+ * What the components Discord added on 2026-12-17 read that nothing before them did, from the production stylesheet of the web client's stable build 697750, fetched 2026-12-17, in the same HSL form as the theme blocks above. `--icon-muted` draws a Color Picker's empty swatch (`.emptySwatch_*`: a 1.5px ring and a diagonal stroke). The other tokens these components use were already here and did not change between the two builds.
+ */
+.light {
+  /* neutral-41, #6c6d76 */
+  --icon-muted: hsl(234 4.425% 44.314%);
+}
+
+.ash {
+  /* neutral-23, #abacb2 */
+  --icon-muted: hsl(231.429 4.348% 68.431%);
+}
+
+.dark {
+  /* neutral-29, #96979e */
+  --icon-muted: hsl(232.5 3.96% 60.392%);
+}
+
+.onyx {
+  /* neutral-35, #81828a */
+  --icon-muted: hsl(233.333 3.704% 52.353%);
+}

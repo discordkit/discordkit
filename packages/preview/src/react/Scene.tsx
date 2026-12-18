@@ -40,6 +40,7 @@ export const Scene = ({
   timeZone,
   locale,
   revealSpoilers = false,
+  expandCollapsibles = false,
   theme = defaultTheme,
   width = defaultWidth,
   assetUrl = browserAssetUrl,
@@ -50,8 +51,8 @@ export const Scene = ({
     [now, timeZone, locale]
   );
   const settings = useMemo(
-    () => ({ context, clock, revealSpoilers, assetUrl }),
-    [context, clock, revealSpoilers, assetUrl]
+    () => ({ context, clock, revealSpoilers, expandCollapsibles, assetUrl }),
+    [context, clock, revealSpoilers, expandCollapsibles, assetUrl]
   );
   const times = sentTimes(messages, clock.now);
   const starts = groupStarts(messages, times);
