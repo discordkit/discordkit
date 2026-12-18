@@ -112,7 +112,9 @@ const _messageSchema = v.object({
   /** A poll! */
   poll: v.exactOptional<v.GenericSchema<Poll>>(pollSchema),
   /** the call associated with the message */
-  call: v.exactOptional<v.GenericSchema<MessageCall>>(messageCallSchema)
+  call: v.exactOptional<v.GenericSchema<MessageCall>>(messageCallSchema),
+  /** the user who triggered this message if not the `author`, e.g. the user who added the bot for a bot join message */
+  actor: v.exactOptional<v.GenericSchema<User>>(userSchema)
 });
 
 export interface Message extends v.InferOutput<typeof _messageSchema> {}

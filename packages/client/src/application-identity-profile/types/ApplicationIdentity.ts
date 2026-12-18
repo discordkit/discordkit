@@ -4,8 +4,8 @@ import { schema } from "@discordkit/core/validations/schema";
 import { snowflake } from "@discordkit/core/validations/snowflake";
 
 const _applicationIdentitySchema = v.object({
-  /** the Discord user ID the identity belongs to. Present on the identities the lookup endpoints return; the structure table in Discord's docs omits it, but their response examples include it. */
-  userId: v.exactOptional(snowflake),
+  /** the Discord user's ID */
+  userId: snowflake,
   /** the external account provider type */
   providerType: boundedString(),
   /** provider-specific identifier used to disambiguate identities; omitted when absent or empty */

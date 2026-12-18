@@ -8,7 +8,7 @@ export const guildMemberBannerSchema = v.object({
   guild: snowflake,
   user: snowflake,
   banner: boundedString(),
-  format: v.exactOptional(v.picklist([`png`, `jpg`, `webp`, `gif`])),
+  format: v.exactOptional(v.picklist([`png`, `jpg`, `webp`, `avif`, `gif`])),
   params: v.exactOptional(
     v.object({
       size: imageSizes
