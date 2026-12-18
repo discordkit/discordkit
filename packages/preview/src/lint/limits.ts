@@ -19,7 +19,7 @@ export const maxContentCharacters = 2000;
 /** Top-level action rows in a message without the Components V2 flag. Component reference, Legacy Message Component Behavior: "Legacy messages allow up to 5 action rows as top-level components". */
 export const maxClassicActionRows = 5;
 
-/** Buttons in one action row. Component reference, Action Row: "Up to 5 contextually grouped buttons". */
+/** Buttons and Overflow Menus together in one action row. Component reference, Action Row: "Up to 5 Buttons and Overflow Menus combined". */
 export const maxActionRowButtons = 5;
 
 /** Characters in a button's label. Component reference, Button: "max 80 characters". */
@@ -92,6 +92,28 @@ export const maxGroupValues = 10;
 /** File types a File Upload filters for. Component reference, File Upload: "can be `image`, `video`, `audio`, or any dot-prefixed extension such as `.pdf`; max 10". */
 export const maxFileTypes = 10;
 export const fileTypeCategories = [`image`, `video`, `audio`] as const;
+
+/*
+ * The components Discord added on 2026-12-17. Checked that day against the component reference's copy in `.discord-docs/`, which includes them.
+ */
+
+/** Items in a Collapsible. Component reference, Collapsible: "1 to 10 collapsible items". */
+export const minCollapsibleItems = 1;
+export const maxCollapsibleItems = 10;
+
+/** Characters in a collapsible item's label and description. Component reference, Collapsible Item: "Text displayed for the item; 1-100 characters", "Text displayed below the label; 1-100 characters". */
+export const maxCollapsibleLabel = 100;
+export const maxCollapsibleDescription = 100;
+
+/** Groups in an Overflow Menu, and Menu Action Items across them. Component reference, Overflow Menu: "1 to 8 groups; max 8 Menu Action Items across all groups"; Overflow Menu Group: "1 to 8 Menu Action Items". */
+export const maxOverflowMenuGroups = 8;
+export const maxOverflowMenuItems = 8;
+
+/** Characters in an overflow menu group's label, and in a Menu Action Item's label, description and URL. Component reference: Overflow Menu Group "Header text displayed above the group; 1-80 characters"; Menu Action Item "1-80 characters", "1-100 characters", "max 512 characters". */
+export const maxMenuGroupLabel = 80;
+export const maxMenuItemLabel = 80;
+export const maxMenuItemDescription = 100;
+export const maxMenuItemUrl = 512;
 
 /** Where each limit above is stated, for messages that cite their source. */
 export const limitSources = {
