@@ -106,6 +106,7 @@ const viewLabels: Record<ViewChange[`field`], string> = {
   theme: `Change the theme`,
   viewports: `Change the viewports`,
   revealSpoilers: `Reveal spoilers`,
+  expandCollapsibles: `Expand collapsibles`,
   openSelect: `Open a select`,
   locale: `Change the locale`,
   timeZone: `Change the time zone`,
@@ -471,8 +472,9 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
           form.setValue(`width`, undefined);
           break;
         }
-        case `revealSpoilers`: {
-          form.setValue(`revealSpoilers`, change.value);
+        case `revealSpoilers`:
+        case `expandCollapsibles`: {
+          form.setValue(change.field, change.value);
           break;
         }
         case `openSelect`: {

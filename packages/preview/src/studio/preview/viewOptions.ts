@@ -109,7 +109,13 @@ export const timeZoneOptions = (): ReadonlyArray<Option<string>> => {
 /** The value of the open-select control for "every select closed". */
 export const noOpenSelect = `none`;
 
-/** Every String Select in the scene, by message, as choices for which to draw open. The id is `<message index>:<customId>`. */
+/** A choice's id: `<message index>:<customId>` for a String Select, `<message index>#<id>` for an Overflow Menu. */
+const optionId = (index: number, target: string | number): string =>
+  typeof target === `number`
+    ? `${String(index)}#${String(target)}`
+    : `${String(index)}:${target}`;
+
+/** Every String Select in the scene, and every Overflow Menu that has an `id`, by message, as choices for which to draw open. */
 export const stringSelectOptions = (scene: Scene): Array<Option<string>> => {
   const options: Array<Option<string>> = [];
   scene.messages.forEach((message, index) => {
@@ -130,7 +136,7 @@ export const stringSelectOptions = (scene: Scene): Array<Option<string>> => {
               ? ` (“${item.placeholder}”)`
               : ``;
           options.push({
-            id: `${String(index)}:${item.customId}`,
+            id: optionId(index, item.customId),
             label: `${item.customId}${placeholder}`,
             detail:
               scene.messages.length > 1
@@ -138,7 +144,27 @@ export const stringSelectOptions = (scene: Scene): Array<Option<string>> => {
                 : undefined
           });
         }
+        // An overflow menu is named by its `id`, as it has no `customId`; one without an id cannot be named, so it is not offered.
+        if (
+          item.type === ComponentType.OverflowMenu &&
+          typeof item.id === `number`
+        ) {
+          options.push({
+            id: optionId(index, item.id),
+            label: `Overflow menu ${String(item.id)}`,
+            detail:
+              scene.messages.length > 1
+                ? `Message ${String(index + 1)}`
+                : undefined
+          });
+        }
         walk(item.components);
+        walk(item.accessory);
+        if (Array.isArray(item.items)) {
+          for (const entry of item.items) {
+            if (isObject(entry)) walk(entry.components);
+          }
+        }
       }
     };
     walk(message.payload.components);
@@ -146,27 +172,30 @@ export const stringSelectOptions = (scene: Scene): Array<Option<string>> => {
   return options;
 };
 
-/** Which select the scene draws open, as a `stringSelectOptions` id: the first message that names one. */
+/** Which select or menu the scene draws open, as a `stringSelectOptions` id: the first message that names one. */
 export const openSelectValue = (scene: Scene): string => {
   const index = scene.messages.findIndex(
     (message) => message.openSelect !== undefined
   );
-  return index === -1
+  const target = scene.messages.at(index)?.openSelect;
+  return index === -1 || target === undefined
     ? noOpenSelect
-    : `${String(index)}:${scene.messages[index].openSelect ?? ``}`;
+    : optionId(index, target);
 };
 
-/** The scene's messages with the chosen select open and every other closed. Studio draws one select open at a time. */
+/** The scene's messages with the chosen select or menu open and every other closed. Studio draws one open at a time. */
 export const withOpenSelect = (
   scene: Scene,
   choice: string
 ): Scene[`messages`] => {
-  const separator = choice.indexOf(`:`);
-  const index =
-    choice === noOpenSelect ? -1 : Number(choice.slice(0, separator));
-  const customId = choice.slice(separator + 1);
+  const match = /^(?<index>\d+)(?<kind>[:#])(?<target>.*)$/su.exec(choice);
+  const index = match?.groups === undefined ? -1 : Number(match.groups.index);
+  const target =
+    match?.groups?.kind === `#`
+      ? Number(match.groups.target)
+      : (match?.groups?.target ?? ``);
   return scene.messages.map((message, position) => {
     const { openSelect: _, ...rest } = message;
-    return position === index ? { ...rest, openSelect: customId } : rest;
+    return position === index ? { ...rest, openSelect: target } : rest;
   });
 };

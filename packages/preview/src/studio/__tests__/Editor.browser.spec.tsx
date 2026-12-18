@@ -285,7 +285,8 @@ describe(`the structured editor`, () => {
       `Separator`,
       `Media Gallery`,
       `File`,
-      `Action Row`
+      `Action Row`,
+      `Collapsible`
     ]);
     await userEvent.click(
       page.getByRole(`menuitem`, { name: `Text Display` }).first()
@@ -297,6 +298,117 @@ describe(`the structured editor`, () => {
     );
     await userEvent.keyboard(`Added`);
     await drawn(`Added`);
+  });
+
+  it(`adds a collapsible to a container, edits its item's label and opens it, then removes it`, async () => {
+    const file = fakeFile(card);
+    mount(file.backend);
+    await drawn(`Question 4`);
+    await userEvent.click(row(/^Container/));
+    await userEvent.click(page.getByRole(`button`, { name: /^Add/ }));
+    await userEvent.click(
+      page.getByRole(`menuitem`, { name: `Collapsible` }).first()
+    );
+    const added = (): Record<string, unknown> =>
+      JSON.parse(lastSave(file)).components[0].components[2];
+    await vi.waitFor(() =>
+      expect(added()).toMatchObject({
+        type: 24,
+        items: [{ label: `Item`, components: [{ type: 10 }] }]
+      })
+    );
+    await userEvent.click(row(/^Collapsible Item Item/));
+    await userEvent.fill(
+      page.getByRole(`textbox`, { name: `Label` }),
+      `Patch notes`
+    );
+    // The switch's input is visually hidden; a person clicks its label.
+    await userEvent.click(
+      page.getByText(`Open when first shown`, { exact: true })
+    );
+    await vi.waitFor(() =>
+      expect(added()).toMatchObject({
+        items: [{ label: `Patch notes`, expanded: true }]
+      })
+    );
+    await drawn(`Patch notes`);
+    await userEvent.click(row(/^Collapsible 1 item/));
+    await userEvent.click(page.getByRole(`button`, { name: `Remove` }));
+    await vi.waitFor(() =>
+      expect(JSON.parse(lastSave(file)).components[0].components).toHaveLength(
+        2
+      )
+    );
+  });
+
+  it(`adds an overflow menu beside buttons, edits its action, and offers no select on that row`, async () => {
+    const file = fakeFile(card);
+    mount(file.backend);
+    await drawn(`Question 4`);
+    await userEvent.click(row(/^Action Row/));
+    await userEvent.click(page.getByRole(`button`, { name: /^Add/ }));
+    // A select takes a row to itself, so a row of buttons offers it only as unavailable.
+    await expect
+      .element(page.getByRole(`menuitem`, { name: /^String Select/ }))
+      .toHaveAttribute(`aria-disabled`, `true`);
+    await userEvent.click(
+      page.getByRole(`menuitem`, { name: `Overflow Menu` })
+    );
+    const menu = (): Record<string, unknown> =>
+      JSON.parse(lastSave(file)).components[0].components[1].components[2];
+    await vi.waitFor(() =>
+      expect(menu()).toMatchObject({
+        type: 25,
+        groups: [{ components: [{ type: 26, style: 1, label: `Action` }] }]
+      })
+    );
+    await userEvent.click(row(/^Menu Action Item/));
+    await userEvent.fill(page.getByRole(`textbox`, { name: `Label` }), `Ban`);
+    await userEvent.click(page.getByRole(`button`, { name: /Style/ }));
+    await userEvent.click(page.getByRole(`option`, { name: /^Danger/ }));
+    await vi.waitFor(() =>
+      expect(menu()).toMatchObject({
+        groups: [{ components: [{ label: `Ban`, style: 2 }] }]
+      })
+    );
+    // The closed menu is a "More actions" button in the preview.
+    await vi.waitFor(() =>
+      expect(
+        preview().querySelector(`button[aria-label="More actions"]`)
+      ).not.toBeNull()
+    );
+  });
+
+  it(`sets a thumbnail's size, and drops the key again for the default`, async () => {
+    const file = fakeFile(
+      json({
+        flags: 32_768,
+        components: [
+          {
+            type: 9,
+            components: [{ type: 10, content: `Sized` }],
+            accessory: { type: 11, media: { url: `https://cdn.example/a.png` } }
+          }
+        ]
+      })
+    );
+    mount(file.backend);
+    await drawn(`Sized`);
+    await userEvent.click(row(/^Thumbnail/));
+    await userEvent.click(page.getByRole(`button`, { name: /Size$/ }));
+    await userEvent.click(page.getByRole(`option`, { name: /^Small/ }));
+    await vi.waitFor(() =>
+      expect(JSON.parse(lastSave(file)).components[0].accessory.size).toBe(4)
+    );
+    await userEvent.click(page.getByRole(`button`, { name: /Size$/ }));
+    await userEvent.click(
+      page.getByRole(`option`, { name: /^Large, responsive/ })
+    );
+    await vi.waitFor(() =>
+      expect(`size` in JSON.parse(lastSave(file)).components[0].accessory).toBe(
+        false
+      )
+    );
   });
 
   it(`warns before switching a classic message to Components V2, saying what it removes`, async () => {

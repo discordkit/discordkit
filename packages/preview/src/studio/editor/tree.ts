@@ -1,6 +1,7 @@
 import { isObject } from "@discordkit/core/utils/isObject";
 import { ButtonStyle } from "@discordkit/client/components/types/ButtonStyle";
 import { ComponentType } from "@discordkit/client/components/types/ComponentType";
+import { MenuActionItemStyle } from "@discordkit/client/components/types/MenuActionItemStyle";
 import {
   componentName,
   isComponentsV2,
@@ -12,8 +13,11 @@ import { colorToHex } from "../../format/color.js";
 import {
   maxActionRowButtons,
   maxClassicActionRows,
+  maxCollapsibleItems,
   maxEmbeds,
   maxModalComponents,
+  maxOverflowMenuGroups,
+  maxOverflowMenuItems,
   maxSectionComponents
 } from "../../lint/limits.js";
 import type { Scene, SceneMessage } from "../../scene.js";
@@ -22,18 +26,25 @@ import { pathKey, valueAt } from "./paths.js";
 /**
  * The scene as the editor's component tree sees it: every message, embed and component, nested as the payload nests them, each with a short summary of what it holds, and for each one the children Discord allows inside it.
  *
- * Which component types may sit where comes from `supportedComponents` in `components.ts`, the one list the renderer and lint already share. This file adds only Discord's counting rules (five buttons to a row, one select to a row and nothing beside it, three text displays to a section, five rows and ten embeds on a classic message), each from `lint/limits.ts`.
+ * Which component types may sit where comes from `supportedComponents` in `components.ts`, the one list the renderer and lint already share. This file adds only Discord's counting rules (five buttons and overflow menus to a row, one select to a row and nothing beside it, three text displays to a section, ten items to a collapsible, eight groups and eight actions to an overflow menu, five rows and ten embeds on a classic message), each from `lint/limits.ts`, and that only a Components V2 message holds an overflow menu.
  */
 
-/** What can be added to a list: a component type, or an embed on a classic message. */
-export type ChildType = ComponentType | `embed`;
+/** What can be added to a list: a component type, an embed on a classic message, an item of a collapsible, or a group of an overflow menu. */
+export type ChildType =
+  | ComponentType
+  | `embed`
+  | `collapsibleItem`
+  | `menuGroup`;
 
+/** A collapsible's items and an overflow menu's groups hold components but are not components themselves, so they are nodes of their own kinds. */
 export type NodeKind =
   | `message`
   | `modal`
   | `component`
   | `embed`
-  | `accessory`;
+  | `accessory`
+  | `collapsibleItem`
+  | `menuGroup`;
 
 export interface TreeNode {
   /** The node's path as a field name, also its id in the tree. */
@@ -106,6 +117,22 @@ export const buttonStyleName = (style: unknown): string =>
     ? ButtonStyle[style]
     : `style ${String(style)}`;
 
+/** A Menu Action Item's style by name; without one it is Discord's default, Default. */
+export const menuItemStyleName = (style: unknown): string =>
+  style === undefined
+    ? MenuActionItemStyle[MenuActionItemStyle.Default]
+    : typeof style === `number` &&
+        typeof MenuActionItemStyle[style] === `string`
+      ? MenuActionItemStyle[style]
+      : `style ${JSON.stringify(style)}`;
+
+/** How many Menu Action Items an overflow menu holds across its groups: Discord's limit of eight is for them all together. */
+export const menuItemCount = (menu: Record<string, unknown>): number =>
+  asList(menu.groups).reduce(
+    (sum, group) => sum + asList(group.components).length,
+    0
+  );
+
 /** What a component holds, in a few words. */
 export const summarise = (component: Record<string, unknown>): string => {
   switch (component.type) {
@@ -150,9 +177,14 @@ export const summarise = (component: Record<string, unknown>): string => {
     case ComponentType.ActionRow: {
       const children = asList(component.components);
       const select = children.find((child) => isSelectType(child.type));
-      return select === undefined
-        ? plural(children.length, `button`)
-        : componentName(select.type);
+      if (select !== undefined) return componentName(select.type);
+      const menus = children.filter(
+        (child) => child.type === ComponentType.OverflowMenu
+      ).length;
+      const buttons = plural(children.length - menus, `button`);
+      return menus === 0
+        ? buttons
+        : `${buttons} · ${plural(menus, `overflow menu`)}`;
     }
     case ComponentType.Button: {
       const label = stringAt(component, `label`);
@@ -178,6 +210,29 @@ export const summarise = (component: Record<string, unknown>): string => {
     case ComponentType.FileUpload:
     case ComponentType.Checkbox: {
       return shorten(stringAt(component, `customId`)) || `(no id)`;
+    }
+    case ComponentType.ColorPicker: {
+      const id = shorten(stringAt(component, `customId`)) || `(no id)`;
+      if (typeof component.default !== `number`) return id;
+      try {
+        return `${id} · ${colorToHex(component.default)}`;
+      } catch {
+        return `${id} · bad colour`;
+      }
+    }
+    case ComponentType.Collapsible: {
+      return plural(asList(component.items).length, `item`);
+    }
+    case ComponentType.OverflowMenu: {
+      return plural(menuItemCount(component), `action`);
+    }
+    case ComponentType.MenuActionItem: {
+      const label = stringAt(component, `label`);
+      const emoji = isRecord(component.emoji)
+        ? stringAt(component.emoji, `name`)
+        : ``;
+      const text = [emoji, label].filter(Boolean).join(` `);
+      return `${shorten(text) || `(no label)`} · ${menuItemStyleName(component.style)}`;
     }
     default: {
       if (isSelectType(component.type)) {
@@ -226,6 +281,40 @@ const componentNode = (
   // A Label holds one component, at `component` rather than in a list.
   if (component.type === ComponentType.Label && isRecord(component.component)) {
     children.push(componentNode(component.component, [...path, `component`]));
+  }
+  // A collapsible's items and an overflow menu's groups are rows of their own, with their components under them.
+  if (component.type === ComponentType.Collapsible) {
+    asList(component.items).forEach((item, index) => {
+      const itemPath: Path = [...path, `items`, index];
+      children.push({
+        id: pathKey(itemPath),
+        path: itemPath,
+        kind: `collapsibleItem`,
+        name: `Collapsible Item`,
+        summary: shorten(stringAt(item, `label`)) || `(no label)`,
+        children: asList(item.components).map((child, position) =>
+          componentNode(child, [...itemPath, `components`, position])
+        )
+      });
+    });
+  }
+  if (component.type === ComponentType.OverflowMenu) {
+    asList(component.groups).forEach((group, index) => {
+      const groupPath: Path = [...path, `groups`, index];
+      const items = asList(group.components);
+      children.push({
+        id: pathKey(groupPath),
+        path: groupPath,
+        kind: `menuGroup`,
+        name: `Menu Group`,
+        summary:
+          shorten(stringAt(group, `label`)) ||
+          `${plural(items.length, `action`)}, no label`,
+        children: items.map((child, position) =>
+          componentNode(child, [...groupPath, `components`, position])
+        )
+      });
+    });
   }
   return {
     id: pathKey(path),
@@ -350,7 +439,9 @@ const slotsFor = (
   owner: Record<string, unknown>,
   list: Path,
   kind: `v2Message` | `classicMessage` | `modal` | `component`,
-  inModal = false
+  inModal = false,
+  /** Whether the list is in a Components V2 message, the only kind that can hold an overflow menu. */
+  inV2 = true
 ): ChildSlot[] => {
   if (kind === `v2Message`) {
     return supportedComponents.message.map((type) => ({ type, list }));
@@ -427,7 +518,7 @@ const slotsFor = (
             unavailable: `This row holds a select menu, which takes a row to itself.`
           };
         }
-        if (type !== ComponentType.Button && children.length > 0) {
+        if (isSelectType(type) && children.length > 0) {
           return {
             type,
             list,
@@ -438,8 +529,11 @@ const slotsFor = (
           return {
             type,
             list,
-            unavailable: `An action row holds at most ${String(maxActionRowButtons)} buttons.`
+            unavailable: `An action row holds at most ${String(maxActionRowButtons)} buttons and overflow menus together.`
           };
+        }
+        if (type === ComponentType.OverflowMenu && !inV2) {
+          return { type, list, unavailable: v2OnlyReason };
         }
         return { type, list };
       });
@@ -450,7 +544,7 @@ const slotsFor = (
   }
 };
 
-/** What can be added inside a node: a message's components (and embeds, for a classic one), a container's, a section's text or an action row's buttons and selects. Empty for anything that holds no children. */
+/** What can be added inside a node: a message's components (and embeds, for a classic one), a container's, a section's text, an action row's buttons, overflow menus and selects, a collapsible's items and their components, or an overflow menu's groups and their actions. Empty for anything that holds no children. */
 export const childSlots = (
   scene: Scene,
   path: readonly PathSegment[]
@@ -482,8 +576,66 @@ export const childSlots = (
       }
     ];
   }
+  if (node.type === ComponentType.Collapsible) {
+    const items = asList(node.items).length;
+    return [
+      {
+        type: `collapsibleItem`,
+        list: [...path, `items`],
+        ...(items >= maxCollapsibleItems
+          ? {
+              unavailable: `A collapsible holds at most ${String(maxCollapsibleItems)} items.`
+            }
+          : {})
+      }
+    ];
+  }
+  if (node.type === ComponentType.OverflowMenu) {
+    const groups = asList(node.groups).length;
+    const unavailable =
+      groups >= maxOverflowMenuGroups
+        ? `An overflow menu holds at most ${String(maxOverflowMenuGroups)} groups.`
+        : menuItemCount(node) >= maxOverflowMenuItems
+          ? `An overflow menu holds at most ${String(maxOverflowMenuItems)} actions across its groups, and a new group needs one of its own.`
+          : undefined;
+    return [
+      {
+        type: `menuGroup`,
+        list: [...path, `groups`],
+        ...(unavailable === undefined ? {} : { unavailable })
+      }
+    ];
+  }
+  // An item of a collapsible, or a group of an overflow menu: what its owner, two steps up, allows in it.
+  const owner = path.length > 2 ? valueAt(scene, path.slice(0, -2)) : undefined;
+  if (isRecord(owner) && typeof path.at(-1) === `number`) {
+    const list: Path = [...path, `components`];
+    if (path.at(-2) === `items` && owner.type === ComponentType.Collapsible) {
+      return supportedComponents.collapsible.map((type) => ({ type, list }));
+    }
+    if (path.at(-2) === `groups` && owner.type === ComponentType.OverflowMenu) {
+      const full = menuItemCount(owner) >= maxOverflowMenuItems;
+      return supportedComponents.overflowMenu.map((type) =>
+        full
+          ? {
+              type,
+              list,
+              unavailable: `An overflow menu holds at most ${String(maxOverflowMenuItems)} actions across its groups.`
+            }
+          : { type, list }
+      );
+    }
+  }
   if (path.at(-1) === `accessory` || path.at(-2) === `embeds`) return [];
-  return slotsFor(node, [...path, `components`], `component`);
+  const message =
+    path[0] === `messages` ? scene.messages.at(Number(path[1])) : undefined;
+  return slotsFor(
+    node,
+    [...path, `components`],
+    `component`,
+    false,
+    isV2(message)
+  );
 };
 
 /** What can be added beside a node, after it in the same list. Empty for a message, an accessory, or anything at the root. */
@@ -509,6 +661,12 @@ export const siblingSlots = (
   return childSlots(scene, ownerPath);
 };
 
-/** A child type's name, for menus: "Text Display", "Embed". */
+/** A child type's name, for menus: "Text Display", "Embed", "Collapsible Item". */
 export const childTypeName = (type: ChildType): string =>
-  type === `embed` ? `Embed` : componentName(type);
+  type === `embed`
+    ? `Embed`
+    : type === `collapsibleItem`
+      ? `Collapsible Item`
+      : type === `menuGroup`
+        ? `Menu Group`
+        : componentName(type);

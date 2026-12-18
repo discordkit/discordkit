@@ -17,6 +17,7 @@ import { newChild, setValueAt } from "./edits.js";
 import { useEditor } from "./EditorContext.js";
 import {
   ChoiceControl,
+  ColorControl,
   ListChoice,
   NumberControl,
   SwitchControl,
@@ -287,5 +288,23 @@ export const CheckboxForm = ({ name }: { name: string }): ReactElement => (
   <>
     {customId(name)}
     <SwitchControl name={at(name, `default`)} label="Ticked by default" />
+  </>
+);
+
+/** A Color Picker: its id, whether a colour must be chosen, and the colour it starts with. */
+export const ColorPickerForm = ({ name }: { name: string }): ReactElement => (
+  <>
+    {customId(name)}
+    <SwitchControl
+      name={at(name, `required`)}
+      label="Required"
+      defaultValue
+      help={requiredHelp}
+    />
+    <ColorControl
+      name={at(name, `default`)}
+      label="Starting colour"
+      help="Chosen when the modal opens. Without one the picker starts empty. What has been picked since is the scene's modal.values, in the JSON pane."
+    />
   </>
 );

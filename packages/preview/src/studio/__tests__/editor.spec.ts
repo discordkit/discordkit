@@ -52,6 +52,13 @@ const button = (label: string, extra: Record<string, unknown> = {}) => ({
   ...extra
 });
 
+const action = (label: string) => ({
+  type: ComponentType.MenuActionItem,
+  style: 1,
+  label,
+  customId: label
+});
+
 const available = (slots: ReturnType<typeof childSlots>): unknown[] =>
   slots
     .filter((slot) => slot.unavailable === undefined)
@@ -150,13 +157,53 @@ describe(`what each parent may hold`, () => {
         [`messages`, 0, `payload`, `components`, 0]
       );
     expect(available(row([]))).toEqual(supportedComponents.actionRow);
-    expect(available(row([button(`a`)]))).toEqual([ComponentType.Button]);
+    // An overflow menu shares a row with buttons; a select does not.
+    expect(available(row([button(`a`)]))).toEqual([
+      ComponentType.Button,
+      ComponentType.OverflowMenu
+    ]);
     expect(
       available(row([`a`, `b`, `c`, `d`, `e`].map((label) => button(label))))
     ).toEqual([]);
     expect(
       available(row([{ type: ComponentType.UserSelect, customId: `u` }]))
     ).toEqual([]);
+    // Discord counts buttons and overflow menus together toward a row's five.
+    expect(
+      available(
+        row([
+          ...[`a`, `b`, `c`, `d`].map((label) => button(label)),
+          { type: ComponentType.OverflowMenu, groups: [] }
+        ])
+      )
+    ).toEqual([]);
+  });
+
+  it(`keeps an overflow menu out of a classic message's row, since only Components V2 takes one`, () => {
+    const scene: Scene = {
+      messages: [
+        {
+          payload: {
+            content: `Hi`,
+            components: [
+              { type: ComponentType.ActionRow, components: [button(`a`)] }
+            ]
+          } as Scene[`messages`][number][`payload`]
+        }
+      ]
+    };
+    const slots = childSlots(scene, [
+      `messages`,
+      0,
+      `payload`,
+      `components`,
+      0
+    ]);
+    expect(available(slots)).toEqual([ComponentType.Button]);
+    expect(
+      slots.find((slot) => slot.type === ComponentType.OverflowMenu)
+        ?.unavailable
+    ).toMatch(/Components V2/);
   });
 
   it(`offers siblings from the parent's list: a container's children beside a text display in it`, () => {
@@ -185,6 +232,144 @@ describe(`what each parent may hold`, () => {
         siblingSlots(scene, [`messages`, 0, `payload`, `components`, 0])
       )
     ).toEqual(supportedComponents.message);
+  });
+});
+
+describe(`collapsibles and overflow menus`, () => {
+  const top = [`messages`, 0, `payload`, `components`];
+  const menu = {
+    type: ComponentType.OverflowMenu,
+    groups: [
+      {
+        label: `More`,
+        components: [
+          {
+            type: ComponentType.MenuActionItem,
+            style: 1,
+            label: `Kick`,
+            customId: `kick`
+          }
+        ]
+      }
+    ]
+  };
+  const collapsible = {
+    type: ComponentType.Collapsible,
+    items: [
+      {
+        label: `Notes`,
+        components: [{ type: ComponentType.TextDisplay, content: `x` }]
+      }
+    ]
+  };
+  const scene = v2([
+    collapsible,
+    { type: ComponentType.ActionRow, components: [button(`a`), menu] }
+  ]);
+  const itemPath = [...top, 0, `items`, 0];
+  const menuPath = [...top, 1, `components`, 1];
+  const groupPath = [...menuPath, `groups`, 0];
+
+  it(`shows a collapsible's items and an overflow menu's groups as nodes of their own, so each can be selected and edited`, () => {
+    const nodes = flatten(buildTree(scene));
+    expect(nodeFor(nodes, itemPath)?.kind).toBe(`collapsibleItem`);
+    expect(nodeFor(nodes, itemPath)?.summary).toBe(`Notes`);
+    expect(nodeFor(nodes, groupPath)?.kind).toBe(`menuGroup`);
+    expect(nodeFor(nodes, [...top, 0])?.summary).toBe(`1 item`);
+    expect(nodeFor(nodes, menuPath)?.summary).toBe(`1 action`);
+    expect(nodeFor(nodes, [...groupPath, `components`, 0])?.summary).toBe(
+      `Kick · Default`
+    );
+  });
+
+  it(`offers in an item exactly what the renderer draws there, and only action items in a group`, () => {
+    expect(available(childSlots(scene, itemPath))).toEqual(
+      supportedComponents.collapsible
+    );
+    expect(available(childSlots(scene, groupPath))).toEqual([
+      ComponentType.MenuActionItem
+    ]);
+    // A collapsible takes items, an overflow menu takes groups: neither takes components directly.
+    expect(available(childSlots(scene, [...top, 0]))).toEqual([
+      `collapsibleItem`
+    ]);
+    expect(available(childSlots(scene, menuPath))).toEqual([`menuGroup`]);
+  });
+
+  it(`stops adding actions at eight across all of a menu's groups, the limit Discord counts`, () => {
+    const full = v2([
+      {
+        type: ComponentType.ActionRow,
+        components: [
+          {
+            type: ComponentType.OverflowMenu,
+            groups: [
+              { components: [`a`, `b`, `c`, `d`].map(action) },
+              { components: [`e`, `f`, `g`, `h`].map(action) }
+            ]
+          }
+        ]
+      }
+    ]);
+    const fullMenu = [...top, 0, `components`, 0];
+    expect(available(childSlots(full, [...fullMenu, `groups`, 0]))).toEqual([]);
+    expect(available(childSlots(full, fullMenu))).toEqual([]);
+  });
+
+  it(`adds each new component with what Discord requires, so the payload it writes lints clean`, () => {
+    let next = scene;
+    for (const [list, type] of [
+      [[...itemPath, `components`], ComponentType.Section],
+      [[...top, 0, `items`], `collapsibleItem`],
+      [[...groupPath, `components`], ComponentType.MenuActionItem],
+      [[...menuPath, `groups`], `menuGroup`],
+      [[...top, 1, `components`], ComponentType.OverflowMenu],
+      [top, ComponentType.Collapsible]
+    ] as const) {
+      next = insertChild(next, [...list], newChild(next, type)).scene;
+    }
+    const item = valueAt(next, [...top, 0, `items`, 1]) as {
+      label: string;
+      components: unknown[];
+    };
+    expect(item.label).not.toBe(``);
+    expect(item.components).toHaveLength(1);
+    const added = valueAt(next, [...groupPath, `components`, 1]) as {
+      customId: string;
+    };
+    // A menu action sends an interaction, so it needs a customId of its own.
+    expect(added.customId).not.toBe(`kick`);
+    const errors = lint(next).findings.filter(
+      (finding) => finding.severity === `error`
+    );
+    // A new text display starts empty, so only "text display is empty" errors remain.
+    expect(
+      errors.filter((finding) => finding.code !== `text-display-length`)
+    ).toEqual([]);
+  });
+
+  it(`removes a collapsible's item and a menu's group, then selects their owner when it is left empty`, () => {
+    const removed = removeAt(scene, groupPath);
+    expect(valueAt(removed.scene, [...menuPath, `groups`])).toEqual([]);
+    expect(removed.selected).toEqual(menuPath);
+    const second = insertChild(
+      scene,
+      [...top, 0, `items`],
+      newChild(scene, `collapsibleItem`)
+    ).scene;
+    expect(removeAt(second, itemPath).selected).toEqual(itemPath);
+  });
+
+  it(`duplicates and moves a menu action within its group`, () => {
+    const actions = [...groupPath, `components`];
+    const copied = duplicateAt(scene, [...actions, 0]);
+    expect(valueAt(copied.scene, [...actions, 1])).toEqual(
+      menu.groups[0].components[0]
+    );
+    expect(canMove(copied.scene, [...actions, 0], 1)).toBe(true);
+    expect(
+      lint(copied.scene).findings.map((finding) => finding.code)
+    ).toContain(`custom-id-duplicate`);
   });
 });
 
