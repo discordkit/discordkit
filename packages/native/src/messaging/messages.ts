@@ -149,7 +149,11 @@ export const sendLobbyMessage = async (
   );
 };
 
-/** Edit a DM message (keyed by the DM recipient + message id). */
+/**
+ * Edit a DM message (keyed by the DM recipient + message id).
+ *
+ * Only the author of a message can edit it. If the message does not exist, for example because it was deleted or was never sent, the SDK reports an HTTP error and the promise rejects.
+ */
 export const editUserMessage = async (
   recipientId: UserId,
   messageId: MessageId,
@@ -176,7 +180,11 @@ export const editUserMessage = async (
   );
 };
 
-/** Delete a DM message (keyed by the DM recipient + message id). */
+/**
+ * Delete a DM message (keyed by the DM recipient + message id).
+ *
+ * Only the author of a message can delete it. If the message does not exist, for example because it was already deleted or was never sent, the SDK reports an HTTP error and the promise rejects.
+ */
 export const deleteUserMessage = async (
   recipientId: UserId,
   messageId: MessageId,

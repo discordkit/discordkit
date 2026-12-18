@@ -23,7 +23,7 @@ You must also supply the Discord Social SDK shared library yourself — it can't
 
 ### Supported SDK versions
 
-There's no npm-style version constraint we can enforce on a library you bring yourself, so instead: this release is **verified against Discord Social SDK `1.11.24259`** and **needs `1.10.19337` or newer**. Discord ships patch builds of a minor as ABI-stable, drop-in binary updates (same C ABI, same archive layout), so a newer `1.11.x` works without a package upgrade — grab the latest from the Developer Portal to pick up SDK bug fixes. A new SDK **minor** may add or change API surface; those are validated and pinned here per release.
+There's no npm-style version constraint we can enforce on a library you bring yourself, so instead: this release is **verified against Discord Social SDK `1.11.25595`** and **needs `1.10.19337` or newer**. Discord ships patch builds of a minor as ABI-stable, drop-in binary updates (same C ABI, same archive layout), so a newer `1.11.x` works without a package upgrade — grab the latest from the Developer Portal to pick up SDK bug fixes. A new SDK **minor** may add or change API surface; those are validated and pinned here per release.
 
 The floor comes from the newest symbols this package binds: reading the Discord client's voice settings (`getVoiceSettings`, `onVoiceSettingsUpdated`) arrived in `1.10.19337`. On an older build those two operations fail with a missing-symbol error, and so does the voice domain of the Electron and Tauri bridges, which subscribe to settings updates as soon as they are registered.
 
