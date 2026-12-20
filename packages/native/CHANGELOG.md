@@ -6,6 +6,15 @@
 
 
 
+
+## 0.4.1
+<sub>2026-12-20</sub>
+
+- [#134](https://github.com/discordkit/discordkit/pull/134)  *(patch)* Thanks [@Saeris](https://github.com/Saeris)!
+  Internal cleanup from the `@saeris/configs` 1.7 lint rules (declaration order, named regex groups, non-mutating array methods, numeric separators). No public API or behaviour changes, with one small exception: `toBlob` and `hasSize` in `@discordkit/core` now throw a `TypeError` (still an `Error`, with the same message) for a malformed data URI.
+- [#148](https://github.com/discordkit/discordkit/pull/148)  *(patch)* Thanks [@Saeris](https://github.com/Saeris)!
+  Verified against Discord Social SDK `1.11.25595`, the December 2026 hotfix build of 1.11. Its C ABI is the same as `1.11.24259`, so nothing in the package's API changed and the minimum supported build is still `1.10.19337`. The docs of `editUserMessage` and `deleteUserMessage` now say what the SDK's own reference added in this build: only a message's author can edit or delete it, and for a message that does not exist the promise rejects with the SDK's HTTP error.
+
 ## 0.4.0
 <sub>2026-11-19</sub>
 
