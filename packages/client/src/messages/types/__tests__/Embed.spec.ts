@@ -26,4 +26,22 @@ describe(`embedSchema`, () => {
 
     expect(result.success).toBe(true);
   });
+
+  it(`parses the audio embed Discord generates for a direct link to an audio file`, () => {
+    // Discord sends `type: "audio"` with an `audio` structure for these links. An unknown type failed the whole message, and the unmodelled `audio` key was stripped, so the player's source was lost.
+    const audio = {
+      url: `https://example.com/track.mp3`,
+      proxyUrl: `https://media.discordapp.net/external/abc/track.mp3`,
+      contentType: `audio/mpeg`,
+      description: `A short track`
+    };
+
+    expect(
+      v.parse(embedSchema, {
+        type: EmbedType.AUDIO,
+        url: audio.url,
+        audio
+      })
+    ).toMatchObject({ type: `audio`, audio });
+  });
 });

@@ -84,6 +84,24 @@ export interface EmbedVideo extends v.InferOutput<typeof _embedVideoSchema> {}
  */
 export const embedVideoSchema = schema<EmbedVideo>(_embedVideoSchema);
 
+const _embedAudioSchema = v.object({
+  /** source url of audio */
+  url: v.exactOptional(url),
+  /** a proxied url of the audio */
+  proxyUrl: v.exactOptional(url),
+  /** the audio's [media type](https://en.wikipedia.org/wiki/Media_type) */
+  contentType: v.exactOptional(boundedString()),
+  /** description of the audio */
+  description: v.exactOptional(boundedString())
+});
+
+export interface EmbedAudio extends v.InferOutput<typeof _embedAudioSchema> {}
+
+/**
+ * ### [Embed Audio](https://discord.com/developers/docs/resources/message#embed-object-embed-audio-structure)
+ */
+export const embedAudioSchema = schema<EmbedAudio>(_embedAudioSchema);
+
 const _embedProviderSchema = v.object({
   /** name of provider */
   name: v.exactOptional(boundedString()),
@@ -155,6 +173,8 @@ export const embedEntries = {
   thumbnail: embedThumbnailSchema,
   /** video information */
   video: embedVideoSchema,
+  /** audio information */
+  audio: embedAudioSchema,
   /** provider information */
   provider: embedProviderSchema,
   /** author information */
@@ -173,5 +193,7 @@ export interface Embed extends v.InferOutput<typeof _embedSchema> {}
 
 /**
  * ### [Embed](https://discord.com/developers/docs/resources/message#embed-object)
+ *
+ * Discord automatically generates embeds for direct links to image, video, and audio files. Audio embeds include an inline audio player on web, desktop, and mobile.
  */
 export const embedSchema = schema<Embed>(_embedSchema);

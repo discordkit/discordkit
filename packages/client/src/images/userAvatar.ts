@@ -7,7 +7,7 @@ import { imageSizes } from "./types/ImageSizes.js";
 export const userAvatarSchema = v.object({
   user: snowflake,
   avatar: boundedString(),
-  format: v.exactOptional(v.picklist([`png`, `jpg`, `webp`, `gif`])),
+  format: v.exactOptional(v.picklist([`png`, `jpg`, `webp`, `avif`, `gif`])),
   params: v.exactOptional(
     v.object({
       size: imageSizes

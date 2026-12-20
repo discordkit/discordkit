@@ -44,7 +44,11 @@ export const modifyGuildChannelPositionsSchema = v.object({
  * > Permissions are checked per entry, based on what the entry changes:
  * >
  * > - An entry that only changes `position` requires the `MANAGE_CHANNELS` permission at the guild level (or on the channel's current parent category). It does **not** require access to the individual channel, so a full reordering may include channels the current user cannot view.
- * > - An entry that changes `parentId` requires the `MANAGE_CHANNELS` permission on that channel and on the destination (the new parent category, or the guild when moving the channel out of a category).
+ * > - An entry that changes `parentId` requires the `MANAGE_CHANNELS` permission on that channel and on the destination (the new parent category, or the guild when moving the channel out of a category), and the current user must be able to view the channel. Otherwise the request fails with a `403` response and error code `50001` (`Missing Access`). Setting `lockPermissions` additionally requires `MANAGE_ROLES`.
+ *
+ * > [!NOTE]
+ * >
+ * > An entry that changes `parentId` is recorded in the audit log as a `CHANNEL_UPDATE` for that channel. A `CHANNEL_POSITION_UPDATE` is only recorded when the request also changes a `position`.
  */
 export const modifyGuildChannelPositions: Fetcher<
   typeof modifyGuildChannelPositionsSchema,
