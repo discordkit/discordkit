@@ -142,6 +142,24 @@ describe(`modalSubmitData`, () => {
     [
       `checkbox`,
       { type: ComponentType.Checkbox, id: 2, customId: `secret`, value: true }
+    ],
+    [
+      `color picker`,
+      {
+        type: ComponentType.ColorPicker,
+        id: 2,
+        customId: `accent_color`,
+        value: 5_763_719
+      }
+    ],
+    [
+      `color picker left unset`,
+      {
+        type: ComponentType.ColorPicker,
+        id: 4,
+        customId: `banner_color`,
+        value: null
+      }
     ]
   ])(`parses a submitted %s`, (_, component) => {
     // Each interactive modal component has its own response shape; a submission containing any of them must parse, or the app cannot read what the user entered.
@@ -217,6 +235,23 @@ describe(`modalSubmitData`, () => {
             customId: `game_feedback`,
             style: 2,
             label: `Feedback`
+          })
+        ]
+      }).success
+    ).toBe(false);
+  });
+
+  it(`rejects a submitted color outside RGB`, () => {
+    // A color comes back as an RGB integer from 0x000000 to 0xFFFFFF; anything else is not a color the picker can produce.
+    expect(
+      v.safeParse(modalSubmitData, {
+        customId: `team_setup`,
+        components: [
+          label(1, {
+            type: ComponentType.ColorPicker,
+            id: 2,
+            customId: `accent_color`,
+            value: 0x1_00_00_00
           })
         ]
       }).success

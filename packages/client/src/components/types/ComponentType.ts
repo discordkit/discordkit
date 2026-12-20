@@ -43,7 +43,15 @@ export enum ComponentType {
   /** Multi-selectable group of checkboxes (Style: `Interactive`, Usage: `Modal`) */
   CheckboxGroup = 22,
   /** Single checkbox for yes/no choice (Style: `Interactive`, Usage: `Modal`) */
-  Checkbox = 23
+  Checkbox = 23,
+  /** Expandable group of components (Style: `Layout`, Usage: `Message`) */
+  Collapsible = 24,
+  /** Menu for additional actions (Style: `Interactive`, Usage: `Message`) */
+  OverflowMenu = 25,
+  /** Action item for an Overflow Menu (Style: `Interactive`, Usage: `Message`) */
+  MenuActionItem = 26,
+  /** Color selection input (Style: `Interactive`, Usage: `Modal`) */
+  ColorPicker = 28
 }
 
 export const componentTypeSchema = v.enum_(ComponentType);

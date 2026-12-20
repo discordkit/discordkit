@@ -1,7 +1,7 @@
 import { http } from "msw";
 import { type SetupServer, setupServer } from "msw/node";
 import { Valimock, type ValimockOptions } from "valimock";
-import { isOfType, isOfKind, getTitle } from "valibot";
+import { isOfType, isOfKind, getTitle, safeParse } from "valibot";
 import type {
   InferInput,
   TransformAction,
@@ -13,7 +13,11 @@ import type {
   InferOutput,
   SchemaWithPipe,
   SchemaWithPipeAsync,
-  TitleAction
+  TitleAction,
+  VariantOptions,
+  VariantOptionsAsync,
+  VariantSchema,
+  VariantSchemaAsync
 } from "valibot";
 import { Snowflake } from "nodejs-snowflake";
 import { faker } from "@faker-js/faker";
@@ -115,6 +119,16 @@ type CreateMockReturn<
   : TResult extends Schema
     ? { config: null; expected: InferOutput<TResult> }
     : { config: null; expected: null };
+
+/** How many of a variant's options to mock before handing back one that fails the variant. */
+const VARIANT_ATTEMPTS = 8;
+
+const isVariant = (
+  schema: Schema
+): schema is
+  | VariantSchema<string, VariantOptions<string>, undefined>
+  | VariantSchemaAsync<string, VariantOptionsAsync<string>, undefined> =>
+  schema.type === `variant`;
 
 interface Flags {
   [key: string]: number | bigint | string;
@@ -254,6 +268,19 @@ export class MockUtils {
           throw new Error(
             `Unhandled custom schema: ${getTitle(reference) ?? reference.expects}`
           );
+        },
+        // Valimock retries a union's options until one passes the union, but mocks a variant from one random option and stops there. A rule that spans fields, such as an overflow menu's limit of 8 items across all its groups, then breaks in a good share of mocks, and about 4 in 10 generated messages failed their own schema. So mock a variant the way Valimock mocks a union. After the last attempt the failing mock is returned as it is, so a variant that no option can satisfy still fails its test.
+        variant: (reference, options, mock): unknown => {
+          if (!isVariant(reference) || !mock) return undefined;
+          const random = options?.faker ?? faker;
+          let value: unknown;
+          for (let attempt = 0; attempt < VARIANT_ATTEMPTS; attempt++) {
+            value = mock(random.helpers.arrayElement(reference.options));
+            if (reference.async || safeParse(reference, value).success) {
+              return value;
+            }
+          }
+          return value;
         }
       }
     }).mock(schema);
