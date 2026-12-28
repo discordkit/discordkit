@@ -7,7 +7,7 @@ import { imageSizes } from "./types/ImageSizes.js";
 export const guildIconSchema = v.object({
   guild: snowflake,
   icon: boundedString(),
-  format: v.exactOptional(v.picklist([`png`, `jpg`, `webp`, `gif`])),
+  format: v.exactOptional(v.picklist([`png`, `jpg`, `webp`, `avif`, `gif`])),
   params: v.exactOptional(
     v.object({
       size: imageSizes

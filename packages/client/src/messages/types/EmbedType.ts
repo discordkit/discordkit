@@ -10,6 +10,8 @@ export enum EmbedType {
   IMAGE = `image`,
   /** video embed */
   VIDEO = `video`,
+  /** audio embed rendered with an inline audio player */
+  AUDIO = `audio`,
   /** animated gif image embed rendered as a video embed */
   GIF = `gifv`,
   /** article embed */

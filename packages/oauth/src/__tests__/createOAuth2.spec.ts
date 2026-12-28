@@ -117,6 +117,19 @@ describe(`createOAuth2`, () => {
       expect(sentAuth).toBe(`Basic ${btoa(`123456789:super-secret`)}`);
     });
 
+    it(`resolves a bot-only authorization's empty scope to no scopes`, async () => {
+      // WHY: `bot` adds the bot to a guild but is not an access token scope, so Discord returns `"scope": ""` when only `bot` was requested. Splitting that naively yields `[""]`, a scope that does not exist.
+      server.use(
+        http.post(TOKEN_URL, () =>
+          HttpResponse.json({ ...rawToken, scope: `` })
+        )
+      );
+
+      const tokens = await discord.validateAuthorizationCode(`the-code`);
+
+      expect(tokens.scope).toStrictEqual([]);
+    });
+
     it(`surfaces Discord's error code, description, and an actionable hint`, async () => {
       // WHY: a good error tells the caller what failed, why, and what to do —
       // not just a status code. We assert all three layers are present so a
