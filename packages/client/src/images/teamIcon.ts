@@ -7,7 +7,7 @@ import { imageSizes } from "./types/ImageSizes.js";
 export const teamIconSchema = v.object({
   team: snowflake,
   icon: boundedString(),
-  format: v.exactOptional(v.picklist([`png`, `jpg`, `webp`])),
+  format: v.exactOptional(v.picklist([`png`, `jpg`, `webp`, `avif`])),
   params: v.exactOptional(
     v.object({
       size: imageSizes
