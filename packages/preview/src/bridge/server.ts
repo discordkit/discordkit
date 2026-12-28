@@ -131,6 +131,9 @@ const sleep = async (ms: number): Promise<void> =>
     setTimeout(resolve, ms);
   });
 
+/** How long a file the watcher finds empty is given to be filled before the empty file is announced. Long enough for a slow writer on a busy machine, short enough that a file someone really emptied still shows about a third of a second after they emptied it. */
+const emptyGraceMs = 250;
+
 /** What one read of the file found: its bytes, or that it is not there. */
 type Read = { exists: true; bytes: Buffer } | { exists: false };
 
@@ -372,10 +375,21 @@ export const startStudioServer = async ({
     }
   };
 
-  const refresh = async (): Promise<FileSnapshot> =>
+  /**
+   * Reads the file and announces it when it has changed. With `settle`, a file found newly empty is read once more after {@link emptyGraceMs} before anything is announced: most programs save by emptying a file and then writing it, and a read can land in between. Announcing that moment would show the browser an empty file and then the real change, as two changes, so one undo would not take the save back.
+   */
+  const refresh = async ({
+    settle = false
+  }: { settle?: boolean } = {}): Promise<FileSnapshot> =>
     exclusive(async () => {
       if (file === undefined) return snapshotOf({ exists: false });
-      const next = snapshotOf(await readBytes(file));
+      let read = await readBytes(file);
+      const alreadyEmpty = current?.exists === true && current.text === ``;
+      if (settle && read.exists && read.bytes.length === 0 && !alreadyEmpty) {
+        await sleep(emptyGraceMs);
+        read = await readBytes(file);
+      }
+      const next = snapshotOf(read);
       if (!same(current, next)) {
         current = next;
         broadcast(next);
@@ -438,7 +452,7 @@ export const startStudioServer = async ({
   /** A change the watcher reported. A read that fails here (the file mid-replace for longer than the retries) is dropped: the next event or poll reads it again. */
   const onFileEvent = async (): Promise<void> => {
     try {
-      await refresh();
+      await refresh({ settle: true });
     } catch {
       // See above.
     }
