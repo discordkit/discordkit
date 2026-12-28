@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import {
   mkdir,
   mkdtemp,
+  open,
   readFile,
   rename,
   rm,
@@ -485,6 +486,59 @@ describe(`the Studio file bridge`, () => {
           exists: true,
           text: again
         });
+      } finally {
+        stream.close();
+      }
+    });
+
+    it(`announces a save caught half-written once, as the finished file`, async () => {
+      const stream = await listen(server.url);
+      try {
+        await until(() => stream.events.length === 1, {
+          what: `the first snapshot`
+        });
+        // What `writeFile` and a shell's `>` do, with the writer held up in the middle for longer than the bridge waits before it reads: the file is emptied, and only later written.
+        const edited = `{"messages":[]}`;
+        const handle = await open(file, `w`);
+        try {
+          await new Promise((resolve) => {
+            setTimeout(resolve, 120);
+          });
+          await handle.write(edited);
+        } finally {
+          await handle.close();
+        }
+        await until(
+          () => {
+            const last = stream.events.at(-1);
+            return last?.exists === true && last.text === edited;
+          },
+          { what: `the finished file` }
+        );
+        // The empty moment announced as well would be two changes for one save, and Studio's undo would take back only the second, leaving the file as the other program wrote it.
+        expect(
+          stream.events.map((event) => (event.exists ? event.text : null))
+        ).toStrictEqual([sceneText, edited]);
+      } finally {
+        stream.close();
+      }
+    });
+
+    it(`still announces a file that was emptied and left empty, within a second`, async () => {
+      const stream = await listen(server.url);
+      try {
+        await until(() => stream.events.length === 1, {
+          what: `the first snapshot`
+        });
+        await writeFile(file, ``);
+        const took = await until(
+          () => {
+            const last = stream.events.at(-1);
+            return last?.exists === true && last.text === ``;
+          },
+          { what: `the empty file to be announced` }
+        );
+        expect(took).toBeLessThan(1000);
       } finally {
         stream.close();
       }
