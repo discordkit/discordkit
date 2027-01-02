@@ -9,6 +9,9 @@ import type { SceneContext } from "../scene.js";
  */
 export type AssetUrl = (reference: string) => string | null;
 
+/** Selects the element the Node renderer screenshots: a scene's root, which also bounds what a played scene listens to. */
+export const sceneSelector = `[data-discordkit-preview-scene]`;
+
 export const browserAssetUrl: AssetUrl = (reference) =>
   reference.startsWith(`attachment://`) ? null : reference;
 

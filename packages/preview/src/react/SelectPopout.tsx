@@ -1,8 +1,10 @@
-import { useMemo, type ReactElement } from "react";
+import { useMemo, useRef, type ReactElement } from "react";
 import type { SelectOption } from "@discordkit/client/components/types/SelectOption";
 import type { StringSelect } from "@discordkit/client/components/types/StringSelect";
 import { CheckIcon, SelectedIcon } from "./icons.js";
+import { useOpenSelectControls, usePopoutPlay } from "./OpenSelect.js";
 import { PartialEmoji } from "./PartialEmoji.js";
+import { activation } from "./PlayContext.js";
 import { isMultiSelect } from "./StringSelect.js";
 import styles from "./SelectPopout.module.css";
 
@@ -68,10 +70,27 @@ export const SelectPopout = ({
     (): Record<string, string> => ({ positionAnchor: anchorName }),
     [anchorName]
   );
+  const ref = useRef<HTMLDivElement>(null);
+  const popout = usePopoutPlay(ref);
+  const controls = useOpenSelectControls();
+  // What was chosen while playing, else the options the payload marks `default`.
+  const chosen = controls?.chosen(select);
   return (
-    <div className={styles.popout} style={style} {...overlay}>
+    <div
+      ref={ref}
+      className={styles.popout}
+      style={style}
+      {...overlay}
+      {...(popout.interactive
+        ? { role: `listbox`, "aria-multiselectable": multi || undefined }
+        : {})}
+      {...popout.props}
+    >
       {select.options.map((option, index) => {
-        const selected = option.default === true;
+        const selected =
+          chosen === undefined
+            ? option.default === true
+            : chosen.includes(option.value);
         const classes = [
           styles.option,
           selected ? styles.selected : ``,
@@ -84,6 +103,19 @@ export const SelectPopout = ({
             // oxlint-disable-next-line react/no-array-index-key -- payload order is the identity; option values are not guaranteed unique.
             key={index}
             className={classes}
+            {...(popout.interactive && controls !== null
+              ? {
+                  role: `option`,
+                  "aria-selected": selected,
+                  ...activation(() => {
+                    controls.choose(select, option.value);
+                    // A single choice closes the list, so focus goes back to the select.
+                    if (!multi) popout.close(true);
+                  }),
+                  // The arrow keys move between options; Tab does not stop on each.
+                  tabIndex: -1
+                }
+              : {})}
           >
             <OptionContent option={option} />
             {multi ? (

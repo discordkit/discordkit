@@ -1,4 +1,5 @@
 export * from "./Scene.js";
+export * from "./Play.js";
 export * from "./Message.js";
 export * from "./MessageComponents.js";
 export * from "./ClassicComponents.js";

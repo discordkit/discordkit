@@ -1,6 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
 import type { FieldProblem } from "../modal.js";
 import { useInspect } from "./Inspect.js";
+import { FieldTitleContext } from "./ModalContext.js";
 import styles from "./FieldFrame.module.css";
 
 export interface FieldFrameProps {
@@ -63,7 +64,7 @@ export const FieldFrame = ({
       <div className={styles.description}>{description}</div>
     )}
     <div className={styles.control} data-error={problem ? `true` : undefined}>
-      {children}
+      <FieldTitleContext value={title}>{children}</FieldTitleContext>
     </div>
     {problem ? (
       <div className={styles.error} role="alert">

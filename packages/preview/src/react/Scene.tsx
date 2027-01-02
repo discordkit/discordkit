@@ -18,8 +18,7 @@ import {
 import tokens from "./tokens.module.css";
 import styles from "./Scene.module.css";
 
-/** Selects the element the Node renderer screenshots. */
-export const sceneSelector = `[data-discordkit-preview-scene]`;
+export { sceneSelector } from "./SceneContext.js";
 
 /** A scene is both the data and the props of the component that draws it, so the one name serves for both. */
 export type Scene = SceneData;
