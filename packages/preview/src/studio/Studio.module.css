@@ -1,32 +1,29 @@
-/* Wide and medium windows: the app fills the window and each column scrolls on its own, so the preview never scrolls away from the JSON beside it. */
+/* Wide windows: Figma's arrangement. The app fills the window: the top bar, then the Layers panel, the canvas with the findings drawer under it, and the Design panel, each scrolling on its own. */
 .app {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
   /* Without this, the long file path in the top bar would widen the one column past the window. */
   grid-template-columns: minmax(0, 1fr);
   height: 100dvh;
   overflow: hidden;
 }
 
-/* Narrow windows: one column, preview first, and the page scrolls. */
+/* Narrow windows: one column, canvas first, and the page scrolls. */
 .appStacked {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
 }
 
-.workspace,
-.workspaceWide {
-  display: grid;
-  min-height: 0;
-}
-
+/* The side panels set their own widths (they can be dragged); the canvas takes the rest. */
 .workspace {
-  grid-template-columns: minmax(320px, 38%) minmax(0, 1fr);
-}
-
-.workspaceWide {
-  grid-template-columns: minmax(340px, 30%) minmax(0, 1fr) minmax(300px, 24%);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  /* One row, as tall as the window leaves: a panel's long content scrolls inside it rather than stretching the row past the window. */
+  grid-template-rows: minmax(0, 1fr);
+  /* The app's last row, the one that takes the window's remaining height. Named, not left to placement: the banner's row above it is empty unless there is a conflict, and the workspace would otherwise fall into it and be only as tall as its content. */
+  grid-row: 3;
+  min-height: 0;
 }
 
 .workspaceStacked {
@@ -34,28 +31,27 @@
   flex-direction: column;
 }
 
-.workspaceStacked > :first-child {
-  min-height: 60dvh;
-}
-
-.side {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
+/* The canvas over the findings drawer. */
+.center {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   min-width: 0;
   min-height: 0;
-  border-right: 1px solid var(--st-border);
-  background: var(--st-canvas);
 }
 
-.workspaceStacked .side {
-  border-top: 1px solid var(--st-border);
-  border-right: 0;
+.workspaceStacked .center {
+  height: 85dvh;
 }
 
-/* The conflict banner sits above the tabs, so it is in view whichever one the person was editing in. */
+/* Where the canvas will be while the file's path, which its arrangement is kept under, is still loading. */
+.canvasPending {
+  background: var(--st-surface-sunken);
+}
+
+/* The conflict banner sits under the top bar, so it is in view whichever panel the person was editing in. */
 .banner {
-  padding: var(--st-space-4) var(--st-space-5) 0;
+  padding: var(--st-space-4) var(--st-space-5);
+  border-bottom: 1px solid var(--st-border);
   background: var(--st-surface);
 }
 
@@ -66,12 +62,22 @@
   min-height: 0;
 }
 
+/* A panel's tabs. The end of the row is left for the panel's fold button. */
 .tabList {
   display: flex;
   gap: var(--st-space-1);
-  padding: var(--st-space-3) var(--st-space-5) 0;
+  padding: var(--st-space-3) calc(var(--st-control-height) + var(--st-space-5))
+    0 var(--st-space-5);
   border-bottom: 1px solid var(--st-border);
   background: var(--st-surface);
+}
+
+/* The JSON and TypeScript tabs inside Code. */
+.subTabList {
+  display: flex;
+  gap: var(--st-space-1);
+  padding: var(--st-space-2) var(--st-space-5) 0;
+  border-bottom: 1px solid var(--st-border);
 }
 
 .tab {
@@ -144,30 +150,22 @@
   outline-offset: -2px;
 }
 
-/* In one column the page scrolls, so the panel needs a height of its own for the JSON to fill. */
-.workspaceStacked .tabPanel {
+/* Code holds tabs of its own, each scrolling inside it. */
+.codePanel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  outline: none;
+}
+
+/* In one column the page scrolls, so a panel needs a height of its own for the JSON to fill. */
+.appStacked .tabs {
   flex: none;
   height: 75dvh;
 }
 
-.findingsColumn {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: var(--st-space-4);
-  min-width: 0;
-  min-height: 0;
-  overflow: auto;
-  padding: var(--st-space-5);
-  border-left: 1px solid var(--st-border);
-  background: var(--st-canvas);
-}
-
-.columnHeading {
-  margin: 0;
-  color: var(--st-text-muted);
-  font-size: var(--st-text-xs);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+.appStacked .tabs .tabs {
+  flex: 1;
+  height: auto;
 }

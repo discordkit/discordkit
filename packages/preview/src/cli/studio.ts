@@ -7,6 +7,7 @@ import {
   StudioServerError,
   preferredPort
 } from "../bridge/server.js";
+import { licenseKeyVariable } from "../bridge/protocol.js";
 import {
   CliError,
   exitCodes,
@@ -39,6 +40,17 @@ Options:
                      msedge, …), as render --channel takes it. Default:
                      Playwright's Chromium.
   -h, --help         Show this help.
+
+Environment:
+      ${licenseKeyVariable}
+                     A tldraw licence key for Studio's canvas. It is handed to
+                     the page each time Studio starts and is never saved.
+
+Studio's canvas is tldraw (https://tldraw.dev), which is not MIT licensed like
+the rest of this package. Its licence lets you use it free for development.
+Anyone using Studio beyond that needs a tldraw licence of their own, given in
+${licenseKeyVariable}. Without a key the canvas shows tldraw's watermark. The
+licence's full text is TLDRAW_LICENSE.md in this package.
 
 Exit status: 0 stopped with Ctrl+C, 2 could not start.`;
 
@@ -120,7 +132,8 @@ export const runStudio = async (args: readonly string[]): Promise<number> => {
       file,
       staticDir,
       port,
-      channel: values.channel
+      channel: values.channel,
+      licenseKey: process.env[licenseKeyVariable]
     });
   } catch (error) {
     if (error instanceof StudioServerError) {

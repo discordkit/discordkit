@@ -1,0 +1,84 @@
+.pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-5);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--st-text-lg);
+  font-weight: 600;
+}
+
+.hint {
+  margin: 0;
+  color: var(--st-text-muted);
+  font-size: var(--st-text-sm);
+}
+
+.frames {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-3);
+}
+
+.subheading {
+  margin: 0;
+  font-size: var(--st-text-sm);
+  font-weight: 600;
+}
+
+.frameList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--st-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.controls {
+  display: flex;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--st-space-5);
+}
+
+.note {
+  margin: 0;
+  max-width: 80ch;
+  color: var(--st-text-muted);
+  font-size: var(--st-text-sm);
+}
+
+/* A bare payload's note, with the way to make the file a scene beside it. */
+.convert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--st-space-3) var(--st-space-5);
+}
+
+.note code {
+  font-family: var(--st-font-code);
+  font-size: var(--st-text-xs);
+}
+
+.staleNote {
+  margin: 0;
+  color: var(--st-warn);
+  font-size: var(--st-text-sm);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

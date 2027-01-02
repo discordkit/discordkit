@@ -914,6 +914,15 @@ describe(`discordkit-preview`, () => {
       expect(error.message).toMatch(/create the file first/);
     });
 
+    it(`says its canvas is tldraw under tldraw's own licence, where the text is and how to give a key, since that licence asks it of anyone shipping the canvas`, async () => {
+      const result = await run([`studio`, `--help`]);
+      expect(result.code).toBe(0);
+      expect(result.stdout).toMatch(/canvas is tldraw[\s\S]+not MIT licensed/);
+      expect(result.stdout).toMatch(/needs a tldraw licence of their own/);
+      expect(result.stdout).toContain(`TLDRAW_LICENSE.md`);
+      expect(result.stdout).toContain(`TLDRAW_LICENSE_KEY`);
+    });
+
     it(`cannot edit standard input, since it writes back to the file it reads`, async () => {
       const result = await run([`studio`, `-`, `--no-open`]);
       expect(result.code).toBe(2);

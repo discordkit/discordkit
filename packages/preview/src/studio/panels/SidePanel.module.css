@@ -1,0 +1,125 @@
+.panel {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--st-canvas);
+}
+
+.panel[data-side="left"] {
+  border-right: 1px solid var(--st-border);
+}
+
+.panel[data-side="right"] {
+  border-left: 1px solid var(--st-border);
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.stacked {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--st-border);
+  background: var(--st-canvas);
+}
+
+/* Folded: a narrow strip with the button that unfolds it. */
+.collapsed {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 40px;
+  padding-top: var(--st-space-3);
+  background: var(--st-surface);
+}
+
+.collapsed[data-side="left"] {
+  border-right: 1px solid var(--st-border);
+}
+
+.collapsed[data-side="right"] {
+  border-left: 1px solid var(--st-border);
+}
+
+/* The fold button sits at the end of the panel's tab row (whose tab list leaves room for it). */
+.fold,
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--st-control-height);
+  height: var(--st-control-height);
+  padding: 0;
+  border: 0;
+  border-radius: var(--st-radius-sm);
+  background: transparent;
+  color: var(--st-text-muted);
+  cursor: default;
+  outline: none;
+}
+
+.fold {
+  position: absolute;
+  top: var(--st-space-3);
+  right: var(--st-space-4);
+}
+
+.fold[data-hovered],
+.toggle[data-hovered] {
+  background: var(--st-surface-hover);
+  color: var(--st-text);
+}
+
+.fold[data-focus-visible],
+.toggle[data-focus-visible] {
+  outline: var(--st-focus-width) solid var(--st-focus);
+  outline-offset: 1px;
+}
+
+.icon {
+  width: 16px;
+  height: 16px;
+}
+
+.icon[data-side="right"] {
+  scale: -1 1;
+}
+
+/* The inner edge, wide enough to grab, over the border. */
+.splitter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 8px;
+  cursor: col-resize;
+  outline: none;
+  touch-action: none;
+}
+
+.panel[data-side="left"] .splitter {
+  right: -4px;
+}
+
+.panel[data-side="right"] .splitter {
+  left: -4px;
+}
+
+.splitter:hover,
+.splitter:focus-visible {
+  background: linear-gradient(
+    to right,
+    transparent 3px,
+    var(--st-accent) 3px 5px,
+    transparent 5px
+  );
+}

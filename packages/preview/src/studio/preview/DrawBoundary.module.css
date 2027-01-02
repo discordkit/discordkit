@@ -1,0 +1,23 @@
+.undrawn {
+  display: flex;
+  flex-direction: column;
+}
+
+.undrawnMessage {
+  box-sizing: border-box;
+  max-width: 600px;
+  margin: 0;
+  padding: var(--st-space-4) var(--st-space-5);
+  border-left: 3px solid var(--st-error);
+  background: var(--st-error-soft);
+  color: var(--st-text);
+  font-family: var(--st-font-ui);
+  font-size: var(--st-text-sm);
+  line-height: 1.45;
+}
+
+.stale {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+  pointer-events: none;
+}

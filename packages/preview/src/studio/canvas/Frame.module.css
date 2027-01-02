@@ -1,0 +1,205 @@
+/*
+ * One frame on the canvas: its name above it and its drawing at the chat column's real width. The camera scales the whole frame; the name and the highlight labels are scaled back by `--tl-zoom` (set by tldraw on the canvas) so they read at one size on screen at every zoom, as a Figma frame's name does.
+ *
+ * `--highlight-rgb` is the colour of what is picked in a frame: react-grab's magenta, which stands out on Discord's four themes and against its blurple buttons. It is for the frames' contents only, never Studio's own controls.
+ */
+.frame {
+  --highlight-rgb: 210 57 192;
+  --highlight: rgb(var(--highlight-rgb));
+  --highlight-fill: rgb(var(--highlight-rgb) / 0.08);
+  --highlight-line: rgb(var(--highlight-rgb) / 0.5);
+  /* The label's fill: the same hue, dark enough for white text at 6.8:1. */
+  --highlight-strong: rgb(160 28 146);
+  --highlight-glide: 90ms;
+  --highlight-fade: 125ms;
+
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+@supports (color: color(display-p3 0 0 0)) {
+  .frame {
+    --highlight: color(display-p3 0.84 0.19 0.78);
+    --highlight-fill: color(display-p3 0.84 0.19 0.78 / 0.08);
+    --highlight-line: color(display-p3 0.84 0.19 0.78 / 0.5);
+    --highlight-strong: color(display-p3 0.62 0.11 0.57);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame {
+    --highlight-glide: 0ms;
+  }
+}
+
+/* The frame's name, above its top-left corner. The row is as wide as the frame on screen, so slice 10c's Play and Reset can sit at its right end. */
+.heading {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--st-space-4);
+  width: calc(100% * var(--tl-zoom, 1));
+  height: 28px;
+  padding-bottom: var(--st-space-3);
+  transform: scale(calc(1 / var(--tl-zoom, 1)));
+  transform-origin: bottom left;
+}
+
+/* The name takes the pointer, as any visible control does; the press goes on up to tldraw's canvas, which finds the frame's label there and selects or moves the frame. */
+.name {
+  overflow: hidden;
+  pointer-events: auto;
+  color: var(--st-text-muted);
+  font-family: var(--st-font-ui);
+  font-size: var(--st-text-sm);
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.selectedFrame .name {
+  color: var(--st-accent);
+}
+
+.body {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: var(--frame-width);
+}
+
+/*
+ * The preview's own box. `all: initial` resets every inherited property (font, colour, line height) to the browser's initial value, as on the blank page the Node renderer draws into, so nothing of Studio's text styles reaches it. Custom properties are not reset by `all`, which is safe because Studio's are all prefixed `--st-`.
+ *
+ * The brand font is set to the bundled Noto Sans, as the Node renderer does without a gg sans of its own, so a gg sans installed on this machine does not make Studio differ from `render`.
+ */
+.drawing,
+.drawingStill {
+  all: initial;
+  display: block;
+  width: var(--frame-width);
+  box-shadow:
+    0 0 0 1px var(--st-border),
+    var(--st-shadow);
+  pointer-events: auto;
+  --dkp-font-brand: "Noto Sans Variable";
+  --dkp-font-code-brand: "Source Code Pro";
+}
+
+/* Under the hand tool the drawing lets every press through to the canvas, which pans. */
+.drawingStill {
+  pointer-events: none;
+}
+
+/* Where a phone's first screen of chat ends, roughly: Studio's marks at both sides of the drawing, shown only when the drawing reaches them. Each is 12px long, inside the 16px every layout leaves empty at each side of a message, so it never covers what the message draws (as `foldMarkWidth` in `Sheet.tsx`). */
+.fold {
+  position: absolute;
+  top: var(--frame-fold);
+  right: 0;
+  left: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.fold span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 2px;
+  background: var(--st-warn);
+}
+
+.fold span + span {
+  right: 0;
+  left: auto;
+}
+
+.fold[hidden] {
+  display: none;
+}
+
+/*
+ * The highlights: Studio's own elements laid over the drawing, never styles inside it, and they take no pointer events, so the drawing stays exactly what `render` draws and every press reaches it. Each glides from one component to the next and fades in and out; the first time one is shown it appears in place (`data-jump`).
+ */
+.hover,
+.selected {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    translate var(--highlight-glide) ease-out,
+    width var(--highlight-glide) ease-out,
+    height var(--highlight-glide) ease-out,
+    opacity var(--highlight-fade) ease-out;
+}
+
+.hover[data-jump],
+.selected[data-jump] {
+  transition: opacity var(--highlight-fade) ease-out;
+}
+
+.hover[data-shown],
+.selected[data-shown] {
+  opacity: 1;
+}
+
+/* Under the pointer: a light fill and a dashed line, so it is told apart from the selection at a glance. */
+.hover {
+  border: 1px dashed var(--highlight-line);
+  background: var(--highlight-fill);
+}
+
+/* Selected: a solid line in the full colour. */
+.selected {
+  border: 2px solid var(--highlight);
+  background: var(--highlight-fill);
+}
+
+/* What the highlight is on, in the Layers tree's words, a few pixels above it (or below, when the frame has no room above). */
+.label {
+  position: absolute;
+  bottom: calc(100% + 4px / var(--tl-zoom, 1));
+  left: 0;
+  max-width: 320px;
+  padding: 1px var(--st-space-3);
+  overflow: hidden;
+  border-radius: var(--st-radius-sm);
+  background: var(--highlight-strong);
+  color: #ffffff;
+  font-family: var(--st-font-ui);
+  font-size: var(--st-text-xs);
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transform: scale(calc(1 / var(--tl-zoom, 1)));
+  transform-origin: bottom left;
+}
+
+.label[data-below] {
+  top: calc(100% + 4px / var(--tl-zoom, 1));
+  bottom: auto;
+  transform-origin: top left;
+}
+
+.hover .label {
+  background: var(--st-surface-raised);
+  color: var(--st-text);
+  box-shadow: 0 0 0 1px var(--highlight-line);
+}
+
+.empty {
+  margin: 0;
+  padding: var(--st-space-7);
+  color: var(--st-text-muted);
+  font-family: var(--st-font-ui);
+  font-size: var(--st-text-md);
+}

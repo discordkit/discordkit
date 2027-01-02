@@ -49,3 +49,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## tldraw 5.7.0
+
+- Project: https://github.com/tldraw/tldraw (published on npm as `tldraw` and `@tldraw/editor`), by tldraw, Inc.
+- Licence: the tldraw license, which is not an open-source licence. Its full text is in `TLDRAW_LICENSE.md` beside this file, as the licence requires.
+- Used in: Studio's canvas (`src/studio/canvas/`), bundled into `dist/studio`. The library subpaths, the Node renderer and every command other than `studio` do not include it.
+
+The licence lets you use tldraw free of charge in a development environment, which is how Studio runs: on your own machine, on 127.0.0.1. Anyone using Studio beyond that needs a tldraw licence of their own from https://tldraw.dev, given to Studio in the `TLDRAW_LICENSE_KEY` environment variable when it starts. Without a key, the canvas shows tldraw's watermark, which this package leaves in place and does not hide. Six of the smaller packages that come with it (`@tldraw/state`, `@tldraw/state-react`, `@tldraw/store`, `@tldraw/tlschema`, `@tldraw/utils` and `@tldraw/validate`) are MIT licensed.

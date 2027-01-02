@@ -141,6 +141,7 @@ describe(`the structured editor`, () => {
       page.getByRole(`textbox`, { name: `Content` }),
       `## From the form`
     );
+    await userEvent.click(page.getByRole(`tab`, { name: `Code` }));
     await userEvent.click(page.getByRole(`tab`, { name: `JSON` }));
     const jsonEditor = page.getByRole(`textbox`, { name: `Scene JSON` });
     await expect
@@ -150,7 +151,7 @@ describe(`the structured editor`, () => {
       jsonEditor,
       card.replace(`## Question 4`, `## From the JSON`)
     );
-    await userEvent.click(page.getByRole(`tab`, { name: `Edit` }));
+    await userEvent.click(page.getByRole(`tab`, { name: `Design` }));
     await expect
       .element(page.getByRole(`textbox`, { name: `Content` }))
       .toHaveValue(`## From the JSON`);
@@ -273,7 +274,9 @@ describe(`the structured editor`, () => {
     mount(file.backend);
     await drawn(`Question 4`);
     await userEvent.click(row(/^Container/));
-    await userEvent.click(page.getByRole(`button`, { name: /^Add/ }));
+    await userEvent.click(
+      page.getByRole(`button`, { name: `Add`, exact: true })
+    );
     const inside = page
       .getByRole(`group`, { name: /Inside Container/ })
       .getByRole(`menuitem`);
@@ -305,7 +308,9 @@ describe(`the structured editor`, () => {
     mount(file.backend);
     await drawn(`Question 4`);
     await userEvent.click(row(/^Container/));
-    await userEvent.click(page.getByRole(`button`, { name: /^Add/ }));
+    await userEvent.click(
+      page.getByRole(`button`, { name: `Add`, exact: true })
+    );
     await userEvent.click(
       page.getByRole(`menuitem`, { name: `Collapsible` }).first()
     );
@@ -346,7 +351,9 @@ describe(`the structured editor`, () => {
     mount(file.backend);
     await drawn(`Question 4`);
     await userEvent.click(row(/^Action Row/));
-    await userEvent.click(page.getByRole(`button`, { name: /^Add/ }));
+    await userEvent.click(
+      page.getByRole(`button`, { name: `Add`, exact: true })
+    );
     // A select takes a row to itself, so a row of buttons offers it only as unavailable.
     await expect
       .element(page.getByRole(`menuitem`, { name: /^String Select/ }))
@@ -417,6 +424,8 @@ describe(`the structured editor`, () => {
     );
     mount(file.backend);
     await drawn(`Hello`);
+    // Studio opens with nothing selected; the message's row shows its form.
+    await userEvent.click(row(/^Message/));
     await userEvent.click(page.getByRole(`button`, { name: /^Classic/ }));
     await userEvent.click(page.getByRole(`option`, { name: `Components V2` }));
     const dialog = page.getByRole(`alertdialog`);
@@ -526,7 +535,7 @@ describe(`the structured editor`, () => {
     );
     mount(file.backend);
     await drawn(`Question 4`);
-    await userEvent.click(page.getByRole(`tab`, { name: /Findings/ }));
+    // The findings are in the drawer under the canvas, open from the start.
     await userEvent.click(
       page.getByRole(`button`, { name: /button-label-length/ })
     );
@@ -568,6 +577,7 @@ describe(`the structured editor`, () => {
     });
     expect(file.saves).toEqual([]);
     // The person's version is kept, as JSON, until they choose.
+    await userEvent.click(page.getByRole(`tab`, { name: `Code` }));
     await userEvent.click(page.getByRole(`tab`, { name: `JSON` }));
     await expect
       .element(page.getByRole(`textbox`, { name: `Scene JSON` }))

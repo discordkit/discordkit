@@ -62,7 +62,8 @@
   "files": [
     "bin/**/*",
     "dist/**/*",
-    "THIRD_PARTY_NOTICES.md"
+    "THIRD_PARTY_NOTICES.md",
+    "TLDRAW_LICENSE.md"
   ],
   "sideEffects": [
     "**/*.css"
@@ -81,6 +82,7 @@
     "react-aria-components": "catalog:",
     "react-dom": "catalog:",
     "react-hook-form": "^7.92.0",
+    "tldraw": "^5.7.0",
     "typescript": "catalog:",
     "valibot": "catalog:"
   },

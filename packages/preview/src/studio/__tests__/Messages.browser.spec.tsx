@@ -98,7 +98,9 @@ describe(`several messages`, () => {
     );
     mount(file.backend);
     await userEvent.click(row(/^Message/));
-    await userEvent.click(page.getByRole(`button`, { name: /^Add/ }));
+    await userEvent.click(
+      page.getByRole(`button`, { name: `Add`, exact: true })
+    );
     await userEvent.click(
       page.getByRole(`menuitem`, { name: /^Components V2 message/ })
     );
@@ -172,7 +174,7 @@ describe(`several messages`, () => {
         })
       ).backend
     );
-    await userEvent.click(page.getByRole(`tab`, { name: /^Findings/ }));
+    // The findings are in the drawer under the canvas, open from the start.
     const findings = page.getByRole(`list`, { name: `Findings in Message 1` });
     await expect.element(findings).toBeVisible();
     await expect
@@ -186,7 +188,9 @@ describe(`several messages`, () => {
   it(`offers no new message in a file holding one payload, and says how to make room for one`, async () => {
     mount(fakeFile(json({ content: `Hello` })).backend);
     await userEvent.click(row(/^Message/));
-    await userEvent.click(page.getByRole(`button`, { name: /^Add/ }));
+    await userEvent.click(
+      page.getByRole(`button`, { name: `Add`, exact: true })
+    );
     const item = page.getByRole(`menuitem`, { name: /^Classic message/ });
     await expect.element(item).toHaveAttribute(`aria-disabled`, `true`);
     expect(item.element().textContent).toMatch(/Make it a scene first/);

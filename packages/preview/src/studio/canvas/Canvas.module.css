@@ -1,0 +1,117 @@
+/* The canvas fills the middle of Studio; tldraw fills the canvas, and the toolbar floats over it at the top centre. */
+.canvas {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--st-surface-sunken);
+}
+
+.editor {
+  position: absolute;
+  inset: 0;
+}
+
+/* Studio's own controls, not tldraw's: it is outside tldraw's container, so tldraw's stylesheet never reaches it. It sits at the top, away from tldraw's watermark in the bottom corner, so it never covers it at any width. */
+.toolbar {
+  position: absolute;
+  top: var(--st-space-5);
+  left: 50%;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--st-space-2);
+  white-space: nowrap;
+  padding: var(--st-space-2);
+  border: 1px solid var(--st-border);
+  border-radius: var(--st-radius-md);
+  background: var(--st-surface-raised);
+  box-shadow: var(--st-shadow);
+  transform: translateX(-50%);
+}
+
+.tools {
+  display: flex;
+  gap: var(--st-space-1);
+}
+
+.tool {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--st-space-2);
+  min-width: var(--st-control-height);
+  height: var(--st-control-height);
+  padding: 0 var(--st-space-3);
+  border: 0;
+  border-radius: var(--st-radius-sm);
+  background: transparent;
+  color: var(--st-text);
+  font: inherit;
+  font-size: var(--st-text-sm);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: default;
+  outline: none;
+}
+
+.tool[data-hovered] {
+  background: var(--st-surface-hover);
+}
+
+.tool[data-selected],
+.tool[data-pressed] {
+  background: var(--st-accent-soft);
+  color: var(--st-accent);
+}
+
+.tool[data-focus-visible] {
+  outline: var(--st-focus-width) solid var(--st-focus);
+  outline-offset: 1px;
+}
+
+.tool[data-disabled] {
+  opacity: 0.5;
+}
+
+.icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+.divider {
+  align-self: stretch;
+  width: 1px;
+  margin: var(--st-space-1) var(--st-space-2);
+  background: var(--st-border);
+}
+
+.menuPopover {
+  min-width: 10em;
+  padding: var(--st-space-2);
+  border: 1px solid var(--st-border);
+  border-radius: var(--st-radius-md);
+  background: var(--st-surface-raised);
+  box-shadow: var(--st-shadow);
+}
+
+.menu {
+  outline: none;
+}
+
+.menuItem {
+  padding: var(--st-space-3) var(--st-space-4);
+  border-radius: var(--st-radius-sm);
+  color: var(--st-text);
+  font-size: var(--st-text-sm);
+  cursor: default;
+  outline: none;
+}
+
+.menuItem[data-focused] {
+  background: var(--st-surface-hover);
+}

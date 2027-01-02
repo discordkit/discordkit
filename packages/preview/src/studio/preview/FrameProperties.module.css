@@ -1,0 +1,69 @@
+/* A selected frame's properties, in the Design panel. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--st-space-5);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--st-space-4);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--st-text-lg);
+  font-weight: 600;
+  border-radius: var(--st-radius-sm);
+  outline: none;
+}
+
+.heading:focus-visible {
+  outline: var(--st-focus-width) solid var(--st-focus);
+  outline-offset: 2px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--st-space-4) var(--st-space-5);
+}
+
+.caption {
+  margin: 0;
+  color: var(--st-text-muted);
+  font-family: var(--st-font-code);
+  font-size: var(--st-text-xs);
+}
+
+.note {
+  margin: 0;
+  padding: var(--st-space-3) var(--st-space-4);
+  border-left: 3px solid var(--st-warn);
+  background: var(--st-warn-soft);
+  color: var(--st-text);
+  font-size: var(--st-text-sm);
+  line-height: 1.4;
+}
+
+/* An iPhone viewport whose drawing holds only parts seen in the app. */
+.checked {
+  margin: 0;
+  padding: var(--st-space-3) var(--st-space-4);
+  border-left: 3px solid var(--st-ok);
+  background: var(--st-ok-soft);
+  color: var(--st-text);
+  font-size: var(--st-text-sm);
+  line-height: 1.4;
+}
+
+/* A limit of the drawing that is not about a rule, such as emoji drawn as Twemoji. */
+.limit {
+  margin: 0;
+  color: var(--st-text-muted);
+  font-size: var(--st-text-xs);
+  line-height: 1.4;
+}

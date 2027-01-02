@@ -49,11 +49,15 @@ import { defineLabel } from "./editor/UnknownNotes.js";
 import type { StepInfo } from "./document/documentState.js";
 import type { EditResult } from "./editor/edits.js";
 import { EditorContext, type Editor } from "./editor/EditorContext.js";
-import { EditPanel } from "./editor/EditPanel.js";
+import {
+  LayersPanel,
+  NodeFormPanel,
+  type FocusTarget
+} from "./editor/EditPanel.js";
 import { isWithin, parsePathKey, pathKey } from "./editor/paths.js";
 import { prune } from "./editor/prune.js";
 import type { StartingPoint } from "./editor/startingPoints.js";
-import { buildTree, flatten, nodeFor } from "./editor/tree.js";
+import { buildTree, flatten, nodeFor, type TreeNode } from "./editor/tree.js";
 import { lintResolver, lintScene } from "./form/lintResolver.js";
 import { CodePane } from "./panels/CodePane.js";
 import {
@@ -64,13 +68,37 @@ import {
 import { ConflictBanner, JsonPane } from "./panels/JsonPane.js";
 import type { OverallState } from "./panels/LintState.js";
 import type { RenderRequest } from "../bridge/protocol.js";
-import { defaultViewports, sceneViewports } from "../viewport.js";
+import {
+  defaultViewports,
+  resolveViewport,
+  sceneViewports,
+  UnknownDeviceError,
+  type ResolvedViewport,
+  type SceneViewport
+} from "../viewport.js";
+import {
+  arrangementKey,
+  loadArrangement,
+  saveArrangement,
+  withoutFrame
+} from "./canvas/arrangement.js";
+import { Canvas, type Direction } from "./canvas/Canvas.js";
+import { frameName } from "./canvas/ViewportShape.js";
 import { useFocusRescue } from "./focusRescue.js";
 import { Export } from "./panels/Export.js";
 import { History } from "./panels/History.js";
+import { IssuesDrawer } from "./panels/IssuesDrawer.js";
+import { SidePanel } from "./panels/SidePanel.js";
 import { TopBar, type SyncStatus } from "./panels/TopBar.js";
-import { PreviewPane, type ViewChange } from "./preview/PreviewPane.js";
+import { FrameProperties } from "./preview/FrameProperties.js";
 import {
+  notSavedNote,
+  SceneSettings,
+  type ViewChange
+} from "./preview/SceneSettings.js";
+import { useInspect } from "./preview/selection.js";
+import {
+  nextViewport,
   noOpenSelect,
   openSelectValue,
   withOpenSelect
@@ -159,6 +187,46 @@ const useMediaQuery = (query: string): boolean =>
     () => window.matchMedia(query).matches,
     () => false
   );
+
+/** A viewport the person or an agent named, worked out; one that names an unknown device is shown as a free width at the default column, with the finding lint reports for it. */
+const resolveShown = (viewport: SceneViewport): ResolvedViewport => {
+  try {
+    return resolveViewport(viewport);
+  } catch (error) {
+    if (!(error instanceof UnknownDeviceError)) throw error;
+    return resolveViewport({ width: 600 });
+  }
+};
+
+/** Where a node sits in the tree: its parent (undefined at the top) and the list it is in. */
+const placeOf = (
+  nodes: readonly TreeNode[],
+  id: string,
+  parent?: TreeNode
+):
+  | { parent: TreeNode | undefined; siblings: readonly TreeNode[] }
+  | undefined => {
+  for (const node of nodes) {
+    if (node.id === id) return { parent, siblings: nodes };
+    const found = placeOf(node.children, id, node);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+};
+
+/** The node the arrow keys take the selection to from `node`, if there is one that way: react-grab's arrow keys, over the tree. */
+const neighbour = (
+  nodes: readonly TreeNode[],
+  node: TreeNode,
+  direction: Direction
+): TreeNode | undefined => {
+  if (direction === `child`) return node.children.at(0);
+  const place = placeOf(nodes, node.id);
+  if (place === undefined) return undefined;
+  if (direction === `parent`) return place.parent;
+  const at = place.siblings.indexOf(node) + (direction === `next` ? 1 : -1);
+  return at < 0 ? undefined : place.siblings[at];
+};
 
 const clock = (at: number): string =>
   new Date(at).toLocaleTimeString(undefined, {
@@ -536,14 +604,20 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
   // Built from the deferred scene, like the preview: a keystroke changes a summary, which can wait for the preview's redraw.
   const nodes = useMemo(() => buildTree(scene), [scene]);
   const all = useMemo(() => flatten(nodes), [nodes]);
+  // At most one thing is selected: a component (a tree node), a frame (a viewport, by its index), or nothing, when the Design panel shows the scene's own settings.
   const [selectedId, setSelectedId] = useState<string>();
-  const selected = useMemo(() => {
-    if (selectedId !== undefined) {
-      const found = nodeFor(nodes, parsePathKey(selectedId));
-      if (found !== undefined) return found;
-    }
-    return nodes.at(0);
-  }, [nodes, selectedId]);
+  const [selectedFrame, setSelectedFrame] = useState<number>();
+  const selected = useMemo(
+    () =>
+      selectedId === undefined
+        ? undefined
+        : nodeFor(nodes, parsePathKey(selectedId)),
+    [nodes, selectedId]
+  );
+  const selectNode = useCallback((id: string | undefined): void => {
+    setSelectedId(id);
+    setSelectedFrame(undefined);
+  }, []);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
 
   const markers = useMemo(() => {
@@ -578,7 +652,7 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
           `Edit ${nodeFor(nodes, result.selected)?.name ?? `the message`}`
       });
       const id = pathKey(result.selected);
-      setSelectedId(id);
+      selectNode(id);
       setCollapsed(
         (previous) =>
           new Set(
@@ -590,7 +664,7 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
       );
       return id;
     },
-    [form, write, nodes]
+    [form, write, nodes, selectNode]
   );
 
   /** A file holding a bare payload, rewritten as a scene that holds it, with the view settings chosen here. Asked for by the person, after the dialog says what it does. */
@@ -604,7 +678,16 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
     });
   }, [edit, form]);
 
-  const [tab, setTab] = useState<Key>(`edit`);
+  // Each side panel's open tab: Layers or Surroundings on the left, Design or Code on the right, and inside Code, the JSON or the TypeScript.
+  const [leftTab, setLeftTab] = useState<Key>(`layers`);
+  const [rightTab, setRightTab] = useState<Key>(`design`);
+  const [codeTab, setCodeTab] = useState<Key>(`json`);
+  const [focus, setFocus] = useState<FocusTarget>();
+  /** A focus request from the tree's edits or a finding: a field is in the Design tab, so that tab is opened for it. */
+  const requestFocus = useCallback((target: FocusTarget | undefined): void => {
+    if (target?.where === `form`) setRightTab(`design`);
+    setFocus(target);
+  }, []);
   const [focusField, setFocusField] = useState<{ path: Path; at: number }>();
 
   /** Selects what is at a scene path and puts the cursor in its field: what choosing a finding, or a place an entry is used, does. */
@@ -612,7 +695,7 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
     (path: Path): void => {
       const node = nodeFor(nodes, path);
       if (node === undefined) return;
-      setSelectedId(node.id);
+      selectNode(node.id);
       // Folded ancestors open, so the row can be seen.
       setCollapsed(
         (previous) =>
@@ -620,10 +703,11 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
             [...previous].filter((id) => !isWithin(node.path, parsePathKey(id)))
           )
       );
-      setTab(`edit`);
+      setLeftTab(`layers`);
+      setRightTab(`design`);
       setFocusField({ path, at: Date.now() });
     },
-    [nodes]
+    [nodes, selectNode]
   );
 
   /** Where a scene path is, in words, for saying where an entry is used. */
@@ -683,7 +767,7 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
             : context,
         { label: defineLabel(reference) }
       );
-      setTab(`context`);
+      setLeftTab(`context`);
       setFocusEntry({
         kind: reference.kind,
         key: reference.key,
@@ -751,15 +835,14 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
         pane.trim() === ``
           ? `${JSON.stringify(next, null, 2)}\n`
           : toFileTextOver(pane, next, fileShape);
-      setSelectedId(undefined);
+      selectNode(undefined);
       edit(text, { label: `Start from ${point.name}` });
     },
-    [current, edit]
+    [current, edit, selectNode]
   );
 
-  const wide = useMediaQuery(`(min-width: 1280px)`);
-  const stacked = !useMediaQuery(`(min-width: 820px)`);
-  const selectedTab = wide && tab === `findings` ? `edit` : tab;
+  // Three columns need about this much room (the two panels at their narrowest and a canvas worth using); below it the layout stacks, canvas first.
+  const stacked = !useMediaQuery(`(min-width: 960px)`);
 
   const canChoose = useCallback(
     (finding: ShownFinding): boolean =>
@@ -772,11 +855,42 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
     [goTo]
   );
   const [reveal, setReveal] = useState<{ id: string; at: number }>();
-  const onSelectFromPreview = useCallback((id: string): void => {
-    setSelectedId(id);
-    setTab(`edit`);
-    setReveal({ id, at: Date.now() });
+  const onSelectFromCanvas = useCallback(
+    (id: string): void => {
+      selectNode(id);
+      setRightTab(`design`);
+      setReveal({ id, at: Date.now() });
+    },
+    [selectNode]
+  );
+  const onSelectFrame = useCallback((index: number | undefined): void => {
+    setSelectedFrame(index);
+    if (index !== undefined) {
+      setSelectedId(undefined);
+      setRightTab(`design`);
+    }
   }, []);
+  const onClearSelection = useCallback(
+    (): void => selectNode(undefined),
+    [selectNode]
+  );
+  /** The arrow keys on the canvas: the selection moves to the parent, the first child or a sibling, its folded ancestors open so its row is seen, and its form is shown. */
+  const onNavigate = useCallback(
+    (direction: Direction): void => {
+      if (selected === undefined) return;
+      const next = neighbour(nodes, selected, direction);
+      if (next === undefined) return;
+      selectNode(next.id);
+      setCollapsed(
+        (previous) =>
+          new Set(
+            [...previous].filter((id) => !isWithin(next.path, parsePathKey(id)))
+          )
+      );
+      setReveal({ id: next.id, at: Date.now() });
+    },
+    [nodes, selected, selectNode]
+  );
 
   // Undo and redo. Undo takes back the latest step whoever made it. From the keyboard, where nothing on screen names the step, a change that came from the file is not undone on the first press: that press says which change it is, and a second press undoes it.
   const [notice, setNotice] = useState<SyncStatus>();
@@ -866,7 +980,6 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
     };
   }, [diskVersion, exportWaitingFor, shape?.kind, scene]);
 
-  const findingsLabel = `Findings${findings.length === 0 ? `` : ` (${String(findings.length)})`}`;
   const jsonPane = (
     <JsonPane
       text={doc.state.pane}
@@ -890,25 +1003,169 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
       fileKind={shape?.kind}
       onDefine={define}
       isDefineDisabled={editDisabledReason !== undefined}
+      summary={false}
     />
   );
   const draft = backend.kind === `draft`;
-  const previewPane = (
-    <PreviewPane
-      scene={hasScene ? scene : undefined}
+
+  // The frames: one per viewport the scene names (or the two Studio shows when it names none).
+  const drawnScene = hasScene ? scene : undefined;
+  const viewports = useMemo(
+    () => sceneViewports(drawnScene ?? {}, defaultViewports),
+    [drawnScene]
+  );
+  const resolved = useMemo(() => viewports.map(resolveShown), [viewports]);
+  const frameNames = useMemo(() => resolved.map(frameName), [resolved]);
+  const inspect = useInspect(drawnScene);
+  const names = useMemo(
+    () =>
+      new Map(
+        all.map((node) => [
+          node.id,
+          node.summary === `` ? node.name : `${node.name} · ${node.summary}`
+        ])
+      ),
+    [all]
+  );
+  const nameOf = useCallback((id: string) => names.get(id), [names]);
+  const canvasState = useMemo(
+    () => ({
+      scene: drawnScene,
+      viewports: resolved,
+      assetUrl,
+      inspect,
+      refusal,
+      onProblem: setDrawProblem,
+      nameOf,
+      selected: selected?.id,
+      onSelect: onSelectFromCanvas
+    }),
+    [
+      drawnScene,
+      resolved,
+      assetUrl,
+      inspect,
+      refusal,
+      nameOf,
+      selected?.id,
+      onSelectFromCanvas
+    ]
+  );
+  // Where the frames sit and where the camera looks, kept per file. A file's key waits for its path, so nothing is kept under the draft's key while it loads.
+  const storageKey = draft
+    ? arrangementKey(undefined)
+    : doc.file === undefined
+      ? undefined
+      : arrangementKey(doc.file.path);
+  const viewportsBlocked =
+    disabledReason ?? (hasScene ? undefined : `There is nothing to draw yet.`);
+  const setViewports = useCallback(
+    (value: SceneViewport[]) => onViewChange({ field: `viewports`, value }),
+    [onViewChange]
+  );
+  const addViewport = useCallback((): void => {
+    if (viewportsBlocked !== undefined) return;
+    setViewports([...viewports, nextViewport(viewports)]);
+    // The new frame is selected, so its properties are open to change its device.
+    setSelectedId(undefined);
+    setSelectedFrame(viewports.length);
+    setRightTab(`design`);
+  }, [viewportsBlocked, setViewports, viewports]);
+  const removeViewport = useCallback(
+    (index: number): void => {
+      if (viewportsBlocked !== undefined || viewports.length <= 1) return;
+      // The frames after it take the indexes down by one, and their places with them.
+      if (storageKey !== undefined) {
+        saveArrangement(
+          storageKey,
+          withoutFrame(loadArrangement(storageKey), index)
+        );
+      }
+      setSelectedFrame(undefined);
+      setViewports(viewports.filter((_, at) => at !== index));
+    },
+    [viewportsBlocked, viewports, storageKey, setViewports]
+  );
+  const frame =
+    selectedFrame === undefined ? undefined : resolved[selectedFrame];
+
+  // The Design tab: the selected component's form, else the selected frame's properties, else the scene's settings.
+  const sceneSettings = (
+    <SceneSettings
+      scene={drawnScene}
       kind={current?.kind}
-      assetUrl={assetUrl}
       onChange={onViewChange}
       disabledReason={disabledReason}
       fieldError={fieldError}
-      onProblem={setDrawProblem}
-      refusal={refusal}
       staleNote={staleNote}
-      selected={selected?.id}
-      onSelect={onSelectFromPreview}
       fileName={fileName}
       onConvertToScene={convertToScene}
+      frames={frameNames}
+      onSelectFrame={onSelectFrame}
     />
+  );
+  const frameProperties =
+    selectedFrame === undefined || frame === undefined ? undefined : (
+      <FrameProperties
+        viewport={viewports[selectedFrame]}
+        resolved={frame}
+        scene={drawnScene}
+        onChange={(next) =>
+          setViewports(
+            viewports.map((viewport, at) =>
+              at === selectedFrame ? next : viewport
+            )
+          )
+        }
+        onRemove={
+          viewports.length === 1
+            ? undefined
+            : (): void => removeViewport(selectedFrame)
+        }
+        isDisabled={viewportsBlocked !== undefined}
+        notSaved={notSavedNote(current?.kind, `viewports`)}
+      />
+    );
+  const design =
+    selected === undefined ? (
+      (frameProperties ?? sceneSettings)
+    ) : (
+      <EditorContext value={editor}>
+        <NodeFormPanel
+          nodes={nodes}
+          selected={selected}
+          focusField={focusField}
+          reveal={reveal}
+          focus={focus}
+          onFocus={requestFocus}
+        />
+      </EditorContext>
+    );
+
+  const [leftWidth, setLeftWidth] = useState(300);
+  const [rightWidth, setRightWidth] = useState(360);
+  const [leftCollapsed, setLeftCollapsed] = useState(false);
+  const [rightCollapsed, setRightCollapsed] = useState(false);
+
+  const center = (
+    <div className={styles.center}>
+      {storageKey === undefined ? (
+        <div className={styles.canvasPending} />
+      ) : (
+        <Canvas
+          state={canvasState}
+          storageKey={storageKey}
+          selectedFrame={selectedFrame}
+          onSelectFrame={onSelectFrame}
+          onClear={onClearSelection}
+          onNavigate={onNavigate}
+          onAddViewport={addViewport}
+          onRemoveViewport={removeViewport}
+          disabledReason={viewportsBlocked}
+        />
+      )}
+      <IssuesDrawer overall={overall}>{findingsPanel}</IssuesDrawer>
+    </div>
   );
 
   return (
@@ -940,36 +1197,40 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
           fileName={fileName}
         />
       </TopBar>
-      <main
-        className={
-          wide
-            ? styles.workspaceWide
-            : stacked
-              ? styles.workspaceStacked
-              : styles.workspace
-        }
-      >
-        {/* In one column the preview comes first, in reading and focus order as well as on screen. */}
-        {stacked ? previewPane : null}
-        <aside className={styles.side} aria-label="Source">
-          {doc.state.conflict ? (
-            <div className={styles.banner}>
-              <ConflictBanner
-                fileName={doc.file?.name ?? `The file`}
-                onLoadFile={loadFile}
-                onKeepMine={keepMine}
-                canKeepMine={doc.paneError === undefined}
-              />
-            </div>
-          ) : null}
+      {/* The conflict banner spans the window, so it is in view whatever panel the person was editing in. */}
+      {doc.state.conflict ? (
+        <div className={styles.banner}>
+          <ConflictBanner
+            fileName={doc.file?.name ?? `The file`}
+            onLoadFile={loadFile}
+            onKeepMine={keepMine}
+            canKeepMine={doc.paneError === undefined}
+          />
+        </div>
+      ) : null}
+      <main className={stacked ? styles.workspaceStacked : styles.workspace}>
+        {/* In one column the canvas comes first, in reading and focus order as well as on screen. */}
+        {stacked ? center : null}
+        <SidePanel
+          side="left"
+          label="Layers and surroundings"
+          width={leftWidth}
+          onWidthChange={setLeftWidth}
+          isCollapsed={leftCollapsed}
+          onCollapsedChange={setLeftCollapsed}
+          isStacked={stacked}
+        >
           <Tabs
             className={styles.tabs}
-            selectedKey={selectedTab}
-            onSelectionChange={setTab}
+            selectedKey={leftTab}
+            onSelectionChange={setLeftTab}
           >
-            <TabList className={styles.tabList} aria-label="Source views">
-              <Tab id="edit" className={styles.tab}>
-                Edit
+            <TabList
+              className={styles.tabList}
+              aria-label="Layers and surroundings"
+            >
+              <Tab id="layers" className={styles.tab}>
+                Layers
               </Tab>
               <Tab id="context" className={styles.tab}>
                 Surroundings
@@ -984,25 +1245,14 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
                   </>
                 )}
               </Tab>
-              <Tab id="json" className={styles.tab}>
-                JSON
-              </Tab>
-              {wide ? null : (
-                <Tab id="findings" className={styles.tab}>
-                  {findingsLabel}
-                </Tab>
-              )}
-              <Tab id="code" className={styles.tab}>
-                TypeScript
-              </Tab>
             </TabList>
-            <TabPanel id="edit" className={styles.tabPanel}>
+            <TabPanel id="layers" className={styles.tabPanel}>
               <EditorContext value={editor}>
-                <EditPanel
+                <LayersPanel
                   scene={editScene}
                   nodes={nodes}
                   selected={selected}
-                  onSelect={setSelectedId}
+                  onSelect={selectNode}
                   markers={markers}
                   collapsed={collapsed}
                   onCollapsedChange={setCollapsed}
@@ -1018,8 +1268,8 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
                       echo !== undefined)
                   }
                   onStart={onStart}
-                  focusField={focusField}
-                  reveal={reveal}
+                  focus={focus}
+                  onFocus={requestFocus}
                 />
               </EditorContext>
             </TabPanel>
@@ -1028,31 +1278,58 @@ export const Studio = ({ backend }: { backend: Backend }): ReactElement => {
                 <SurroundingsPanel focusEntry={focusEntry} />
               </EditorContext>
             </TabPanel>
-            <TabPanel id="json" className={styles.tabPanel}>
-              {jsonPane}
+          </Tabs>
+        </SidePanel>
+        {stacked ? null : center}
+        <SidePanel
+          side="right"
+          label="Design and code"
+          width={rightWidth}
+          onWidthChange={setRightWidth}
+          isCollapsed={rightCollapsed}
+          onCollapsedChange={setRightCollapsed}
+          isStacked={stacked}
+        >
+          <Tabs
+            className={styles.tabs}
+            selectedKey={rightTab}
+            onSelectionChange={setRightTab}
+          >
+            <TabList className={styles.tabList} aria-label="Design and code">
+              <Tab id="design" className={styles.tab}>
+                Design
+              </Tab>
+              <Tab id="code" className={styles.tab}>
+                Code
+              </Tab>
+            </TabList>
+            <TabPanel id="design" className={styles.tabPanel}>
+              {design}
             </TabPanel>
-            {wide ? null : (
-              <TabPanel id="findings" className={styles.tabPanel}>
-                {findingsPanel}
-              </TabPanel>
-            )}
-            <TabPanel id="code" className={styles.tabPanel}>
-              <CodePane source={source} />
+            <TabPanel id="code" className={styles.codePanel}>
+              <Tabs
+                className={styles.tabs}
+                selectedKey={codeTab}
+                onSelectionChange={setCodeTab}
+              >
+                <TabList className={styles.subTabList} aria-label="Code">
+                  <Tab id="json" className={styles.tab}>
+                    JSON
+                  </Tab>
+                  <Tab id="code" className={styles.tab}>
+                    TypeScript
+                  </Tab>
+                </TabList>
+                <TabPanel id="json" className={styles.tabPanel}>
+                  {jsonPane}
+                </TabPanel>
+                <TabPanel id="code" className={styles.tabPanel}>
+                  <CodePane source={source} />
+                </TabPanel>
+              </Tabs>
             </TabPanel>
           </Tabs>
-        </aside>
-        {stacked ? null : previewPane}
-        {wide ? (
-          <aside
-            className={styles.findingsColumn}
-            aria-labelledby="findings-heading"
-          >
-            <h2 id="findings-heading" className={styles.columnHeading}>
-              Findings
-            </h2>
-            {findingsPanel}
-          </aside>
-        ) : null}
+        </SidePanel>
       </main>
     </div>
   );
