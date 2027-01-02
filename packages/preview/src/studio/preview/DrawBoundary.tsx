@@ -1,8 +1,10 @@
 import { Component, useEffect, type ReactElement, type ReactNode } from "react";
 import type { LayoutId } from "../../devices.js";
+import { PlayProvider } from "../../react/Play.js";
 import { Scene } from "../../react/Scene.js";
 import type { AssetUrl } from "../../react/SceneContext.js";
 import type { Scene as SceneData } from "../../scene.js";
+import type { FramePlay } from "../canvas/framePlay.js";
 import styles from "./DrawBoundary.module.css";
 
 interface DrawProps {
@@ -10,23 +12,33 @@ interface DrawProps {
   /** Which client's layout to draw (see `devices.ts`). */
   layout: LayoutId;
   assetUrl: AssetUrl;
+  /** The frame's play state, when it has been played: the scene is then drawn inside a `<PlayProvider>`. Without it there is no provider, and the scene is drawn exactly as `render` draws it. */
+  play?: FramePlay | undefined;
   /** Why the scene cannot be drawn, when that is known before drawing it: lint's finding for something the renderer refuses (see `undrawableCodes`). The scene is then not rendered at all, so nothing throws. */
   refusal: string | undefined;
   /** Called with the renderer's reason when the scene cannot be drawn, and with undefined once it can. */
   onProblem: (message: string | undefined) => void;
 }
 
-/** Draws the scene, and tells Studio it could. */
+/** Draws the scene, inside a play provider when the frame has been played (a reset is a new `key`, which starts the provider afresh), and tells Studio it could. */
 const Drawn = ({
   scene,
   layout,
   assetUrl,
+  play,
   onDrawn
 }: Omit<DrawProps, `onProblem` | `refusal`> & {
   onDrawn: (scene: SceneData) => void;
 }): ReactElement => {
   useEffect(() => onDrawn(scene));
-  return <Scene {...scene} layout={layout} assetUrl={assetUrl} />;
+  const drawn = <Scene {...scene} layout={layout} assetUrl={assetUrl} />;
+  return play === undefined ? (
+    drawn
+  ) : (
+    <PlayProvider key={play.resets} playing={play.playing}>
+      {drawn}
+    </PlayProvider>
+  );
 };
 
 /** What the preview shows when the scene cannot be drawn: why, over the last scene that could be, faded. */
@@ -96,13 +108,14 @@ export class DrawBoundary extends Component<DrawProps, State> {
   };
 
   override render(): ReactNode {
-    const { scene, layout, assetUrl, refusal, onProblem } = this.props;
+    const { scene, layout, assetUrl, play, refusal, onProblem } = this.props;
     const message = refusal ?? this.state.error?.message;
     return message === undefined ? (
       <Drawn
         scene={scene}
         layout={layout}
         assetUrl={assetUrl}
+        play={play}
         onDrawn={this.handleDrawn}
       />
     ) : (

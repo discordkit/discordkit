@@ -129,6 +129,28 @@ export const HandIcon = (props: IconProps): ReactElement => (
   </Icon>
 );
 
+/** Play, on a frame that is still. */
+export const PlayIcon = (props: IconProps): ReactElement => (
+  <Icon {...props}>
+    <path d="M5 3.25v9.5L12.5 8Z" fill="currentColor" />
+  </Icon>
+);
+
+/** Stop, on a frame that is playing. */
+export const StopIcon = (props: IconProps): ReactElement => (
+  <Icon {...props}>
+    <rect x="4" y="4" width="8" height="8" rx="1" fill="currentColor" />
+  </Icon>
+);
+
+/** Reset, which returns a frame to what the scene describes: an arrow turning back. */
+export const ResetIcon = (props: IconProps): ReactElement => (
+  <Icon {...props}>
+    <path d="M3 3.5v3h3" />
+    <path d="M3.4 6.5A5 5 0 1 1 3 9.5" />
+  </Icon>
+);
+
 /** A side panel, for the buttons that hide and show one. */
 export const PanelIcon = (props: IconProps): ReactElement => (
   <Icon {...props}>
