@@ -47,6 +47,13 @@ export type LintCode =
   | `select-values-range`
   | `select-default-count`
   | `file-not-attachment`
+  | `collapsible-item-count`
+  | `collapsible-item-empty`
+  | `collapsible-text-length`
+  | `overflow-menu-item-count`
+  | `menu-item-style-fields`
+  | `menu-text-length`
+  | `menu-item-url-length`
   | `open-select-missing`
   | `attachment-missing`
   | `component-unsupported`
@@ -130,7 +137,7 @@ export const placementCodes: ReadonlySet<FindingCode> = new Set<FindingCode>([
   `modal-component-position`
 ]);
 
-/** Lint's codes for a scene the renderer refuses to draw: it throws for exactly these, a component outside `supportedComponents` where it sits (`placementCodes`) and an `openSelect` that names no String Select, reading the same lists lint does. Studio checks for them before drawing, so it never renders a scene that would throw. */
+/** Lint's codes for a scene the renderer refuses to draw: it throws for exactly these, a component outside `supportedComponents` where it sits (`placementCodes`) and an `openSelect` that names no String Select (by `customId`) or Overflow Menu (by `id`), reading the same lists lint does. Studio checks for them before drawing, so it never renders a scene that would throw. */
 export const undrawableCodes: ReadonlySet<FindingCode> = new Set<FindingCode>([
   ...placementCodes,
   `open-select-missing`

@@ -1,0 +1,101 @@
+/*
+ * A Collapsible. Discord build 697750's collapsible rules (`.collapsibleGroup_*`, `.standalone_*`, `.inContainer_*`, `.collapsibleItem_*`, `.trigger_*`, `.triggerText_*`, `.chevron_*`, `.chevronCollapsed_*`, `.panelContent_*`): items stacked, each padded 8px above and below with a 1px subtle line under it, except the first's top and the last's bottom and line; the trigger a row of the text and the chevron 8px apart, the text taking the room and breaking anywhere; the chevron turned a quarter to point to the side when collapsed; the open item's components 8px apart and 8px under the trigger. At a message's top level the group is a box on the high surface inside a 1px subtle border with `--radius-sm` corners and 16px of padding; in a container it has no box, and a line under it with 8px above when it is not the container's last child.
+ *
+ * From Discord's picture of a collapsible (its component reference, dark theme, 2x), where the stylesheet leaves it to JavaScript: the label at 14px medium on an 18px line in the default text colour; the chevron's 14 by 8 stroke in the strong interactive colour, in an 18px box at the trigger's trailing edge; the open item's text at the size of the text around the collapsible (16px at the top level). The panel's animated height (`.panel_*`) is not drawn: the preview draws an item fully open or closed.
+ *
+ * Ours, unverified: the label cut to one line and the description to two, which Discord's reference states but no picture shows; the description at 12px on a 16px line in the muted colour, 2px under the label, as a menu item's description is.
+ */
+.collapsibleGroup {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.standalone {
+  padding: var(--space-16);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--background-surface-high);
+}
+
+.inContainer:not(:last-child) {
+  padding-bottom: var(--space-8);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.collapsibleItem {
+  padding: var(--space-8) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.collapsibleItem:first-child {
+  padding-top: 0;
+}
+
+.collapsibleItem:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.trigger {
+  display: flex;
+  flex-direction: row;
+  gap: var(--space-8);
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 100%;
+  cursor: pointer;
+}
+
+.triggerText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.label {
+  overflow: hidden;
+  color: var(--text-default);
+  font-size: 14px;
+  font-weight: var(--font-weight-medium);
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.description {
+  display: -webkit-box;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 16px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.chevron {
+  display: block;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  color: var(--interactive-text-active);
+}
+
+.chevronCollapsed {
+  transform: rotate(-90deg);
+}
+
+.panelContent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding-top: var(--space-8);
+}
+
+/* The iOS layout: a collapsible has not been seen in the app. It is drawn with desktop's design, with the hairline border the app gives a container. */
+[data-discordkit-preview-layout="ios"] .standalone {
+  padding: calc(var(--space-16) - var(--dkp-ios-hairline));
+  border-width: var(--dkp-ios-hairline);
+}

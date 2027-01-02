@@ -15,6 +15,7 @@ import {
 import { chromium, type Browser } from "playwright";
 import { ComponentType } from "@discordkit/client/components/types/ComponentType";
 import { componentFixtures, fixtures } from "../../__tests__/fixtures.js";
+import { newComponentScenes } from "../../__tests__/newComponentFixtures.js";
 import { resolveViewport } from "../../viewport.js";
 import type * as Fonts from "../fonts.js";
 import { loadAssets } from "../assets.js";
@@ -545,6 +546,50 @@ describe(`renderScene`, () => {
       renderScene({ ...scene, now: `noon` }, { browser, cacheDir })
     ).rejects.toThrow(/scene's `now`/);
   });
+
+  it(`makes room in the image for an open overflow menu, which hangs below its button as a select's list does`, async () => {
+    const { discordOverflowMenu } = newComponentScenes;
+    const closed: NodeApi.Scene = {
+      ...discordOverflowMenu,
+      messages: discordOverflowMenu.messages.map((message) => ({
+        ...message,
+        openSelect: undefined
+      }))
+    };
+    const open = await renderScene(discordOverflowMenu, { browser, cacheDir });
+    const shut = await renderScene(closed, { browser, cacheDir });
+    expect(open.findings).toStrictEqual([]);
+    // The reference's picture: a group label, two items, a line and a link item, 8px below the button, about 175px in all.
+    expect(open.height - shut.height).toBeGreaterThan(150);
+  });
+
+  it(`draws a collapsed item's components only when the scene expands every collapsible`, async () => {
+    const { discordCollapsible } = newComponentScenes;
+    const shut = await renderScene(discordCollapsible, { browser, cacheDir });
+    const open = await renderScene(
+      { ...discordCollapsible, expandCollapsibles: true },
+      { browser, cacheDir }
+    );
+    // The "Fixes" item's four list lines.
+    expect(open.height - shut.height).toBeGreaterThan(80);
+  });
+
+  describe.each(Object.entries(newComponentScenes))(
+    `the %s scene, holding components added on 2026-12-17`,
+    (_, fixture) => {
+      it(`renders on a desktop window and an iPhone, with nothing missing`, async () => {
+        for (const device of [`desktop-1280x800`, `iphone-14-pro`]) {
+          // oxlint-disable-next-line no-await-in-loop -- one browser, one render at a time.
+          const result = await renderScene(fixture, {
+            browser,
+            cacheDir,
+            viewports: [resolveViewport({ device })]
+          });
+          expect(result.findings).toStrictEqual([]);
+        }
+      }, 30_000);
+    }
+  );
 
   describe.each(Object.entries({ ...fixtures, ...componentFixtures }))(
     `the %s fixture`,

@@ -1,6 +1,7 @@
 import { isObject } from "@discordkit/core/utils/isObject";
 import { ButtonStyle } from "@discordkit/client/components/types/ButtonStyle";
 import { ComponentType } from "@discordkit/client/components/types/ComponentType";
+import { MenuActionItemStyle } from "@discordkit/client/components/types/MenuActionItemStyle";
 import { TextInputStyle } from "@discordkit/client/components/types/TextInputStyle";
 import { MessageFlag } from "@discordkit/client/messages/types/MessageFlag";
 import type { Path, PathSegment } from "../../findings.js";
@@ -99,6 +100,8 @@ const idBases: Partial<Record<ComponentType, string>> = {
   [ComponentType.RadioGroup]: `radio-group`,
   [ComponentType.CheckboxGroup]: `checkbox-group`,
   [ComponentType.Checkbox]: `checkbox`,
+  [ComponentType.ColorPicker]: `color-picker`,
+  [ComponentType.MenuActionItem]: `menu-item`,
   [ComponentType.StringSelect]: `string-select`,
   [ComponentType.UserSelect]: `user-select`,
   [ComponentType.RoleSelect]: `role-select`,
@@ -114,6 +117,16 @@ export const newChild = (
   type: ChildType
 ): Record<string, unknown> => {
   if (type === `embed`) return { description: `` };
+  // A collapsible's item starts with an empty text display to show when it is open; an overflow menu's group with one action, the least each needs.
+  if (type === `collapsibleItem`) {
+    return {
+      label: `Item`,
+      components: [newChild(scene, ComponentType.TextDisplay)]
+    };
+  }
+  if (type === `menuGroup`) {
+    return { components: [newChild(scene, ComponentType.MenuActionItem)] };
+  }
   const id = (): string => uniqueCustomId(scene, idBases[type] ?? `component`);
   switch (type) {
     case ComponentType.Container:
@@ -194,14 +207,22 @@ export const newChild = (
         ]
       };
     }
-    // Never offered as a child: `supportedComponents` does not list them, because the renderer does not draw them yet.
-    case ComponentType.Collapsible:
-    case ComponentType.OverflowMenu:
-    case ComponentType.MenuActionItem:
+    case ComponentType.Collapsible: {
+      return { type, items: [newChild(scene, `collapsibleItem`)] };
+    }
+    case ComponentType.OverflowMenu: {
+      return { type, groups: [newChild(scene, `menuGroup`)] };
+    }
+    case ComponentType.MenuActionItem: {
+      return {
+        type,
+        style: MenuActionItemStyle.Default,
+        label: `Action`,
+        customId: id()
+      };
+    }
     case ComponentType.ColorPicker: {
-      throw new Error(
-        `Studio cannot add a ${ComponentType[type]} component, because @discordkit/preview does not draw that component yet. This is a bug in Studio: it should only offer the components listed in \`supportedComponents\`. Add the component in the JSON pane instead.`
-      );
+      return { type, customId: id() };
     }
     // no default
   }
@@ -237,16 +258,21 @@ export const insertChild = (
   };
 };
 
+/** The keys of the lists the tree shows as children of the object that holds them: components, a message's embeds, a collapsible's items and an overflow menu's groups. */
+export const ownedLists: ReadonlySet<PathSegment | undefined> = new Set([
+  `components`,
+  `embeds`,
+  `items`,
+  `groups`
+]);
+
 /** Removes the item at `path` and selects the one that took its place, the one before it, or its parent. */
 export const removeAt = (scene: Scene, path: Path): EditResult => {
   const list = path.slice(0, -1);
   const index = Number(path.at(-1));
   const items = listAt(scene, list);
   items.splice(index, 1);
-  const owner =
-    list.at(-1) === `components` || list.at(-1) === `embeds`
-      ? list.slice(0, -1)
-      : list;
+  const owner = ownedLists.has(list.at(-1)) ? list.slice(0, -1) : list;
   const parent = owner.at(-1) === `payload` ? owner.slice(0, -1) : owner;
   const selected: Path =
     items.length === 0 ? parent : [...list, Math.min(index, items.length - 1)];
@@ -327,11 +353,14 @@ export const insertMessage = (
   );
 };
 
-/** Replaces a section's accessory with a new one of the other kind, a thumbnail or a button. */
+/** Replaces a section's accessory with a new one of another kind: a thumbnail, a button or an overflow menu. */
 export const setAccessory = (
   scene: Scene,
   sectionPath: Path,
-  type: ComponentType.Thumbnail | ComponentType.Button
+  type:
+    | ComponentType.Thumbnail
+    | ComponentType.Button
+    | ComponentType.OverflowMenu
 ): EditResult => {
   const path: Path = [...sectionPath, `accessory`];
   return {

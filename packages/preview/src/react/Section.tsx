@@ -3,6 +3,7 @@ import { ComponentType } from "@discordkit/client/components/types/ComponentType
 import type { Section as SectionComponent } from "@discordkit/client/components/types/Section";
 import { useInspect } from "./Inspect.js";
 import { MessageButton } from "./MessageButton.js";
+import { OverflowMenu } from "./OverflowMenu.js";
 import { TextDisplay } from "./TextDisplay.js";
 import { Thumbnail } from "./Thumbnail.js";
 import { unsupportedComponent } from "./unsupportedComponent.js";
@@ -14,7 +15,7 @@ export interface SectionProps {
 
 const textDisplayType: number = ComponentType.TextDisplay;
 
-/** The accessory beside the text: a thumbnail, or a button capped at half the section's width less the gap. */
+/** The accessory beside the text: a thumbnail, a button capped at half the section's width less the gap, or an overflow menu's square button. */
 const Accessory = ({
   accessory
 }: {
@@ -35,9 +36,12 @@ const Accessory = ({
         </div>
       );
     }
-    // The renderer does not draw an Overflow Menu yet.
     case ComponentType.OverflowMenu: {
-      throw unsupportedComponent(accessory.type, `a Section's accessory`);
+      return (
+        <div className={styles.accessory}>
+          <OverflowMenu menu={accessory} />
+        </div>
+      );
     }
     default: {
       // The schema admits only a thumbnail, a button or an overflow menu, but a payload built without it can hold anything.
@@ -50,7 +54,7 @@ const Accessory = ({
 };
 
 /**
- * A Section: one to three text displays stacked on the left, and an accessory on the right, a thumbnail or a button, aligned to the top.
+ * A Section: one to three text displays stacked on the left, and an accessory on the right, a thumbnail, a button or an overflow menu, aligned to the top.
  */
 export const Section = ({ component }: SectionProps): ReactElement => (
   <div className={styles.section} {...useInspect(component)}>

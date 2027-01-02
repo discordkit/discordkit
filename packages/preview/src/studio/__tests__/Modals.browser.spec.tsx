@@ -214,4 +214,33 @@ describe(`a modal in Studio`, () => {
     );
     await expect.element(row(/^Checkbox/)).toBeVisible();
   }, 30_000);
+
+  it(`turns a Label's field into a color picker, takes its starting colour as hex and stores the integer Discord reads`, async () => {
+    const file = fakeFile(scene);
+    mount(file.backend);
+    await userEvent.click(row(/^Label Where\?/));
+    await userEvent.click(page.getByRole(`button`, { name: /Field/ }));
+    await userEvent.click(page.getByRole(`option`, { name: /^Color Picker$/ }));
+    await userEvent.click(row(/^Color Picker/));
+    const colour = page.getByRole(`textbox`, { name: `Starting colour` });
+    await userEvent.fill(colour, `#5865F2`);
+    await userEvent.keyboard(`{Enter}`);
+    await vi.waitFor(() =>
+      expect(lastSave(file)).toMatchObject({
+        modal: {
+          payload: {
+            components: [{ component: { type: 28, default: 0x58_65_f2 } }]
+          }
+        }
+      })
+    );
+    // Drawn closed, showing the colour it starts with.
+    await vi.waitFor(() =>
+      expect(preview().querySelector(`dialog`)?.textContent).toContain(
+        `#5865F2`
+      )
+    );
+    // The tree summarises it by its id and colour, so it is recognisable without opening it.
+    await expect.element(row(/^Color Picker .*#5865f2/i)).toBeVisible();
+  }, 30_000);
 });

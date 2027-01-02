@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import type { Thumbnail as ThumbnailComponent } from "@discordkit/client/components/types/Thumbnail";
+import { ThumbnailSize } from "@discordkit/client/components/types/ThumbnailSize";
 import { Image } from "./Image.js";
 import { useInspect } from "./Inspect.js";
 import { SpoilerCover } from "./SpoilerCover.js";
@@ -9,12 +10,21 @@ export interface ThumbnailProps {
   component: ThumbnailComponent;
 }
 
-/** A Thumbnail, as a section's accessory: an 85px square with rounded corners, the picture cropped to fill it, its `description` as alt text, and the spoiler treatment when it is marked as one. A picture that is missing is drawn as the empty loading box. */
+const sizeClasses: Record<ThumbnailSize, string> = {
+  [ThumbnailSize.LargeResponsive]: styles.largeResponsive,
+  [ThumbnailSize.Large]: styles.large,
+  [ThumbnailSize.MediumResponsive]: styles.mediumResponsive,
+  [ThumbnailSize.Medium]: styles.medium,
+  [ThumbnailSize.Small]: styles.small
+};
+
+/** A Thumbnail, as a section's accessory: a square with rounded corners at its `size` (85px when large, the default; 60px medium; 40px small; a responsive size one step smaller on a phone), the picture cropped to fill it, its `description` as alt text, and the spoiler treatment when it is marked as one. A picture that is missing is drawn as the empty loading box. */
 export const Thumbnail = ({ component }: ThumbnailProps): ReactElement => {
   const inspect = useInspect(component);
+  const size = sizeClasses[component.size ?? ThumbnailSize.LargeResponsive];
   const image = (
     <div
-      className={styles.thumbnail}
+      className={`${styles.thumbnail} ${size}`}
       {...(component.spoiler === true ? undefined : inspect)}
     >
       <Image
@@ -25,7 +35,7 @@ export const Thumbnail = ({ component }: ThumbnailProps): ReactElement => {
     </div>
   );
   return component.spoiler === true ? (
-    <SpoilerCover className={styles.cover} inspect={inspect}>
+    <SpoilerCover className={`${styles.cover} ${size}`} inspect={inspect}>
       {image}
     </SpoilerCover>
   ) : (

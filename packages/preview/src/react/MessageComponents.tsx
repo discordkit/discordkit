@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { ComponentType } from "@discordkit/client/components/types/ComponentType";
 import type { MessageComponent } from "@discordkit/client/messages/types/MessageComponent";
 import { ActionRow } from "./ActionRow.js";
+import { Collapsible } from "./Collapsible.js";
 import { Container } from "./Container.js";
 import { FileAttachment } from "./FileAttachment.js";
 import { MediaGallery } from "./MediaGallery.js";
@@ -44,11 +45,16 @@ export const MessageComponents = ({
         case ComponentType.File: {
           return <FileAttachment key={index} component={component} />;
         }
-        // oxlint-enable react/no-array-index-key
-        // The renderer does not draw a Collapsible yet.
         case ComponentType.Collapsible: {
-          throw unsupportedComponent(component.type, `a message`);
+          return (
+            <Collapsible
+              key={index}
+              component={component}
+              inContainer={false}
+            />
+          );
         }
+        // oxlint-enable react/no-array-index-key
         default: {
           throw unsupportedComponent(
             (component satisfies never as { type: number }).type,

@@ -1,11 +1,13 @@
 import { isObject } from "@discordkit/core/utils/isObject";
 import { ButtonStyle } from "@discordkit/client/components/types/ButtonStyle";
 import { ComponentType } from "@discordkit/client/components/types/ComponentType";
+import { MenuActionItemStyle } from "@discordkit/client/components/types/MenuActionItemStyle";
 import {
   componentName,
   componentSurface,
   findOpenSelect,
   isComponentsV2,
+  needsComponentsV2,
   modalParents,
   selectTypes,
   supportedComponents,
@@ -27,6 +29,15 @@ import {
   maxCustomId,
   maxEmbedCharacters,
   maxEmbeds,
+  maxCollapsibleDescription,
+  maxCollapsibleItems,
+  maxCollapsibleLabel,
+  maxMenuGroupLabel,
+  maxMenuItemDescription,
+  maxMenuItemLabel,
+  maxMenuItemUrl,
+  maxOverflowMenuGroups,
+  maxOverflowMenuItems,
   maxSectionComponents,
   maxSelectOptionDescription,
   maxSelectOptionLabel,
@@ -37,6 +48,7 @@ import {
   maxModalComponents,
   maxModalTitle,
   maxTextDisplayCharacters,
+  minCollapsibleItems,
   minModalComponents,
   minSectionComponents
 } from "./limits.js";
@@ -154,6 +166,23 @@ const visitComponents = (
           walk(item.component, [...at, `component`], `label`, inside);
           break;
         }
+        // A collapsible's items and an overflow menu's groups are not components, so they are not visited (and not counted, as Discord does not count them); the components inside them are.
+        case ComponentType.Collapsible: {
+          list(item.items).forEach((entry: unknown, index) => {
+            if (!isObject(entry)) return;
+            const children: Path = [...at, `items`, index, `components`];
+            walk(entry.components, children, `collapsible`, inside);
+          });
+          break;
+        }
+        case ComponentType.OverflowMenu: {
+          list(item.groups).forEach((group: unknown, index) => {
+            if (!isObject(group)) return;
+            const children: Path = [...at, `groups`, index, `components`];
+            walk(group.components, children, `overflowMenu`, inside);
+          });
+          break;
+        }
         default: {
           break;
         }
@@ -190,16 +219,18 @@ const attachmentReferences = (
 const positionNames: Record<Position, string> = {
   message: `a message`,
   container: `a Container`,
+  collapsible: `a Collapsible's item`,
   actionRow: `an Action Row`,
   section: `a Section`,
   accessory: `a Section's accessory`,
+  overflowMenu: `an Overflow Menu's group`,
   modal: `a modal`,
   label: `a Label`,
   modalActionRow: `a modal's Action Row`
 };
 
 /** The components a Label wraps, as a sentence lists them. */
-const labelChildren = `a text input, a select menu, a file upload, a radio group, a checkbox group or a checkbox`;
+const labelChildren = `a text input, a select menu, a file upload, a radio group, a checkbox group, a checkbox or a color picker`;
 
 /**
  * The finding for a component the renderer does not draw where it sits, which is also a place Discord's reference does not allow it (`supportedComponents` is both). It says where the component belongs when that is a different kind of surface or a different place in a modal; otherwise it is a gap in the preview, `component-unsupported`, as before modals were drawn.
@@ -349,24 +380,30 @@ export const lintScene = (scene: Scene): LintSceneResult => {
         const buttons = children.filter(
           (child) => child.type === ComponentType.Button
         );
+        const menus = children.filter(
+          (child) => child.type === ComponentType.OverflowMenu
+        );
+        // Discord's limit counts buttons and overflow menus together.
+        const pressable = buttons.length + menus.length;
+        const what =
+          menus.length === 0
+            ? `${String(buttons.length)} buttons`
+            : `${String(buttons.length)} ${buttons.length === 1 ? `button` : `buttons`} and ${String(menus.length)} ${menus.length === 1 ? `overflow menu` : `overflow menus`}`;
         const rowSelects = children.filter((child) => selects.has(child.type));
-        if (buttons.length > maxActionRowButtons) {
+        if (pressable > maxActionRowButtons) {
           add(
             `action-row-size`,
             `error`,
             [...path, `components`],
-            `This action row holds ${String(buttons.length)} buttons, over Discord's limit of ${String(maxActionRowButtons)} per row, so Discord would refuse the message. Move the extra buttons into another action row.`
+            `This action row holds ${what}, over Discord's limit of ${String(maxActionRowButtons)} buttons and overflow menus combined per row, so Discord would refuse the message. Move the extra ones into another action row${menus.length === 0 ? `` : `, or gather rarely used actions into the overflow menu`}.`
           );
         }
-        if (
-          rowSelects.length > 0 &&
-          (buttons.length > 0 || rowSelects.length > 1)
-        ) {
+        if (rowSelects.length > 0 && (pressable > 0 || rowSelects.length > 1)) {
           add(
             `action-row-mixed`,
             `error`,
             [...path, `components`],
-            `This action row holds ${buttons.length > 0 ? `buttons and a select menu` : `${String(rowSelects.length)} select menus`}, but Discord allows a row to hold either up to ${String(maxActionRowButtons)} buttons or exactly one select menu, so it would refuse the message. Put the select menu in an action row of its own.`
+            `This action row holds ${pressable > 0 ? `${menus.length === 0 ? `buttons` : buttons.length === 0 ? `an overflow menu` : `buttons and an overflow menu`} and a select menu` : `${String(rowSelects.length)} select menus`}, but Discord allows a row to hold either up to ${String(maxActionRowButtons)} buttons and overflow menus or exactly one select menu, so it would refuse the message. Put the select menu in an action row of its own.`
           );
         }
       }
@@ -415,6 +452,158 @@ export const lintScene = (scene: Scene): LintSceneResult => {
             `error`,
             [...path, `url`],
             `This link button's URL is ${String(characters(url))} characters, over Discord's limit of ${String(maxButtonUrl)}, so Discord would refuse the message. Shorten the URL, for example with a redirect on your own domain.`
+          );
+        }
+      }
+
+      if (type === ComponentType.Collapsible) {
+        const items = list(node.items);
+        if (
+          items.length < minCollapsibleItems ||
+          items.length > maxCollapsibleItems
+        ) {
+          add(
+            `collapsible-item-count`,
+            `error`,
+            [...path, `items`],
+            `This collapsible has ${String(items.length)} items, but Discord requires ${String(minCollapsibleItems)} to ${String(maxCollapsibleItems)}, so it would refuse the message. ${items.length === 0 ? `Add an item (\`{ "label": "…", "components": [ … ] }\`), or remove the collapsible.` : `Merge related items, or split them across two collapsibles.`}`
+          );
+        }
+        items.forEach((item: unknown, itemIndex) => {
+          if (!isObject(item)) return;
+          const at: Path = [...path, `items`, itemIndex];
+          if (list(item.components).length === 0) {
+            add(
+              `collapsible-item-empty`,
+              `error`,
+              [...at, `components`],
+              `This collapsible item has no components, but Discord requires at least one for it to show when opened, so it would refuse the message. Add a Text Display (or another component) to the item, or remove the item.`
+            );
+          }
+          const label = text(item.label);
+          if (
+            label !== undefined &&
+            (label === `` || characters(label) > maxCollapsibleLabel)
+          ) {
+            add(
+              `collapsible-text-length`,
+              `error`,
+              [...at, `label`],
+              `This collapsible item's label is ${String(characters(label))} characters, but Discord requires 1 to ${String(maxCollapsibleLabel)}, so it would refuse the message. ${label === `` ? `Give the item a label: it is the line people click to open it.` : `The client cuts a label to one line anyway; shorten it, and put the detail in \`description\` or in the item's components.`}`
+            );
+          }
+          const description = text(item.description);
+          if (
+            description !== undefined &&
+            (description === `` ||
+              characters(description) > maxCollapsibleDescription)
+          ) {
+            add(
+              `collapsible-text-length`,
+              `error`,
+              [...at, `description`],
+              `This collapsible item's description is ${String(characters(description))} characters, but Discord requires 1 to ${String(maxCollapsibleDescription)} when it is given, so it would refuse the message. ${description === `` ? `Remove the empty \`description\`.` : `The client cuts a description to two lines anyway; shorten it, and put the rest in the item's components.`}`
+            );
+          }
+        });
+      }
+
+      if (type === ComponentType.OverflowMenu) {
+        const groups = list(node.groups);
+        const items = groups.reduce<number>(
+          (sum, group) =>
+            sum + (isObject(group) ? list(group.components).length : 0),
+          0
+        );
+        if (groups.length === 0 || groups.length > maxOverflowMenuGroups) {
+          add(
+            `overflow-menu-item-count`,
+            `error`,
+            [...path, `groups`],
+            `This overflow menu has ${String(groups.length)} groups, but Discord requires 1 to ${String(maxOverflowMenuGroups)}, so it would refuse the message. ${groups.length === 0 ? `Add a group (\`{ "components": [ … ] }\`) holding its Menu Action Items, or remove the overflow menu.` : `Merge groups; a menu holds at most ${String(maxOverflowMenuItems)} items in all anyway.`}`
+          );
+        }
+        if (items > maxOverflowMenuItems) {
+          add(
+            `overflow-menu-item-count`,
+            `error`,
+            [...path, `groups`],
+            `This overflow menu holds ${String(items)} Menu Action Items across its groups, over Discord's limit of ${String(maxOverflowMenuItems)} for the whole menu, so Discord would refuse the message. Remove the least used actions, or move some to buttons beside the menu.`
+          );
+        }
+        groups.forEach((group: unknown, groupIndex) => {
+          if (!isObject(group)) return;
+          const at: Path = [...path, `groups`, groupIndex];
+          if (list(group.components).length === 0) {
+            add(
+              `overflow-menu-item-count`,
+              `error`,
+              [...at, `components`],
+              `This overflow menu group has no Menu Action Items, but Discord requires at least one in each group, so it would refuse the message. Add an item to the group, or remove the group.`
+            );
+          }
+          const label = text(group.label);
+          if (
+            label !== undefined &&
+            (label === `` || characters(label) > maxMenuGroupLabel)
+          ) {
+            add(
+              `menu-text-length`,
+              `error`,
+              [...at, `label`],
+              `This overflow menu group's label is ${String(characters(label))} characters, but Discord requires 1 to ${String(maxMenuGroupLabel)} when it is given, so it would refuse the message. ${label === `` ? `Remove the empty \`label\`, which leaves the group without a header.` : `It sits on one line above the group; shorten it.`}`
+            );
+          }
+        });
+      }
+
+      if (type === ComponentType.MenuActionItem) {
+        const style = node.style ?? MenuActionItemStyle.Default;
+        const has = (field: string): boolean => node[field] !== undefined;
+        const problems: string[] = [];
+        if (style === MenuActionItemStyle.Link) {
+          if (!has(`url`)) problems.push(`needs a \`url\``);
+          if (has(`customId`)) problems.push(`cannot have a \`customId\``);
+        } else if (typeof style === `number`) {
+          if (!has(`customId`)) problems.push(`needs a \`customId\``);
+          if (has(`url`)) problems.push(`cannot have a \`url\``);
+        }
+        if (problems.length > 0) {
+          const styleName =
+            typeof style === `number` ? MenuActionItemStyle[style] : undefined;
+          add(
+            `menu-item-style-fields`,
+            `error`,
+            path,
+            `This ${styleName ?? `unstyled`} Menu Action Item ${problems.join(` and `)}: Discord ties an item's fields to its style (Default and Danger send a \`customId\`, Link opens a \`url\`), and refuses an item whose fields do not match. Either change \`style\` to the kind of item you meant, or change the fields to match the style.`
+          );
+        }
+        const itemTexts = [
+          [`label`, maxMenuItemLabel, `label`],
+          [`description`, maxMenuItemDescription, `description`]
+        ] as const;
+        for (const [field, limit, word] of itemTexts) {
+          const value = text(node[field]);
+          if (
+            value === undefined ||
+            (value !== `` && characters(value) <= limit)
+          ) {
+            continue;
+          }
+          add(
+            `menu-text-length`,
+            `error`,
+            [...path, field],
+            `This Menu Action Item's ${word} is ${String(characters(value))} characters, but Discord requires 1 to ${String(limit)}, so it would refuse the message. ${value === `` ? (field === `label` ? `Give the item a label: it is what people click.` : `Remove the empty \`description\`.`) : `The menu cuts long text short anyway; shorten it.`}`
+          );
+        }
+        const url = text(node.url);
+        if (url !== undefined && characters(url) > maxMenuItemUrl) {
+          add(
+            `menu-item-url-length`,
+            `error`,
+            [...path, `url`],
+            `This link item's URL is ${String(characters(url))} characters, over Discord's limit of ${String(maxMenuItemUrl)}, so Discord would refuse the message. Shorten the URL, for example with a redirect on your own domain.`
           );
         }
       }
@@ -611,9 +800,8 @@ export const lintScene = (scene: Scene): LintSceneResult => {
     const components = list(payload.components);
     const flags = typeof payload.flags === `number` ? payload.flags : 0;
     const flagged = isComponentsV2({ flags });
-    const layout = components
-      .filter(isObject)
-      .filter((component) => component.type !== ComponentType.ActionRow);
+    // What only Components V2 allows at the top: layout components, and action rows holding an Overflow Menu.
+    const layout = components.filter(isObject).filter(needsComponentsV2);
     const v2 = isComponentsV2({ flags, components: layout });
 
     if (
@@ -637,7 +825,7 @@ export const lintScene = (scene: Scene): LintSceneResult => {
         `components-v2-flag-missing`,
         `warning`,
         [...base, `flags`],
-        `This message holds layout components (${[...new Set(layout.map((component) => componentName(component.type)))].join(`, `)}) but its \`flags\` do not include IS_COMPONENTS_V2 (32768). Discord refuses layout components in a message created without that flag. An edit to a message that already has the flag may leave \`flags\` out, so this is only a warning; when creating the message, set \`flags\` to include \`MessageFlag.IS_COMPONENTS_V2\`.`
+        `This message holds components only Components V2 allows (${[...new Set(layout.map((component) => (component.type === ComponentType.ActionRow ? `Overflow Menu` : componentName(component.type))))].join(`, `)}) but its \`flags\` do not include IS_COMPONENTS_V2 (32768). Discord refuses them in a message created without that flag. An edit to a message that already has the flag may leave \`flags\` out, so this is only a warning; when creating the message, set \`flags\` to include \`MessageFlag.IS_COMPONENTS_V2\`.`
       );
     }
     if (v2 && content !== ``) {
@@ -713,17 +901,26 @@ export const lintScene = (scene: Scene): LintSceneResult => {
 
     checkComponents(visits, `message`);
 
-    const openSelect = isObject(message) ? text(message.openSelect) : undefined;
+    const openSelect =
+      isObject(message) &&
+      (typeof message.openSelect === `string` ||
+        typeof message.openSelect === `number`)
+        ? message.openSelect
+        : undefined;
     if (openSelect !== undefined) {
       const found = findOpenSelect(payload.components, openSelect);
-      if (!(`select` in found)) {
+      if (`problem` in found) {
         add(
           `open-select-missing`,
           `error`,
           [`messages`, index, `openSelect`],
           found.problem === `missing`
-            ? `\`openSelect\` is ${JSON.stringify(openSelect)}, but no component in this message has that \`customId\`, so the preview cannot draw a select open. \`openSelect\` names the String Select to draw with its options listed; it is scene data, not part of the payload. Set it to the \`customId\` of a String Select in this message, or remove it.`
-            : `\`openSelect\` names ${JSON.stringify(openSelect)}, which is not a String Select, so the preview cannot draw it open: only a String Select's options are in the payload, while the other selects list members, roles or channels the client fetches. Point \`openSelect\` at a String Select, or remove it.`
+            ? typeof openSelect === `number`
+              ? `\`openSelect\` is ${String(openSelect)}, but no component in this message has that \`id\`, so the preview cannot draw a menu open. A number in \`openSelect\` names the Overflow Menu to draw with its menu open, by its \`id\`; it is scene data, not part of the payload. Give the overflow menu that \`id\` (an overflow menu has no \`customId\`), or remove \`openSelect\`.`
+              : `\`openSelect\` is ${JSON.stringify(openSelect)}, but no component in this message has that \`customId\`, so the preview cannot draw a select open. \`openSelect\` names the String Select to draw with its options listed; it is scene data, not part of the payload. Set it to the \`customId\` of a String Select in this message, or remove it.`
+            : found.problem === `notOverflowMenu`
+              ? `\`openSelect\` is ${String(openSelect)}, and the component with that \`id\` is not an Overflow Menu, so the preview cannot draw it open. A number in \`openSelect\` names an Overflow Menu by its \`id\`; a String Select is named by its \`customId\`, as a string. Point \`openSelect\` at one of those, or remove it.`
+              : `\`openSelect\` names ${JSON.stringify(openSelect)}, which is not a String Select, so the preview cannot draw it open: only a String Select's options are in the payload, while the other selects list members, roles or channels the client fetches. Point \`openSelect\` at a String Select (or at an Overflow Menu, by its \`id\` as a number), or remove it.`
         );
       }
     }

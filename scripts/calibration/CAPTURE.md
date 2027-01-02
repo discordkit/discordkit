@@ -452,3 +452,8 @@ What each fixture is there to settle, from §7b of docs/message-preview-spec.md.
 - A Premium button: it names a SKU the posting app sells, and Discord refuses one the app does not have; the test bot sells nothing.
 - Server emoji, in buttons, select options or text: the preview's sheets invent their ids, which Discord refuses in components, so Unicode emoji stand in. Uploading application emoji to the bot first, and naming those, would cover them.
 - A role mention that resolves, and roles chosen in a select: the kit does not know the test server's roles, so it mentions a role id that is nothing, which shows as Discord shows a deleted role.
+- A thumbnail at a size other than large and responsive: Discord added the size on 2026-12-17 and the kit has no fixture for it yet.
+- A collapsible: Discord added it on 2026-12-17 and the kit has no fixture for it yet.
+- An overflow menu: Discord added it on 2026-12-17 and the kit has no fixture for it yet.
+- An open overflow menu: the kit has no overflow menu to open yet; a fixture for one would ask for a second screenshot with it open, as the select fixture does.
+- A colour picker: it is a field in a modal, and posting cannot open a modal; the modal step covers it only if a bot of yours opens one with a colour picker in it.

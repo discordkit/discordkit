@@ -94,8 +94,45 @@ const samples: Partial<Record<number, Record<string, unknown>>> = {
     customId: `g`,
     options: [{ label: `A`, value: `a` }]
   },
-  [ComponentType.Checkbox]: { type: ComponentType.Checkbox, customId: `k` }
+  [ComponentType.Checkbox]: { type: ComponentType.Checkbox, customId: `k` },
+  [ComponentType.Collapsible]: {
+    type: ComponentType.Collapsible,
+    items: [
+      {
+        label: `L`,
+        components: [{ type: ComponentType.TextDisplay, content: `x` }]
+      }
+    ]
+  },
+  [ComponentType.MenuActionItem]: {
+    type: ComponentType.MenuActionItem,
+    style: 1,
+    label: `A`,
+    customId: `a`
+  },
+  [ComponentType.OverflowMenu]: {
+    type: ComponentType.OverflowMenu,
+    groups: [
+      {
+        components: [
+          {
+            type: ComponentType.MenuActionItem,
+            style: 1,
+            label: `A`,
+            customId: `a`
+          }
+        ]
+      }
+    ]
+  },
+  [ComponentType.ColorPicker]: {
+    type: ComponentType.ColorPicker,
+    customId: `p`
+  }
 };
+
+/** The `id` the overflow menu placed around a component carries, so the scene can draw that menu open: closed, it reads none of its items. */
+const openMenuId = 7;
 
 const types = Object.values(ComponentType).filter(
   (value): value is ComponentType => typeof value === `number`
@@ -113,6 +150,29 @@ const placed = (
     }
     case `container`: {
       return [{ type: ComponentType.Container, components: [component] }];
+    }
+    case `collapsible`: {
+      // Expanded, so the renderer reaches the component: a closed item draws only its label.
+      return [
+        {
+          type: ComponentType.Collapsible,
+          items: [{ label: `L`, expanded: true, components: [component] }]
+        }
+      ];
+    }
+    case `overflowMenu`: {
+      return [
+        {
+          type: ComponentType.ActionRow,
+          components: [
+            {
+              type: ComponentType.OverflowMenu,
+              id: openMenuId,
+              groups: [{ components: [component] }]
+            }
+          ]
+        }
+      ];
     }
     case `actionRow`: {
       return [{ type: ComponentType.ActionRow, components: [component] }];
@@ -174,7 +234,9 @@ const sceneFor = (parent: ComponentParent, type: ComponentType): SceneData => {
             payload: {
               flags: componentsV2Flag,
               components
-            } as unknown as MessagePayload
+            } as unknown as MessagePayload,
+            // Open, so the renderer reaches the menu's items.
+            ...(parent === `overflowMenu` ? { openSelect: openMenuId } : {})
           }
         ]
       };
@@ -211,9 +273,11 @@ describe(`supportedComponents agrees with the renderer and with lint`, () => {
     expect(parents).toStrictEqual([
       `message`,
       `container`,
+      `collapsible`,
       `actionRow`,
       `section`,
       `accessory`,
+      `overflowMenu`,
       `modal`,
       `label`,
       `modalActionRow`

@@ -111,7 +111,10 @@ const sceneSchema = v.object({
           )
         )
       ),
-      openSelect: optionalString
+      // A String Select's `customId`, or an Overflow Menu's `id`.
+      openSelect: v.exactOptional(
+        v.union([v.string(), v.pipe(v.number(), v.integer())])
+      )
     })
   ),
   modal: v.exactOptional(
@@ -121,7 +124,7 @@ const sceneSchema = v.object({
       values: v.exactOptional(
         v.record(
           v.string(),
-          v.union([v.string(), v.array(v.string()), v.boolean()])
+          v.union([v.string(), v.array(v.string()), v.boolean(), v.number()])
         )
       ),
       submitted: optionalBoolean
@@ -180,6 +183,7 @@ const sceneSchema = v.object({
   timeZone: v.exactOptional(v.pipe(v.string(), clockCheck(`timeZone`))),
   locale: v.exactOptional(v.pipe(v.string(), clockCheck(`locale`))),
   revealSpoilers: optionalBoolean,
+  expandCollapsibles: optionalBoolean,
   theme: v.exactOptional(v.picklist([`light`, `ash`, `dark`, `onyx`])),
   width: v.exactOptional(v.pipe(v.number(), v.integer(), v.minValue(1))),
   // Whether a device id exists is lint's question (`viewport-device-unknown`), which can suggest the one meant.

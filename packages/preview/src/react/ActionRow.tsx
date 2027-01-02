@@ -8,6 +8,7 @@ import type { TextInput } from "@discordkit/client/components/types/TextInput";
 import { useInspect } from "./Inspect.js";
 import { MessageButton } from "./MessageButton.js";
 import { MessageSelect } from "./MessageSelect.js";
+import { OverflowMenu as OverflowMenuButton } from "./OverflowMenu.js";
 import { unsupportedComponent } from "./unsupportedComponent.js";
 import styles from "./ActionRow.module.css";
 
@@ -15,7 +16,7 @@ export interface ActionRowProps {
   component: ActionRowComponent;
 }
 
-/** An Action Row: up to five buttons, or one select menu. */
+/** An Action Row: up to five buttons and overflow menus, or one select menu. */
 export const ActionRow = ({ component }: ActionRowProps): ReactElement => {
   const inspect = useInspect(component);
   // The type says an array, but untyped JSON can hold one child as a bare object. Intake reports that as a `schema-position` error; it is drawn the same, so the image still shows instead of the render failing.
@@ -40,10 +41,12 @@ export const ActionRow = ({ component }: ActionRowProps): ReactElement => {
             case ComponentType.ChannelSelect: {
               return <MessageSelect key={index} select={child} />;
             }
-            // A text input belongs in a modal, though the schema admits it here; a payload built without the schema can hold anything. The renderer does not draw an Overflow Menu yet.
+            case ComponentType.OverflowMenu: {
+              return <OverflowMenuButton key={index} menu={child} />;
+            }
+            // A text input belongs in a modal, though the schema admits it here; a payload built without the schema can hold anything.
             /* oxlint-disable unicorn/no-useless-switch-case -- listed so switch-exhaustiveness-check sees every type; it falls through to default on purpose. */
             case ComponentType.TextInput:
-            case ComponentType.OverflowMenu:
             default: {
               throw unsupportedComponent(child.type, `an Action Row`);
             }

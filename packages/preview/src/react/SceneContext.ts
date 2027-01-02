@@ -17,6 +17,7 @@ export interface SceneSettings {
   context: SceneContext | undefined;
   clock: Clock;
   revealSpoilers: boolean;
+  expandCollapsibles: boolean;
   assetUrl: AssetUrl;
 }
 

@@ -1,0 +1,22 @@
+/*
+ * An Overflow Menu's button, closed. Measured from Discord's picture of an overflow menu (its component reference, dark theme, 2x): a 32px square with the secondary button's fill, border and 8px corners, 8px after the button before it in the row, holding three dots 3px across with centres 5.5px apart, in the button's text colour. The box and colours are the message button's (`ButtonBase.module.css`, `SecondaryButton.module.css`); only the square and the dots are this file's. Whether the client uses the newer icon-only button (`.sm_*` without `.hasText_*`, 32px square) is not visible in the stylesheet, but it draws the same box.
+ *
+ * Classes are doubled so they outrank the button's own padding and minimum width whatever order the stylesheets join in.
+ */
+.overflowMenu.overflowMenu {
+  width: 32px;
+  min-width: 32px;
+  padding: 0;
+}
+
+.icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+/* The iOS layout: the app's button is 32 points tall, and the square keeps that. An overflow menu has not been seen in the app. */
+[data-discordkit-preview-layout="ios"] .overflowMenu.overflowMenu {
+  width: 32px;
+  padding: 0;
+}

@@ -425,11 +425,16 @@ describe(`the Studio file bridge`, () => {
         });
         const edited = `{"messages":[{"payload":{"content":"From an agent"}}]}`;
         await writeFile(file, edited);
-        const took = await until(() => stream.events.length === 2, {
-          what: `the change to be announced`
-        });
+        // Not "the second event": a busy machine can catch the file empty in the middle of the write and announce that first.
+        const took = await until(
+          () => {
+            const last = stream.events.at(-1);
+            return last?.exists === true && last.text === edited;
+          },
+          { what: `the change to be announced` }
+        );
         expect(took).toBeLessThan(1000);
-        expect(stream.events[1]).toMatchObject({
+        expect(stream.events.at(-1)).toMatchObject({
           text: edited,
           version: sha(edited)
         });
@@ -446,13 +451,29 @@ describe(`the Studio file bridge`, () => {
         });
         const edited = `{"messages":[]}`;
         await writeFile(file, edited);
-        await writeFile(file, edited);
-        await until(() => stream.events.length === 2, { what: `the change` });
-        await writeFile(file, edited);
+        await until(
+          () => {
+            const last = stream.events.at(-1);
+            return last?.exists === true && last.text === edited;
+          },
+          { what: `the change` }
+        );
+        // `writeFile` empties the file before it writes, and on a busy machine the bridge can read it in between and announce the empty file first, so how many announcements the change took is not fixed. What is fixed is that saving the same bytes again adds none. Those saves write over the bytes in place, so the file is never anything else, even for a moment.
+        const announced = stream.events.length;
+        const saveAgain = async (): Promise<void> => {
+          const handle = await open(file, `r+`);
+          try {
+            await handle.write(edited, 0);
+          } finally {
+            await handle.close();
+          }
+        };
+        await saveAgain();
+        await saveAgain();
         await new Promise((resolve) => {
           setTimeout(resolve, 400);
         });
-        expect(stream.events).toHaveLength(2);
+        expect(stream.events).toHaveLength(announced);
       } finally {
         stream.close();
       }

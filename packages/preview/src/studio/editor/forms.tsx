@@ -3,10 +3,18 @@ import { isObject } from "@discordkit/core/utils/isObject";
 import { ToggleButton, ToggleButtonGroup } from "react-aria-components";
 import { ButtonStyle } from "@discordkit/client/components/types/ButtonStyle";
 import { ComponentType } from "@discordkit/client/components/types/ComponentType";
+import { MenuActionItemStyle } from "@discordkit/client/components/types/MenuActionItemStyle";
 import type { SelectDefaultValue } from "@discordkit/client/components/types/SelectDefaultValue";
+import { ThumbnailSize } from "@discordkit/client/components/types/ThumbnailSize";
 import {
   maxAltText,
   maxButtonLabel,
+  maxCollapsibleDescription,
+  maxCollapsibleLabel,
+  maxMenuGroupLabel,
+  maxMenuItemDescription,
+  maxMenuItemLabel,
+  maxMenuItemUrl,
   maxSelectOptions,
   maxSelectPlaceholder,
   maxSelectValues
@@ -30,6 +38,7 @@ import { ItemList } from "./ItemList.js";
 import { MessageForm } from "./MessageForm.js";
 import {
   CheckboxForm,
+  ColorPickerForm,
   FileUploadForm,
   GroupForm,
   LabelForm,
@@ -38,7 +47,7 @@ import {
 } from "./ModalForms.js";
 import { parsePathKey, valueAt } from "./paths.js";
 import { pruneRecord } from "./prune.js";
-import { buttonStyleName, type TreeNode } from "./tree.js";
+import { buttonStyleName, menuItemStyleName, type TreeNode } from "./tree.js";
 import styles from "./Form.module.css";
 
 /**
@@ -71,29 +80,24 @@ const ContainerForm = ({ name }: { name: string }): ReactElement => (
   </>
 );
 
+const accessoryKinds = [
+  { id: ComponentType.Thumbnail, label: `Thumbnail` },
+  { id: ComponentType.Button, label: `Button` },
+  { id: ComponentType.OverflowMenu, label: `Overflow Menu` }
+] as const;
+
 const SectionForm = ({ name }: { name: string }): ReactElement => {
   const { apply, disabledReason } = useEditor();
   const accessoryType = useSceneValue(at(name, `accessory.type`));
   return (
     <ListChoice
       label="Accessory"
-      value={accessoryType === ComponentType.Thumbnail ? `thumbnail` : `button`}
-      options={[
-        { id: `thumbnail`, label: `Thumbnail` },
-        { id: `button`, label: `Button` }
-      ]}
+      value={accessoryKinds.find((kind) => kind.id === accessoryType)?.id}
+      options={accessoryKinds}
       isDisabled={disabledReason !== undefined}
       help="What sits beside the section's text. Changing it replaces the accessory; edit it by selecting it in the tree."
       onChange={(choice) =>
-        apply((scene) =>
-          setAccessory(
-            scene,
-            parsePathKey(name),
-            choice === `thumbnail`
-              ? ComponentType.Thumbnail
-              : ComponentType.Button
-          )
-        )
+        apply((scene) => setAccessory(scene, parsePathKey(name), choice))
       }
     />
   );
@@ -121,24 +125,64 @@ const SeparatorForm = ({ name }: { name: string }): ReactElement => (
 
 const mediaHelp = `A URL, or attachment://name for a file uploaded with the message.`;
 
-const ThumbnailForm = ({ name }: { name: string }): ReactElement => (
-  <>
-    <TextControl
-      name={at(name, `media.url`)}
-      label="Picture"
-      code
-      help={mediaHelp}
-    />
-    <TextAreaControl
-      name={at(name, `description`)}
-      label="Alt text"
-      optional
-      rows={2}
-      help={`What the picture shows, for people who cannot see it. Up to ${String(maxAltText)} characters.`}
-    />
-    <SwitchControl name={at(name, `spoiler`)} label="Spoiler" />
-  </>
-);
+const thumbnailSizes = [
+  {
+    id: ThumbnailSize.LargeResponsive,
+    label: `Large, responsive`,
+    detail: `85px, or 60px where the message is narrow (Discord's default)`
+  },
+  { id: ThumbnailSize.Large, label: `Large`, detail: `85px` },
+  {
+    id: ThumbnailSize.MediumResponsive,
+    label: `Medium, responsive`,
+    detail: `60px, or 40px where the message is narrow`
+  },
+  { id: ThumbnailSize.Medium, label: `Medium`, detail: `60px` },
+  { id: ThumbnailSize.Small, label: `Small`, detail: `40px` }
+];
+
+const ThumbnailForm = ({ name }: { name: string }): ReactElement => {
+  const { apply, disabledReason } = useEditor();
+  const size = useSceneValue(at(name, `size`)) ?? ThumbnailSize.LargeResponsive;
+  return (
+    <>
+      <TextControl
+        name={at(name, `media.url`)}
+        label="Picture"
+        code
+        help={mediaHelp}
+      />
+      <TextAreaControl
+        name={at(name, `description`)}
+        label="Alt text"
+        optional
+        rows={2}
+        help={`What the picture shows, for people who cannot see it. Up to ${String(maxAltText)} characters.`}
+      />
+      <ListChoice
+        label="Size"
+        fieldPath={at(name, `size`)}
+        value={thumbnailSizes.find((option) => option.id === size)?.id}
+        options={thumbnailSizes}
+        isDisabled={disabledReason !== undefined}
+        help="The preview draws a responsive size at its larger step on desktop and its smaller one on a phone."
+        onChange={(next) => {
+          const path = parsePathKey(at(name, `size`));
+          // Discord's default is written by leaving the key out.
+          apply((scene) =>
+            setValueAt(
+              scene,
+              path,
+              next === ThumbnailSize.LargeResponsive ? undefined : next,
+              parsePathKey(name)
+            )
+          );
+        }}
+      />
+      <SwitchControl name={at(name, `spoiler`)} label="Spoiler" />
+    </>
+  );
+};
 
 const MediaGalleryForm = ({ name }: { name: string }): ReactElement => (
   <ItemList
@@ -184,10 +228,150 @@ const FileForm = ({ name }: { name: string }): ReactElement => (
 
 const ActionRowForm = (): ReactElement => (
   <p className={styles.note}>
-    An action row holds up to five buttons, or one select menu on its own. Add
-    them from the tree.
+    An action row holds up to five buttons and overflow menus, or one select
+    menu on its own. Add them from the tree.
   </p>
 );
+
+const CollapsibleForm = (): ReactElement => (
+  <p className={styles.note}>
+    A collapsible holds one to ten items, each a label that opens to show its
+    components. Add items from the tree, and select one to edit its label.
+  </p>
+);
+
+const CollapsibleItemForm = ({ name }: { name: string }): ReactElement => (
+  <>
+    <TextControl
+      name={at(name, `label`)}
+      label="Label"
+      help={`The line people click to open the item, as plain text cut to one line. Up to ${String(maxCollapsibleLabel)} characters.`}
+    />
+    <TextControl
+      name={at(name, `description`)}
+      label="Description"
+      optional
+      help={`Under the label, as plain text cut to two lines. Up to ${String(maxCollapsibleDescription)} characters.`}
+    />
+    <SwitchControl
+      name={at(name, `expanded`)}
+      label="Open when first shown"
+      help="Each person opens and closes items for themselves; this is how the message first appears. The preview's “Expand collapsibles” setting draws every item open."
+    />
+  </>
+);
+
+const OverflowMenuForm = ({ name }: { name: string }): ReactElement => (
+  <>
+    <NumberControl
+      name={at(name, `id`)}
+      label="Id"
+      minValue={1}
+      help="Optional, and unique in the message. An overflow menu has no custom id, so the preview's “Open select” setting can draw its menu open only when it has an id."
+    />
+    <p className={styles.note}>
+      An overflow menu holds up to eight actions across one to eight groups. Add
+      groups and actions from the tree.
+    </p>
+  </>
+);
+
+const MenuGroupForm = ({ name }: { name: string }): ReactElement => (
+  <TextControl
+    name={at(name, `label`)}
+    label="Label"
+    optional
+    help={`A header above the group's actions. Up to ${String(maxMenuGroupLabel)} characters.`}
+  />
+);
+
+const menuItemStyles = [
+  MenuActionItemStyle.Default,
+  MenuActionItemStyle.Danger,
+  MenuActionItemStyle.Link
+].map((style) => ({
+  id: style,
+  label: menuItemStyleName(style),
+  detail:
+    style === MenuActionItemStyle.Link
+      ? `Opens a URL; sends no interaction`
+      : style === MenuActionItemStyle.Danger
+        ? `Drawn in red, for an action that cannot be undone`
+        : `Sends an interaction with its custom id`
+}));
+
+/** A Menu Action Item's fields follow its style as a button's do: a Link item has a `url` and no `customId`, the others a `customId` and no `url`. Changing the style swaps them, keeping the rest. */
+export const restyleMenuItem = (
+  item: Record<string, unknown>,
+  style: MenuActionItemStyle,
+  freshId: () => string
+): Record<string, unknown> => {
+  const { customId, url, ...rest } = item;
+  return style === MenuActionItemStyle.Link
+    ? pruneRecord({ ...rest, style, url: url ?? `` })
+    : pruneRecord({ ...rest, style, customId: customId ?? freshId() });
+};
+
+const MenuActionItemForm = ({ name }: { name: string }): ReactElement => {
+  const { apply, disabledReason } = useEditor();
+  const style = useSceneValue(at(name, `style`)) ?? MenuActionItemStyle.Default;
+  const current = menuItemStyles.find((option) => option.id === style)?.id;
+  return (
+    <>
+      <ListChoice
+        label="Style"
+        fieldPath={at(name, `style`)}
+        value={current}
+        options={menuItemStyles}
+        isDisabled={disabledReason !== undefined}
+        onChange={(next) => {
+          const path = parsePathKey(name);
+          apply((scene) => {
+            const item = valueAt(scene, path);
+            return setValueAt(
+              scene,
+              path,
+              isObject(item)
+                ? restyleMenuItem(item, next, () =>
+                    uniqueCustomId(scene, `menu-item`)
+                  )
+                : item,
+              path
+            );
+          });
+        }}
+      />
+      <TextControl
+        name={at(name, `label`)}
+        label="Label"
+        help={`Up to ${String(maxMenuItemLabel)} characters.`}
+      />
+      <TextControl
+        name={at(name, `description`)}
+        label="Description"
+        optional
+        help={`Under the label. Up to ${String(maxMenuItemDescription)} characters.`}
+      />
+      <EmojiControl name={at(name, `emoji`)} label="Emoji" />
+      {current === MenuActionItemStyle.Link ? (
+        <TextControl
+          name={at(name, `url`)}
+          label="URL"
+          code
+          help={`Where the item goes. Up to ${String(maxMenuItemUrl)} characters.`}
+        />
+      ) : (
+        <TextControl
+          name={at(name, `customId`)}
+          label="Custom id"
+          code
+          help="Sent to your app when the item is chosen. Unique in the message, up to 100 characters."
+        />
+      )}
+      <SwitchControl name={at(name, `disabled`)} label="Disabled" />
+    </>
+  );
+};
 
 const buttonStyles = [
   ButtonStyle.Primary,
@@ -633,17 +817,17 @@ const componentForm = (node: TreeNode): ReactElement => {
     case ComponentType.Checkbox: {
       return <CheckboxForm name={name} />;
     }
-    // The renderer does not draw these yet, so Studio has no form for them.
-    case ComponentType.Collapsible:
-    case ComponentType.OverflowMenu:
-    case ComponentType.MenuActionItem:
+    case ComponentType.Collapsible: {
+      return <CollapsibleForm />;
+    }
+    case ComponentType.OverflowMenu: {
+      return <OverflowMenuForm name={name} />;
+    }
+    case ComponentType.MenuActionItem: {
+      return <MenuActionItemForm name={name} />;
+    }
     case ComponentType.ColorPicker: {
-      return (
-        <p className={styles.note}>
-          Studio has no form for this component yet. Edit or remove it in the
-          JSON pane.
-        </p>
-      );
+      return <ColorPickerForm name={name} />;
     }
     case undefined: {
       return (
@@ -683,6 +867,10 @@ export const NodeForm = ({ node }: { node: TreeNode }): ReactElement => {
           <ObjectFindings name="modal.payload" />
           <ObjectFindings name="modal.payload.components" />
         </>
+      ) : node.type === ComponentType.Collapsible ? (
+        <ObjectFindings name={`${node.id}.items`} />
+      ) : node.type === ComponentType.OverflowMenu ? (
+        <ObjectFindings name={`${node.id}.groups`} />
       ) : (
         <ObjectFindings name={`${node.id}.components`} />
       )}
@@ -692,6 +880,10 @@ export const NodeForm = ({ node }: { node: TreeNode }): ReactElement => {
         <ModalForm />
       ) : node.kind === `embed` ? (
         <EmbedForm name={node.id} />
+      ) : node.kind === `collapsibleItem` ? (
+        <CollapsibleItemForm name={node.id} />
+      ) : node.kind === `menuGroup` ? (
+        <MenuGroupForm name={node.id} />
       ) : (
         componentForm(node)
       )}

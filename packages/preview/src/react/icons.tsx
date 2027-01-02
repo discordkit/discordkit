@@ -184,3 +184,51 @@ export const EyeIcon = ({ className }: IconProps): ReactElement => (
     <circle cx="12" cy="12" r="3" fill="currentColor" />
   </svg>
 );
+
+/** A chevron pointing down, at the end of an expanded collapsible item's label; a collapsed item turns it to point right. Its 14 by 8 stroke in an 18px box is measured from Discord's picture of a collapsible. */
+export const ChevronIcon = ({ className }: IconProps): ReactElement => (
+  <svg className={className} viewBox="0 0 18 18" aria-hidden="true">
+    <path
+      d="M3 6.5 9 12.5 15 6.5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+/** Three dots in a row, on an Overflow Menu's button. Dots 3px across with centres 5.5px apart, measured from Discord's picture of an overflow menu. */
+export const MoreIcon = ({ className }: IconProps): ReactElement => (
+  <svg className={className} viewBox="0 0 16 16" aria-hidden="true">
+    <circle cx="2.5" cy="8" r="1.5" fill="currentColor" />
+    <circle cx="8" cy="8" r="1.5" fill="currentColor" />
+    <circle cx="13.5" cy="8" r="1.5" fill="currentColor" />
+  </svg>
+);
+
+/** An arrow pointing up and to the trailing side, after a link item's label in an overflow menu: the item opens a page. */
+export const ArrowUpRightIcon = ({ className }: IconProps): ReactElement => (
+  <svg className={className} viewBox="0 0 20 20" aria-hidden="true">
+    <path
+      d="M5 15 15 5M7 5h8v8"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
+/** A filled circle with a cross cut out of it, on an optional Color Picker that holds a colour: it clears the colour. */
+export const ClearIcon = ({ className }: IconProps): ReactElement => (
+  <svg className={className} viewBox="0 0 16 16" aria-hidden="true">
+    <path
+      fill="currentColor"
+      fillRule="evenodd"
+      d="M8 .5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15ZM5.53 4.47a.75.75 0 0 0-1.06 1.06L6.94 8l-2.47 2.47a.75.75 0 1 0 1.06 1.06L8 9.06l2.47 2.47a.75.75 0 1 0 1.06-1.06L9.06 8l2.47-2.47a.75.75 0 0 0-1.06-1.06L8 6.94Z"
+    />
+  </svg>
+);

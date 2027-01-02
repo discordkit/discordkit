@@ -5,24 +5,39 @@ import type { MessagePayload } from "./scene.js";
 /** `IS_COMPONENTS_V2`, the message flag that switches a message to Components V2. */
 export const componentsV2Flag = 1 << 15;
 
-/** Whether Discord draws the payload as Components V2: the flag is set, or it holds a component only V2 allows, which is anything but an action row. Takes components of any shape that have a `type`, so intake and lint can ask before a payload is known to be valid. */
+/** Whether a top-level component exists only in Components V2: anything but an action row, or an action row holding an Overflow Menu, which Discord allows only in a V2 message. Takes a component of any shape, so intake and lint can ask before a payload is known to be valid. */
+export const needsComponentsV2 = (component: {
+  type?: unknown;
+  components?: unknown;
+}): boolean => {
+  if (component.type !== ComponentType.ActionRow) return true;
+  // In untyped input a row's one child may be a bare object.
+  const children: unknown[] = Array.isArray(component.components)
+    ? component.components
+    : [component.components];
+  return children.some(
+    (child) => isObject(child) && child.type === ComponentType.OverflowMenu
+  );
+};
+
+/** Whether Discord draws the payload as Components V2: the flag is set, or it holds a component only V2 allows (`needsComponentsV2`). Takes components of any shape that have a `type`, so intake and lint can ask before a payload is known to be valid. */
 export const isComponentsV2 = (
   payload: Omit<MessagePayload, `components`> & {
-    components?: ReadonlyArray<{ type?: unknown }>;
+    components?: ReadonlyArray<{ type?: unknown; components?: unknown }>;
   }
 ): boolean =>
   ((payload.flags ?? 0) & componentsV2Flag) !== 0 ||
-  (payload.components ?? []).some(
-    (component) => component.type !== ComponentType.ActionRow
-  );
+  (payload.components ?? []).some(needsComponentsV2);
 
-/** Where a component sits, as far as which types the renderer draws there: in a message, the top level, a container, an action row, a section's text, or a section's accessory; in a modal, the top level, a label's one component, or an action row (the older form of a modal, holding one text input). */
+/** Where a component sits, as far as which types the renderer draws there: in a message, the top level, a container, a collapsible item, an action row, a section's text, a section's accessory, or an overflow menu's group; in a modal, the top level, a label's one component, or an action row (the older form of a modal, holding one text input). */
 export type ComponentParent =
   | `message`
   | `container`
+  | `collapsible`
   | `actionRow`
   | `section`
   | `accessory`
+  | `overflowMenu`
   | `modal`
   | `label`
   | `modalActionRow`;
@@ -58,7 +73,8 @@ export const supportedComponents: Readonly<
     ComponentType.Separator,
     ComponentType.MediaGallery,
     ComponentType.File,
-    ComponentType.ActionRow
+    ComponentType.ActionRow,
+    ComponentType.Collapsible
   ],
   container: [
     ComponentType.TextDisplay,
@@ -66,11 +82,25 @@ export const supportedComponents: Readonly<
     ComponentType.Separator,
     ComponentType.MediaGallery,
     ComponentType.File,
+    ComponentType.ActionRow,
+    ComponentType.Collapsible
+  ],
+  collapsible: [
+    ComponentType.TextDisplay,
+    ComponentType.Section,
+    ComponentType.Separator,
+    ComponentType.MediaGallery,
+    ComponentType.File,
     ComponentType.ActionRow
   ],
-  actionRow: [ComponentType.Button, ...selectTypes],
+  actionRow: [ComponentType.Button, ComponentType.OverflowMenu, ...selectTypes],
   section: [ComponentType.TextDisplay],
-  accessory: [ComponentType.Thumbnail, ComponentType.Button],
+  accessory: [
+    ComponentType.Thumbnail,
+    ComponentType.Button,
+    ComponentType.OverflowMenu
+  ],
+  overflowMenu: [ComponentType.MenuActionItem],
   modal: [
     ComponentType.Label,
     ComponentType.TextDisplay,
@@ -82,7 +112,8 @@ export const supportedComponents: Readonly<
     ComponentType.FileUpload,
     ComponentType.RadioGroup,
     ComponentType.CheckboxGroup,
-    ComponentType.Checkbox
+    ComponentType.Checkbox,
+    ComponentType.ColorPicker
   ],
   modalActionRow: [ComponentType.TextInput]
 };
@@ -115,16 +146,23 @@ export const componentSurface = (
         : `neither`;
 };
 
-/** What a message's `openSelect` names: the string select to draw open, or why there is none. */
+/** What a message's `openSelect` names: the string select or overflow menu to draw open, or why there is none. */
 export type OpenSelectLookup =
   | { select: Record<string, unknown> }
-  | { problem: `missing` | `notStringSelect` };
+  | { menu: Record<string, unknown> }
+  | { problem: `missing` | `notStringSelect` | `notOverflowMenu` };
 
-/** Finds the first component in a message's tree with this `customId`, searching every `components` list (in untyped input an action row's may be a bare object), and says whether it is a string select, the only kind the preview can draw open. Shared by lint and the renderer, so they agree. */
+/** The keys a message's components nest others under: a list's `components`, a section's `accessory`, a collapsible's `items` and an overflow menu's `groups`. */
+const nestingKeys = [`components`, `accessory`, `items`, `groups`] as const;
+
+/**
+ * Finds what a message's `openSelect` names and says whether the preview can draw it open. A string is a `customId`, which must name a String Select, the only select whose options are in the payload; a number is a component's `id`, which must name an Overflow Menu, since an overflow menu has no `customId`. Searches the whole tree (in untyped input an action row's child may be a bare object). Shared by lint, the renderer and Studio, so they agree.
+ */
 export const findOpenSelect = (
   components: unknown,
-  customId: string
+  target: string | number
 ): OpenSelectLookup => {
+  const key = typeof target === `string` ? `customId` : `id`;
   const find = (items: unknown): Record<string, unknown> | undefined => {
     const list: unknown[] = Array.isArray(items)
       ? items
@@ -133,14 +171,21 @@ export const findOpenSelect = (
         : [];
     for (const item of list) {
       if (!isObject(item)) continue;
-      if (item.customId === customId) return item;
-      const found = find(item.components);
-      if (found) return found;
+      if (item[key] === target) return item;
+      for (const nested of nestingKeys) {
+        const found = find(item[nested]);
+        if (found) return found;
+      }
     }
     return undefined;
   };
   const found = find(components);
   if (found === undefined) return { problem: `missing` };
+  if (typeof target === `number`) {
+    return found.type === ComponentType.OverflowMenu
+      ? { menu: found }
+      : { problem: `notOverflowMenu` };
+  }
   return found.type === ComponentType.StringSelect
     ? { select: found }
     : { problem: `notStringSelect` };

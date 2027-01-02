@@ -13,10 +13,11 @@ import { Image } from "./Image.js";
 import { useInspect } from "./Inspect.js";
 import { Markup } from "./Markup.js";
 import { MessageComponents } from "./MessageComponents.js";
+import { MenuPopout } from "./MenuPopout.js";
 import {
   OpenSelectContext,
   openSelectAnchor,
-  openStringSelect
+  openSelectTarget
 } from "./OpenSelect.js";
 import { useSceneSettings } from "./SceneContext.js";
 import { SelectPopout } from "./SelectPopout.js";
@@ -121,16 +122,16 @@ export const Message = ({
   const inspect = useInspect(message);
   const openSelect = useMemo(() => {
     if (message.openSelect === undefined) return null;
-    const select = openStringSelect(
+    const target = openSelectTarget(
       message.payload.components,
       message.openSelect,
       index
     );
-    if (select instanceof Error) throw select;
+    if (target instanceof Error) throw target;
     return {
-      select,
+      target,
       context: {
-        customId: message.openSelect,
+        target: message.openSelect,
         anchorName: openSelectAnchor(index)
       }
     };
@@ -174,12 +175,17 @@ export const Message = ({
         )}
       </OpenSelectContext>
       {message.ephemeral ? <EphemeralNotice /> : null}
-      {openSelect ? (
+      {openSelect === null ? null : `select` in openSelect.target ? (
         <SelectPopout
-          select={openSelect.select}
+          select={openSelect.target.select}
           anchorName={openSelect.context.anchorName}
         />
-      ) : null}
+      ) : (
+        <MenuPopout
+          menu={openSelect.target.menu}
+          anchorName={openSelect.context.anchorName}
+        />
+      )}
     </div>
   );
 };
