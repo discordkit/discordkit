@@ -16,6 +16,7 @@ import { type FileUpload, fileUploadSchema } from "./FileUpload.js";
 import { type RadioGroup, radioGroupSchema } from "./RadioGroup.js";
 import { type CheckboxGroup, checkboxGroupSchema } from "./CheckboxGroup.js";
 import { type Checkbox, checkboxSchema } from "./Checkbox.js";
+import { type ColorPicker, colorPickerSchema } from "./ColorPicker.js";
 
 type LabelComponent =
   | TextInput
@@ -27,7 +28,8 @@ type LabelComponent =
   | FileUpload
   | RadioGroup
   | CheckboxGroup
-  | Checkbox;
+  | Checkbox
+  | ColorPicker;
 
 const _labelSchema = v.object({
   /** `18` for a label */
@@ -49,7 +51,8 @@ const _labelSchema = v.object({
     fileUploadSchema,
     radioGroupSchema,
     checkboxGroupSchema,
-    checkboxSchema
+    checkboxSchema,
+    colorPickerSchema
   ])
 });
 

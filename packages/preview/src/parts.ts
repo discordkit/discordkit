@@ -10,6 +10,7 @@ import type { Button } from "@discordkit/client/components/types/Button";
 import { ButtonStyle } from "@discordkit/client/components/types/ButtonStyle";
 import { ComponentType } from "@discordkit/client/components/types/ComponentType";
 import type { Container } from "@discordkit/client/components/types/Container";
+import type { OverflowMenu } from "@discordkit/client/components/types/OverflowMenu";
 import type { Section } from "@discordkit/client/components/types/Section";
 import type { Select } from "@discordkit/client/components/types/Select";
 import type { TextInput } from "@discordkit/client/components/types/TextInput";
@@ -277,11 +278,10 @@ export const sceneParts = (scene: Scene): SceneParts => {
 
   const row = (target: ActionRow): void => {
     // As `ActionRow` reads it: an array, or a bare object, which untyped JSON can hold.
-    const children: ReadonlyArray<Button | Select | TextInput> = Array.isArray(
-      target.components
-    )
-      ? target.components
-      : [target.components];
+    const children: ReadonlyArray<Button | OverflowMenu | Select | TextInput> =
+      Array.isArray(target.components)
+        ? target.components
+        : [target.components];
     for (const child of children) {
       if (child.type === ComponentType.Button) button(child);
       else add(`select`);
@@ -294,10 +294,11 @@ export const sceneParts = (scene: Scene): SceneParts => {
     if (accessory.type === ComponentType.Thumbnail) {
       add(`sectionThumbnail`);
       if (accessory.spoiler === true) add(`spoiler`);
-    } else {
+    } else if (accessory.type === ComponentType.Button) {
       add(`sectionButton`);
       button(accessory);
     }
+    // Whatever else the renderer refuses is reported by lint; it draws nothing here.
   };
 
   type Child = Container[`components`][number];
@@ -340,10 +341,13 @@ export const sceneParts = (scene: Scene): SceneParts => {
         if (target.spoiler === true) add(`spoiler`);
         break;
       }
+      /* oxlint-disable unicorn/no-useless-switch-case -- listed so switch-exhaustiveness-check sees every type; it falls through to default on purpose. */
+      case ComponentType.Collapsible:
       default: {
         // Whatever the renderer refuses is reported by lint; it draws nothing here.
         break;
       }
+      /* oxlint-enable unicorn/no-useless-switch-case */
     }
   };
 
@@ -395,8 +399,9 @@ export const sceneParts = (scene: Scene): SceneParts => {
       } else if (top.type === ComponentType.ActionRow) {
         add(`modalLabel`);
         // As `LegacyTextInputRow` reads it: an array, or a bare text input, which untyped JSON can hold.
-        const children: ReadonlyArray<Button | Select | TextInput> =
-          Array.isArray(top.components) ? top.components : [top.components];
+        const children: ReadonlyArray<
+          Button | OverflowMenu | Select | TextInput
+        > = Array.isArray(top.components) ? top.components : [top.components];
         for (const child of children) field(child);
       }
       // Whatever else the renderer refuses is reported by lint; it draws nothing here.

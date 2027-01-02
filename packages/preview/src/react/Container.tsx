@@ -40,6 +40,10 @@ const renderChild = (child: Child, key: number): ReactElement => {
     case ComponentType.File: {
       return <FileAttachment key={key} component={child} />;
     }
+    // The renderer does not draw a Collapsible yet.
+    case ComponentType.Collapsible: {
+      throw unsupportedComponent(child.type, `a Container`);
+    }
     default: {
       throw unsupportedComponent(
         (child satisfies never as { type: number }).type,

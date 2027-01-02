@@ -75,6 +75,7 @@ export const ModalFieldControl = ({
     }
     /* oxlint-disable unicorn/no-useless-switch-case -- listed so switch-exhaustiveness-check sees every type; it falls through to default on purpose. */
     case ComponentType.Checkbox:
+    case ComponentType.ColorPicker:
     default: {
       throw unsupportedComponent(field.type, `a Label`);
     }

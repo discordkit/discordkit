@@ -7,6 +7,7 @@ import { sectionSchema } from "./Section.js";
 import { mediaGallerySchema } from "./MediaGallery.js";
 import { separatorSchema } from "./Separator.js";
 import { fileSchema } from "./File.js";
+import { collapsibleSchema } from "./Collapsible.js";
 import { ComponentType } from "./ComponentType.js";
 
 const _containerSchema = v.object({
@@ -22,7 +23,8 @@ const _containerSchema = v.object({
       sectionSchema,
       mediaGallerySchema,
       separatorSchema,
-      fileSchema
+      fileSchema,
+      collapsibleSchema
     ])
   ),
   /** Color for the accent on the container as RGB from `0x000000` to `0xFFFFFF` */

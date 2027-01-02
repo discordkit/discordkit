@@ -15,4 +15,14 @@ describe(`messageComponentData`, () => {
     expect(result.success).toBe(true);
     expect(result.output).toMatchObject({ values: [`butterfly`] });
   });
+
+  it(`parses a click on a menu action item`, () => {
+    // Clicking an item in an overflow menu sends the item's own component type, 26, with its custom ID; an unknown type would make every such click fail to parse.
+    expect(
+      v.safeParse(messageComponentData, {
+        customId: `edit`,
+        componentType: ComponentType.MenuActionItem
+      }).success
+    ).toBe(true);
+  });
 });

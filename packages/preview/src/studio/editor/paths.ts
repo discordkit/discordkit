@@ -1,5 +1,5 @@
 import { isObject } from "@discordkit/core/utils/isObject";
-import type { FieldArrayPath, FieldPath } from "react-hook-form";
+import type { FieldPath } from "react-hook-form";
 import type { Path, PathSegment } from "../../findings.js";
 import type { Scene } from "../../scene.js";
 
@@ -13,9 +13,6 @@ const messagePath = /^(?:messages\.\d+|modal)(?:\.[\w$]+)*$/;
 const isFieldPath = (name: string): name is FieldPath<Scene> =>
   messagePath.test(name);
 
-const isFieldArrayPath = (name: string): name is FieldArrayPath<Scene> =>
-  messagePath.test(name);
-
 const notAPath = (name: string): Error =>
   new Error(
     `Studio's editor was asked for the field "${name}", which is not a path into a scene's messages or its modal, so the form has no such field. This is a bug in Studio: field names are built from a tree node's path, such as "messages.0.payload.components.2.content".`
@@ -26,12 +23,6 @@ const notAPath = (name: string): Error =>
  */
 export const fieldPath = (name: string): FieldPath<Scene> => {
   if (isFieldPath(name)) return name;
-  throw notAPath(name);
-};
-
-/** {@link fieldPath} for a list the form edits as a field array: a select's options, an embed's fields. */
-export const fieldArrayPath = (name: string): FieldArrayPath<Scene> => {
-  if (isFieldArrayPath(name)) return name;
   throw notAPath(name);
 };
 

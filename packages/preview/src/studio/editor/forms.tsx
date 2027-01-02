@@ -633,6 +633,18 @@ const componentForm = (node: TreeNode): ReactElement => {
     case ComponentType.Checkbox: {
       return <CheckboxForm name={name} />;
     }
+    // The renderer does not draw these yet, so Studio has no form for them.
+    case ComponentType.Collapsible:
+    case ComponentType.OverflowMenu:
+    case ComponentType.MenuActionItem:
+    case ComponentType.ColorPicker: {
+      return (
+        <p className={styles.note}>
+          Studio has no form for this component yet. Edit or remove it in the
+          JSON pane.
+        </p>
+      );
+    }
     case undefined: {
       return (
         <p className={styles.note}>

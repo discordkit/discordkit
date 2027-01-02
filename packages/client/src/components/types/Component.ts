@@ -22,6 +22,10 @@ import { type FileUpload, fileUploadSchema } from "./FileUpload.js";
 import { type RadioGroup, radioGroupSchema } from "./RadioGroup.js";
 import { type CheckboxGroup, checkboxGroupSchema } from "./CheckboxGroup.js";
 import { type Checkbox, checkboxSchema } from "./Checkbox.js";
+import { type Collapsible, collapsibleSchema } from "./Collapsible.js";
+import { type OverflowMenu, overflowMenuSchema } from "./OverflowMenu.js";
+import { type MenuActionItem, menuActionItemSchema } from "./MenuActionItem.js";
+import { type ColorPicker, colorPickerSchema } from "./ColorPicker.js";
 
 export type Component =
   | ActionRow
@@ -43,7 +47,11 @@ export type Component =
   | FileUpload
   | RadioGroup
   | CheckboxGroup
-  | Checkbox;
+  | Checkbox
+  | Collapsible
+  | OverflowMenu
+  | MenuActionItem
+  | ColorPicker;
 
 /**
  * ### [Component](https://discord.com/developers/docs/components/reference#component-object-component-types)
@@ -68,7 +76,11 @@ export const componentSchema = variantSchema<Component>(`type`, [
   fileUploadSchema,
   radioGroupSchema,
   checkboxGroupSchema,
-  checkboxSchema
+  checkboxSchema,
+  collapsibleSchema,
+  overflowMenuSchema,
+  menuActionItemSchema,
+  colorPickerSchema
 ]);
 
 /**

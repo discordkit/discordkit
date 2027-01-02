@@ -45,6 +45,10 @@ export const MessageComponents = ({
           return <FileAttachment key={index} component={component} />;
         }
         // oxlint-enable react/no-array-index-key
+        // The renderer does not draw a Collapsible yet.
+        case ComponentType.Collapsible: {
+          throw unsupportedComponent(component.type, `a message`);
+        }
         default: {
           throw unsupportedComponent(
             (component satisfies never as { type: number }).type,

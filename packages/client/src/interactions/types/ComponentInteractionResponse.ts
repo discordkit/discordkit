@@ -204,6 +204,25 @@ export const checkboxResponseSchema = schema<CheckboxResponse>(
   _checkboxResponseSchema
 );
 
+const _colorPickerResponseSchema = v.object({
+  /** `28` for a Color Picker */
+  type: v.literal(ComponentType.ColorPicker),
+  ...responseEntries,
+  /** The selected color as an RGB integer, or `null` if `required` is `false` and no color is selected */
+  value: v.nullable(boundedInteger({ min: 0x00_00_00, max: 0xff_ff_ff }))
+});
+
+export interface ColorPickerResponse extends v.InferOutput<
+  typeof _colorPickerResponseSchema
+> {}
+
+/**
+ * ### [Color Picker Interaction Response](https://discord.com/developers/docs/components/reference#color-picker-color-picker-interaction-response-structure)
+ */
+export const colorPickerResponseSchema = schema<ColorPickerResponse>(
+  _colorPickerResponseSchema
+);
+
 const _textDisplayResponseSchema = v.object({
   /** `10` for a Text Display */
   type: v.literal(ComponentType.TextDisplay),
@@ -232,7 +251,8 @@ export type LabelResponseComponent =
   | FileUploadResponse
   | RadioGroupResponse
   | CheckboxGroupResponse
-  | CheckboxResponse;
+  | CheckboxResponse
+  | ColorPickerResponse;
 
 const _labelResponseSchema = v.object({
   /** `18` for a Label */
@@ -250,7 +270,8 @@ const _labelResponseSchema = v.object({
     fileUploadResponseSchema,
     radioGroupResponseSchema,
     checkboxGroupResponseSchema,
-    checkboxResponseSchema
+    checkboxResponseSchema,
+    colorPickerResponseSchema
   ])
 });
 

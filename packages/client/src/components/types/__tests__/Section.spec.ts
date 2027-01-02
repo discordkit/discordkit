@@ -20,4 +20,28 @@ describe(`sectionSchema`, () => {
 
     expect(result.success).toBe(true);
   });
+
+  it(`accepts an overflow menu as the accessory`, () => {
+    // Discord allows an Overflow Menu as a Section's accessory as well as a thumbnail or a button; a section offering more actions beside its text must validate.
+    expect(
+      v.safeParse(sectionSchema, {
+        type: ComponentType.Section,
+        components: [{ type: ComponentType.TextDisplay, content: `Hello` }],
+        accessory: {
+          type: ComponentType.OverflowMenu,
+          groups: [
+            {
+              components: [
+                {
+                  type: ComponentType.MenuActionItem,
+                  customId: `report`,
+                  label: `Report`
+                }
+              ]
+            }
+          ]
+        }
+      }).success
+    ).toBe(true);
+  });
 });

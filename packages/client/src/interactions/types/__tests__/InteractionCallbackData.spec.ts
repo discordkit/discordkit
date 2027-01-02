@@ -75,6 +75,45 @@ describe(`modalCallbackDataSchema error messages`, () => {
   });
 });
 
+describe(`modalCallbackDataSchema with color pickers`, () => {
+  it(`accepts Discord's Color Picker modal example`, () => {
+    // Two Labels, each around a Color Picker: one required with a default, one optional without. A modal Discord shows has to validate before it is sent.
+    expect(
+      v.safeParse(modalCallbackDataSchema, {
+        customId: `team_setup`,
+        title: `Team Setup`,
+        components: [
+          {
+            type: ComponentType.Label,
+            id: 1,
+            label: `Accent color`,
+            description: `Used on your team's cards.`,
+            component: {
+              type: ComponentType.ColorPicker,
+              id: 2,
+              customId: `accent_color`,
+              required: true,
+              default: 5_793_266
+            }
+          },
+          {
+            type: ComponentType.Label,
+            id: 3,
+            label: `Banner color`,
+            description: `Leave blank to use the accent color.`,
+            component: {
+              type: ComponentType.ColorPicker,
+              id: 4,
+              customId: `banner_color`,
+              required: false
+            }
+          }
+        ]
+      }).success
+    ).toBe(true);
+  });
+});
+
 describe(`messagesCallbackDataSchema flags`, () => {
   it(`accepts the flags Discord allows on an interaction response`, () => {
     // An ephemeral Components V2 reply is a common response; it must validate.

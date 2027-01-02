@@ -28,6 +28,8 @@ export interface TextDisplay extends v.InferOutput<typeof _textDisplaySchema> {}
  *
  * Text Displays are only available in messages.
  *
+ * The character count of all text display components in a message or modal may total up to 4000 characters.
+ *
  * > [!NOTE]
  * >
  * > To use this component, you need to send the message flag `1 << 15` (IS_COMPONENTS_V2) which can be activated on a per-message basis.
